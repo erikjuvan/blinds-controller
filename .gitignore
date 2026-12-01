@@ -1,0 +1,10 @@
+firmware/build/
+/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+.venv/
+__pycache__/
+*.egg-info/
+host/build/
+host/dist/
+captures/local/

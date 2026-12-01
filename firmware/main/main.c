@@ -1,0 +1,328 @@
+#include <inttypes.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "cc1101.h"
+#include "driver/gpio.h"
+#include "esp_app_desc.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "host_transport.h"
+#include "radio_port.h"
+#include "rf_capture.h"
+#include "sdkconfig.h"
+
+static cc1101_t radio;
+static const cc1101_settings_t default_settings = {868950000, 38400, 19200, 270833, CC1101_2FSK};
+static cc1101_settings_t requested;
+static cc1101_tuning_t tuned;
+static uint32_t config_id;
+static bool pins_ok, radio_ok, capture_ok, stop_pending;
+static char request_id[9];
+
+static const char *modulation_name(cc1101_modulation_t modulation)
+{
+    if (modulation == CC1101_2FSK) return "2fsk";
+    if (modulation == CC1101_GFSK) return "gfsk";
+    return "ook";
+}
+
+static void reply(const char *format, ...) __attribute__((format(printf, 1, 2)));
+
+static void reply(const char *format, ...)
+{
+    char *message = host_transport_message();
+    va_list args;
+    va_start(args, format);
+    int length = vsnprintf(message, HOST_MESSAGE_CAPACITY, format, args);
+    va_end(args);
+    if (request_id[0] && length >= 2 && length < HOST_MESSAGE_CAPACITY &&
+        strncmp(message, "{\"type\":\"response\"", 18) == 0) {
+        int extra = snprintf(message + length - 2, HOST_MESSAGE_CAPACITY - (length - 2),
+                             ",\"request_id\":\"%s\"}\n", request_id);
+        length += extra - 2;
+    }
+    if (length > 0 && length < HOST_MESSAGE_CAPACITY) {
+        host_transport_submit((size_t)length);
+    }
+}
+
+static void error_reply(const char *message)
+{
+    reply("{\"type\":\"response\",\"ok\":false,\"error\":\"%s\"}\n", message);
+}
+
+static void ok_reply(void)
+{
+    reply("{\"type\":\"response\",\"ok\":true}\n");
+}
+
+static void encode_hex(char *output, const uint8_t *bytes, size_t length)
+{
+    static const char hex[] = "0123456789abcdef";
+    for (size_t i = 0; i < length; ++i) {
+        output[2 * i] = hex[bytes[i] >> 4];
+        output[2 * i + 1] = hex[bytes[i] & 15];
+    }
+    output[2 * length] = '\0';
+}
+
+static void send_status(void)
+{
+    uint8_t state;
+    if (!cc1101_state(&radio, &state)) {
+        error_reply("radio status read failed");
+        return;
+    }
+    const cc1101_settings_t *a = &tuned.actual;
+    reply("{\"type\":\"response\",\"ok\":true,\"config_id\":%" PRIu32
+          ",\"partnum\":%u,\"version\":%u,\"marcstate\":%u,\"xtal_hz\":%" PRIu32
+          ",\"frequency_hz\":%" PRIu32 ",\"bitrate\":%" PRIu32 ",\"deviation_hz\":%" PRIu32
+          ",\"bandwidth_hz\":%" PRIu32 ",\"modulation\":\"%s\""
+          ",\"requested_hz\":%" PRIu32 ",\"requested_bitrate\":%" PRIu32
+          ",\"requested_deviation_hz\":%" PRIu32 ",\"requested_bandwidth_hz\":%" PRIu32 "}\n",
+          config_id, radio.partnum, radio.version, state, radio.crystal_hz,
+          a->frequency_hz, a->bitrate, a->deviation_hz, a->bandwidth_hz,
+          modulation_name(a->modulation), requested.frequency_hz, requested.bitrate,
+          requested.deviation_hz, requested.bandwidth_hz);
+}
+
+static void send_statistics(void)
+{
+    rf_statistics_t s = rf_capture_statistics();
+    reply("{\"type\":\"response\",\"ok\":true,\"active\":%s,\"blocks\":%" PRIu32
+          ",\"dropped\":%" PRIu32 ",\"bursts\":%" PRIu32 ",\"rearm_errors\":%" PRIu32
+          ",\"stopped_arms\":%" PRIu32 "}\n", rf_capture_active() ? "true" : "false",
+          s.blocks, s.dropped, s.bursts, s.rearm_errors, s.stopped_arms);
+}
+
+static void send_block(const rf_block_t *block)
+{
+    uint8_t bytes[RF_BLOCK_SYMBOLS * 4];
+    for (unsigned i = 0; i < block->count; ++i) {
+        rmt_symbol_word_t s = block->symbols[i];
+        uint16_t first = s.duration0 | (s.level0 << 15);
+        uint16_t second = s.duration1 | (s.level1 << 15);
+        bytes[4 * i] = (uint8_t)first;
+        bytes[4 * i + 1] = (uint8_t)(first >> 8);
+        bytes[4 * i + 2] = (uint8_t)second;
+        bytes[4 * i + 3] = (uint8_t)(second >> 8);
+    }
+
+    char hex[RF_BLOCK_SYMBOLS * 8 + 1];
+    encode_hex(hex, bytes, block->count * 4);
+    int rssi;
+    char rssi_text[16] = "null";
+    int64_t sample_us = esp_timer_get_time();
+    if (cc1101_rssi(&radio, &rssi)) {
+        snprintf(rssi_text, sizeof(rssi_text), "%d", rssi);
+    }
+    reply("{\"type\":\"capture\",\"mode\":\"rmt-runs-v1\",\"callback_us\":%" PRId64
+          ",\"rssi_sample_us\":%" PRId64 ",\"rssi_half_dbm\":%s,\"carrier\":%u"
+          ",\"frequency_hz\":%" PRIu32 ",\"config_id\":%" PRIu32 ",\"seq\":%" PRIu32
+          ",\"burst\":%" PRIu32 ",\"dropped\":%" PRIu32 ",\"tick_hz\":%u"
+          ",\"symbol_count\":%u,\"final\":%s,\"hex\":\"%s\"}\n",
+          block->callback_us, sample_us, rssi_text, (unsigned)gpio_get_level(CONFIG_IOHC_GPIO_CARRIER),
+          tuned.actual.frequency_hz, config_id, block->sequence, block->burst, block->dropped,
+          RF_TICKS_HZ, block->count, block->final ? "true" : "false", hex);
+}
+
+static void change_setting(const char *command)
+{
+    char field[16], value[16], extra;
+    if (sscanf(command, "radio %15s %15s %c", field, value, &extra) != 2) {
+        error_reply("unknown radio command");
+        return;
+    }
+    cc1101_settings_t next = requested;
+    if (strcmp(field, "modulation") == 0) {
+        if (strcmp(value, "2fsk") == 0) next.modulation = CC1101_2FSK;
+        else if (strcmp(value, "gfsk") == 0) next.modulation = CC1101_GFSK;
+        else if (strcmp(value, "ook") == 0) next.modulation = CC1101_OOK;
+        else {
+            error_reply("unknown modulation");
+            return;
+        }
+    } else {
+        char *end;
+        unsigned long long parsed = strtoull(value, &end, 10);
+        if (*value < '0' || *value > '9' || *end != '\0' || parsed > UINT32_MAX) {
+            error_reply("expected an unsigned integer");
+            return;
+        }
+        if (strcmp(field, "frequency") == 0) next.frequency_hz = (uint32_t)parsed;
+        else if (strcmp(field, "bitrate") == 0) next.bitrate = (uint32_t)parsed;
+        else if (strcmp(field, "bandwidth") == 0) next.bandwidth_hz = (uint32_t)parsed;
+        else if (strcmp(field, "deviation") == 0) next.deviation_hz = (uint32_t)parsed;
+        else {
+            error_reply("unknown radio setting");
+            return;
+        }
+    }
+    cc1101_tuning_t next_tuning;
+    if (!cc1101_tune(radio.crystal_hz, &next, &next_tuning)) {
+        error_reply("setting outside supported values");
+        return;
+    }
+    if (!cc1101_apply(&radio, &next_tuning)) {
+        radio_ok = cc1101_start(&radio, &tuned);
+        error_reply(radio_ok ? "retune failed. Previous settings restored"
+                             : "retune failed. Use radio reset");
+        return;
+    }
+    requested = next;
+    tuned = next_tuning;
+    ++config_id;
+    send_status();
+}
+
+static void handle_command(const char *command)
+{
+    if (strcmp(command, "info") == 0) {
+        const esp_app_desc_t *app = esp_app_get_description();
+        char sha[sizeof(app->app_elf_sha256) * 2 + 1];
+        encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
+        reply("{\"type\":\"response\",\"ok\":true,\"schema\":1,\"firmware\":\"%s\","
+              "\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
+              "\"pins_valid\":%s}\n", app->version, sha, radio_ok ? "true" : "false",
+              capture_ok ? "true" : "false", pins_ok ? "true" : "false");
+    } else if (strcmp(command, "capture statistics") == 0) {
+        send_statistics();
+    } else if (strcmp(command, "capture stop") == 0) {
+        if (rf_capture_stop() == ESP_OK) {
+            stop_pending = true;
+        } else {
+            error_reply("capture stop failed");
+        }
+    } else if (strcmp(command, "radio reset") == 0) {
+        if (rf_capture_active() || rf_capture_pending()) {
+            error_reply("stop capture first");
+        } else if (pins_ok && (radio_ok = cc1101_start(&radio, &tuned))) {
+            ++config_id;
+            send_status();
+        } else {
+            error_reply("CC1101 reset or identification failed");
+        }
+    } else if (!radio_ok) {
+        error_reply("radio unavailable. Check wiring and use radio reset");
+    } else if (strcmp(command, "capture start") == 0) {
+        if (capture_ok && !rf_capture_active() && !rf_capture_pending() &&
+            rf_capture_start() == ESP_OK) {
+            ok_reply();
+        } else {
+            error_reply("capture unavailable or already active");
+        }
+    } else if (strcmp(command, "radio status") == 0) {
+        send_status();
+    } else if (strcmp(command, "radio rssi") == 0) {
+        int rssi;
+        int64_t timestamp = esp_timer_get_time();
+        if (cc1101_rssi(&radio, &rssi)) {
+            reply("{\"type\":\"response\",\"ok\":true,\"sample_us\":%" PRId64
+                  ",\"rssi_half_dbm\":%d,\"carrier\":%u,\"config_id\":%" PRIu32 "}\n",
+                  timestamp, rssi, (unsigned)gpio_get_level(CONFIG_IOHC_GPIO_CARRIER), config_id);
+        } else {
+            error_reply("RSSI read failed");
+        }
+    } else if (strcmp(command, "radio registers") == 0) {
+        uint8_t config[CC1101_CONFIG_COUNT], status[CC1101_STATUS_COUNT];
+        char config_hex[sizeof(config) * 2 + 1], status_hex[sizeof(status) * 2 + 1];
+        if (cc1101_dump(&radio, config, status)) {
+            encode_hex(config_hex, config, sizeof(config));
+            encode_hex(status_hex, status, sizeof(status));
+            reply("{\"type\":\"response\",\"ok\":true,\"config_id\":%" PRIu32
+                  ",\"config_base\":0,\"config_hex\":\"%s\",\"status_base\":48,"
+                  "\"status_hex\":\"%s\"}\n", config_id, config_hex, status_hex);
+        } else {
+            error_reply("register read failed");
+        }
+    } else if (strncmp(command, "radio ", 6) == 0 &&
+               !rf_capture_active() && !rf_capture_pending()) {
+        change_setting(command);
+    } else {
+        error_reply("unknown command or stop capture before retuning");
+    }
+}
+
+static void dispatch(const char *command)
+{
+    request_id[0] = '\0';
+    if (*command == '@') {
+        if (strspn(command + 1, "0123456789abcdef") != 8 || command[9] != ' ') {
+            error_reply("invalid request tag");
+            return;
+        }
+        memcpy(request_id, command + 1, 8);
+        request_id[8] = '\0';
+        command += 10;
+    }
+    if (*command) {
+        handle_command(command);
+    }
+}
+
+static bool valid_pins(void)
+{
+    const int pins[] = {CONFIG_IOHC_GPIO_CS, CONFIG_IOHC_GPIO_SCLK, CONFIG_IOHC_GPIO_MISO,
+                        CONFIG_IOHC_GPIO_MOSI, CONFIG_IOHC_GPIO_DATA, CONFIG_IOHC_GPIO_CARRIER};
+    for (size_t i = 0; i < sizeof(pins) / sizeof(*pins); ++i) {
+        int pin = pins[i];
+        if (pin < 0 || pin > 21 || pin == 2 || pin == 8 || pin == 9 ||
+            (pin >= 11 && pin <= 19)) {
+            return false;
+        }
+        for (size_t j = 0; j < i; ++j) {
+            if (pins[j] == pin) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void app_main(void)
+{
+    if (host_transport_init() != ESP_OK) {
+        return;
+    }
+    pins_ok = valid_pins();
+    requested = default_settings;
+    radio.crystal_hz = CONFIG_IOHC_CC1101_XTAL_HZ;
+    if (pins_ok && cc1101_tune(radio.crystal_hz, &requested, &tuned)) {
+        radio.bus = radio_port(CONFIG_IOHC_GPIO_SCLK, CONFIG_IOHC_GPIO_MISO, CONFIG_IOHC_GPIO_MOSI,
+                               CONFIG_IOHC_GPIO_CS);
+        gpio_set_direction(CONFIG_IOHC_GPIO_CARRIER, GPIO_MODE_INPUT);
+        radio_ok = cc1101_start(&radio, &tuned);
+        config_id = radio_ok ? 1 : 0;
+        capture_ok = rf_capture_init(CONFIG_IOHC_GPIO_DATA) == ESP_OK;
+    }
+
+    static rf_block_t block;
+    while (true) {
+        rf_capture_service();
+        if (host_transport_ready()) {
+            if (stop_pending) {
+                if (rf_capture_pop(&block)) {
+                    send_block(&block);
+                } else {
+                    stop_pending = false;
+                    send_statistics();
+                    request_id[0] = '\0';
+                }
+            } else {
+                const char *command = host_transport_command();
+                if (command) {
+                    dispatch(command);
+                    if (!stop_pending) {
+                        request_id[0] = '\0';
+                    }
+                } else if (rf_capture_pop(&block)) {
+                    send_block(&block);
+                }
+            }
+        }
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1));
+    }
+}

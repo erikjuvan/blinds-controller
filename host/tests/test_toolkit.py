@@ -1,0 +1,256 @@
+import csv
+import io
+import itertools
+import json
+import struct
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from iohc_toolkit.analyzer import summarize
+from iohc_toolkit.capture import Recorder, export, load_records
+from iohc_toolkit.cli import main, record_session
+from iohc_toolkit.decoder import SYNC, BitStreamDecoder, crc_kermit, decode_records, parse_frame
+from iohc_toolkit.transport import LinkError, SerialLink
+
+ROOT = Path(__file__).resolve().parents[2]
+PUBLIC = ROOT / "captures/examples/upstream"
+EXAMPLE = ROOT / "captures/examples/synthetic.jsonl"
+BODY = bytes.fromhex("c8 00 112233 445566 aa")
+
+
+def with_crc(body):
+    return body + crc_kermit(body).to_bytes(2, "little")
+
+
+def cells(data):
+    return "".join("0" + f"{byte:08b}"[::-1] + "1" for byte in data)
+
+
+def at_clock(data, seq=1, final=True):
+    runs = []
+    for level, group in itertools.groupby(data):
+        count = len(list(group))
+        runs.append(round(count * 2_000_000 / 38_400) | (int(level) << 15))
+    if len(runs) % 2:
+        runs.append(0)
+    return {
+        "type": "capture", "mode": "rmt-runs-v1", "tick_hz": 2_000_000,
+        "hex": struct.pack(f"<{len(runs)}H", *runs).hex(), "symbol_count": len(runs) // 2,
+        "seq": seq, "burst": 1, "final": final, "frequency_hz": 868950104,
+        "config_id": 1, "callback_us": 1000 * seq, "dropped": 0, "rssi_half_dbm": -160,
+    }
+
+
+class DecoderTests(unittest.TestCase):
+    def test_public_capture_fields_byte_exact(self):
+        names = ("phase2_first_capture.csv", "phase2_updown_capture.csv", "phase2_velux_capture.csv")
+        total = 0
+        for name in names:
+            with (PUBLIC / name).open(newline="", encoding="ascii") as source:
+                for row in csv.DictReader(source):
+                    total += 1
+                    with self.subTest(file=name, timestamp=row["timestamp_us"]):
+                        wire = bytes.fromhex(row["hex"])
+                        frame = parse_frame(wire)
+                        self.assertEqual(frame.raw_hex, wire.hex())
+                        self.assertEqual(len(wire), int(row["len"]))
+                        self.assertEqual(frame.source, row["src"].lower())
+                        self.assertEqual(frame.destination, row["dst"].lower())
+                        self.assertEqual(frame.command, int(row["cmdid"]))
+                        self.assertEqual(frame.mode, "1w" if row["oneway"] == "1" else "2w")
+                        self.assertEqual(frame.crc_valid, row["crc_ok"] == "1")
+                        self.assertEqual(frame.sequence_counter, int.from_bytes(wire[-10:-8], "big"))
+                        self.assertEqual(frame.authentication_hex, wire[-8:-2].hex())
+        self.assertEqual(total, 92)
+
+    def test_kermit_and_bad_crc(self):
+        self.assertEqual(crc_kermit(b"123456789"), 0x2189)
+        frame = parse_frame(with_crc(BODY))
+        self.assertEqual(frame.mode, "2w")
+        self.assertEqual(frame.destination, "112233")
+        self.assertIsNone(frame.command_name)
+        self.assertTrue(frame.crc_valid)
+        bad = with_crc(BODY)[:-1] + bytes([with_crc(BODY)[-1] ^ 1])
+        self.assertFalse(parse_frame(bad).crc_valid)
+        self.assertFalse(BitStreamDecoder().feed(SYNC + cells(bad), True)[0][1].crc_valid)
+        with self.assertRaises(ValueError):
+            parse_frame(with_crc(BODY)[:-1])
+
+    def test_alternate_authentication_layouts(self):
+        body = bytes.fromhex("e8 00 112233 445566 30")
+        trailer = bytes.fromhex("101112131415")
+        wire = with_crc(body + trailer)
+        frame = BitStreamDecoder().feed(SYNC + cells(wire), final=True)[0][1]
+        self.assertTrue(frame.crc_valid)
+        self.assertEqual(frame.authentication_hex, trailer.hex())
+        self.assertIsNone(frame.sequence_counter)
+        frame = parse_frame(with_crc(bytes.fromhex("ce 00 112233 445566 3d") + trailer))
+        self.assertEqual(frame.payload_hex, trailer.hex())
+        self.assertEqual(frame.authentication_layout, "2w_challenge_response")
+        frame = parse_frame(with_crc(bytes.fromhex("e8 00 112233 445566 ee")))
+        self.assertIsNone(frame.authentication_hex)
+
+    def test_gapped_and_contiguous_capture(self):
+        wire = with_crc(BODY)
+        bits = SYNC + cells(wire)
+        cut = next(i for i in range(70, 90) if bits[i - 1] != bits[i])
+        parts = [at_clock(bits[:cut], final=False), at_clock(bits[cut:], seq=2)]
+        found = list(decode_records(parts))
+        self.assertEqual([frame["raw_hex"] for frame in found], [wire.hex()])
+        parts[1]["seq"] = 3
+        self.assertEqual(list(decode_records(parts)), [])
+        self.assertEqual(summarize(parts)["missing_between_blocks"], 1)
+
+    def test_decoder_preserves_unknown_and_bad_framing(self):
+        bits = SYNC + cells(with_crc(BODY))
+        stream = BitStreamDecoder()
+        corrupted = bits[:55] + "|" + bits[56:]
+        found = stream.feed(corrupted + bits + bits, final=True)
+        self.assertEqual([offset for offset, _ in found], [len(bits), len(bits) * 2])
+        self.assertEqual(list(decode_records([at_clock(bits.translate(str.maketrans("01", "10")))],
+                                             invert=True))[0]["command"], 0xaa)
+
+
+class FileTests(unittest.TestCase):
+    def test_exports_and_summary_leave_source_unchanged(self):
+        original = EXAMPLE.read_bytes()
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            exported = path / "derived.jsonl"
+            export(EXAMPLE, exported, "jsonl")
+            self.assertEqual(list(load_records(exported)), list(load_records(EXAMPLE)))
+            derived = path / "derived.csv"
+            export(EXAMPLE, derived, "csv")
+            with derived.open(newline="") as file:
+                rows = list(csv.DictReader(file))
+            self.assertEqual(rows[1]["mode"], "rmt-runs-v1")
+            with self.assertRaises(FileExistsError):
+                export(EXAMPLE, EXAMPLE, "jsonl")
+            self.assertEqual(EXAMPLE.read_bytes(), original)
+            summary = summarize(load_records(EXAMPLE))
+            self.assertEqual(summary["crc_valid_frames"], 1)
+            self.assertEqual(summary["valid_frames_by_source"], {"445566": 1})
+            output = path / "decode.jsonl"
+            self.assertEqual(main(["decode", str(EXAMPLE), str(output)]), 0)
+            self.assertEqual(json.loads(output.read_text())["raw_hex"], with_crc(BODY).hex())
+            with redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(main(["summarize", str(EXAMPLE)]), 0)
+                self.assertEqual(json.loads(stdout.getvalue())["crc_valid_frames"], 1)
+
+    def test_record_preserves_device_bytes_and_refuses_overwrite(self):
+        raw = b'{ "type": "response", "ok": true }\r\n'
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "original.jsonl"
+            with Recorder(path) as recorder:
+                recorder.append({"type": "session", "schema": 1})
+                recorder.observe(raw, json.loads(raw))
+                recorder.observe(b"boot noise\n", None)
+                recorder.observe(b'{"not_a_record":true}\n', {"not_a_record": True})
+            self.assertIn(raw, path.read_bytes())
+            self.assertEqual([r["type"] for r in load_records(path)],
+                             ["session", "response", "wire_fragment", "wire_fragment"])
+            with self.assertRaises(FileExistsError):
+                Recorder(path)
+
+    def test_truncation_and_invalid_pulse_length(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "broken.jsonl"
+            path.write_bytes(EXAMPLE.read_bytes().rstrip(b"\n"))
+            with self.assertRaisesRegex(ValueError, "missing line terminator"):
+                list(load_records(path))
+            rows = list(load_records(EXAMPLE))
+            rows[1]["hex"] = "00"
+            path.write_text("\n".join(map(json.dumps, rows)) + "\n")
+            with self.assertRaisesRegex(ValueError, "symbol count"):
+                list(load_records(path))
+
+
+class FakeSerial:
+    def __init__(self, **_kwargs):
+        self.incoming = bytearray()
+        self.closed = False
+
+    def open(self):
+        assert self.port == "fake" and not self.dtr and not self.rts
+
+    @property
+    def in_waiting(self):
+        return min(7, len(self.incoming))
+
+    def write(self, wire):
+        tag, command = wire.decode().strip().split(" ", 1)
+        self.incoming.extend(b'boot\r\n{"type":"capture"}\n')
+        for request_id in ("stale", tag[1:]):
+            self.incoming.extend((json.dumps({
+                "type": "response", "request_id": request_id, "ok": command != "bad",
+                "hash": request_id, "error": "bad command",
+            }) + "\n").encode())
+        return len(wire)
+
+    def read(self, size):
+        result = bytes(self.incoming[:size])
+        del self.incoming[:size]
+        return result
+
+    def close(self):
+        self.closed = True
+
+
+class SerialTests(unittest.TestCase):
+    @patch("iohc_toolkit.transport.serial.Serial", FakeSerial)
+    def test_interleaved_capture_and_partial_serial_reads(self):
+        seen = []
+        with SerialLink("fake") as link:
+            result = link.request("info", lambda raw, record: seen.append((raw, record)))
+            self.assertNotEqual(result["hash"], "stale")
+            self.assertIsNone(seen[0][1])
+            self.assertEqual(seen[1][1]["type"], "capture")
+            with self.assertRaisesRegex(LinkError, "bad command"):
+                link.request("bad")
+            with self.assertRaises(ValueError):
+                link.request("info\nradio reset")
+        self.assertTrue(link.port.closed)
+
+    def test_record_session_saves_config_and_drained_blocks(self):
+        block = at_clock(SYNC + cells(with_crc(BODY)))
+
+        class FakeReceiver:
+            def __init__(self):
+                self.buffer = bytearray()
+                self.commands = []
+
+            def request(self, command, observe=None, **_kwargs):
+                self.commands.append(command)
+                response = {"type": "response", "ok": True}
+                if command == "info":
+                    response["schema"] = 1
+                elif command == "radio status":
+                    response.update({"config_id": 1, "bitrate": 38400})
+                elif command == "capture stop":
+                    response["blocks"] = 1
+                    observe((json.dumps(block) + "\n").encode(), block)
+                return response
+
+            def read_line(self, _deadline):
+                raise KeyboardInterrupt
+
+        with tempfile.TemporaryDirectory() as temp, redirect_stdout(io.StringIO()):
+            target = Path(temp) / "recording.jsonl"
+            args = SimpleNamespace(port="fake", output=target, label="test", note="fixture",
+                                   show_hex=False, seconds=None)
+            receiver = FakeReceiver()
+            record_session(args, receiver)
+            self.assertEqual(receiver.commands[-2:], ["capture start", "capture stop"])
+            rows = list(load_records(target))
+            self.assertEqual(rows[0]["label"], "test")
+            self.assertEqual(rows[1], block)
+            self.assertTrue(rows[2]["complete"])
+            self.assertEqual(summarize(rows)["crc_valid_frames"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

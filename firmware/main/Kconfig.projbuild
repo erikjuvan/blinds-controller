@@ -1,0 +1,24 @@
+menu "io-homecontrol receiver"
+config IOHC_GPIO_SCLK
+    int "CC1101 SCLK GPIO"
+    default 4
+config IOHC_GPIO_MISO
+    int "CC1101 SO / MISO GPIO"
+    default 5
+config IOHC_GPIO_MOSI
+    int "CC1101 SI / MOSI GPIO"
+    default 6
+config IOHC_GPIO_CS
+    int "CC1101 CSn GPIO"
+    default 7
+config IOHC_GPIO_DATA
+    int "CC1101 GDO0 data GPIO"
+    default 3
+config IOHC_GPIO_CARRIER
+    int "CC1101 GDO2 carrier GPIO"
+    default 10
+config IOHC_CC1101_XTAL_HZ
+    int "CC1101 reference crystal (Hz)"
+    range 26000000 27000000
+    default 26000000
+endmenu

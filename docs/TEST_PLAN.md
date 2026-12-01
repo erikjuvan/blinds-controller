@@ -1,0 +1,29 @@
+# Test plan
+
+## Hardware-independent
+
+1. Build with the pinned compiler and inspect the ESP32-C3 app and bootloader outputs. See [BUILD.md](BUILD.md).
+2. Native C tests run the same CC1101 driver against a fake SPI bus. They check frequency/bitrate/bandwidth/deviation quantization, RSSI sign conversion, status-address access, readback mismatch, fault rejection, state timeout and the allowed RX strobes.
+
+   ```text
+   cmake -S tests/native -B build/native
+   cmake --build build/native --config Debug
+   ctest --test-dir build/native -C Debug --output-on-failure
+   ```
+
+3. Run `python -m unittest discover -s host/tests -v` inside the host virtual environment. The suite uses unchanged public Flipper bytes, synthetic timings, CRC corruption, unknown commands, chunk seams/gaps, alternate MAC placement, truncated file checks and a simulated serial connection.
+4. Exercise the installed CLI with the synthetic recording. Expect one valid 2W frame with source `445566`, destination `112233` and unknown opcode `aa`. Confirm that reusing the source path for output fails and source bytes remain unchanged.
+
+## Bench acceptance
+
+| Check | Procedure and pass condition |
+| --- | --- |
+| M1 USB and boot | Flash the bare C3. Reconnect USB. Enumerate the port, call `info` twice, and confirm stable firmware identity and clean responses. Check that running without a radio fails gracefully. |
+| M2 SPI and configuration | Wire from the hardware page. Read `status` and `registers`. Confirm register addresses/values, repeat `reset`, retune each centre and power cycle. Scope the CS/SO/SCLK timing if identification fails. |
+| M3 activity and RSSI | Record several background snapshots. Press an authorized reference remote at measured distance and compare RMT observations and GDO2 with a logic analyzer. Verify RSSI across several distances with equivalent orientation. |
+| M4 capture integrity | Compare RMT timing with GDO0 logic traces. Capture 60 seconds with repeated reference presses and inspect counts, gaps, rearm errors and behavior at stop. Induce host-side backlog and verify reported drop counts and valid USB framing on recovery. |
+| M5 attached host | Configure, observe registers and RSSI, capture with annotation, stop both with duration and Ctrl+C, and compare the preserved JSONL against derived output. Unplug during a disposable trial and verify recovery and partial-record reporting. |
+| M6 air decode | Independently record the working reference. Compare UART cells, sync, frame bytes and CRC with a logic trace or SDR decoder, including short and long presses, wheel, different groups and channels. Verify that apparent 2W replies can be distinguished from 1W repeats. |
+| RX-only | Before motor trials, compare a nearby spectrum trace with the receiver powered down/up and during USB commands. Check expected LO leakage/background separately. The source and native test verify the allowed command strobes. |
+
+Preserve original traces and label externally generated data. Treat locally observed results, upstream reports and software tests as distinct evidence.

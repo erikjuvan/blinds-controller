@@ -1,0 +1,2 @@
+* text=auto eol=lf
+captures/examples/upstream/** -text
