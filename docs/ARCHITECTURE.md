@@ -7,7 +7,7 @@
 - `host_transport` owns bounded commands and a single resumable USB output slot. `main` owns radio and capture state. Retune and reset require capture to be idle and its queue to be empty. A failed retune attempts to restore the previous configuration. There is no RF TX interface.
 - `host/iohc_toolkit` handles serial transport, original recording, derived exports, offline decoding and statistics. The pulse schema is independent of Arduino and ESP32 SDK register types. An STM32 port can keep the driver, wire schema and host tools, while replacing SPI/USB/pulse capture.
 
-The decoder joins contiguous partial blocks of the same burst and configuration. It breaks on missing sequence numbers and quantizes durations using the saved programmed bitrate by default. It preserves unknown data and uses CRC to select the extended known trailer layout. Data release, filtering and dropout can remove a sync or end transition, so a failed decode is a measurement outcome worth preserving.
+The decoder joins contiguous partial blocks of the same burst and configuration. It breaks on missing sequence numbers and quantizes durations using the saved programmed bitrate by default. A measured long high can finish only the last UART cell of a complete CRC-valid frame. It preserves unknown data and uses CRC to select the extended known trailer layout. Data release, filtering and dropout can remove a sync or end transition, so a failed decode is a measurement outcome worth preserving.
 
 ## Capture and wire format
 

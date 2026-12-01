@@ -6,7 +6,7 @@
 | --- | --- |
 | Research | Pinned primary documentation and code review in [RESOURCES.md](RESOURCES.md). Findings and contradictions are in [PROTOCOL.md](PROTOCOL.md). |
 | Firmware | The 204,048-byte ESP32-C3 image built on Windows using ESP-IDF v5.5.6 and passed esptool image checks. QEMU reached the application entry point. Native CTest passed the mocked register, tuning, RSSI and RX-only bus checks. |
-| Host | CLI installed on Python 3.10.7. 10 tests passed, including serial mock and capture lifecycle, immutable storage and export, synthetic pulse timing and 92 published packet examples. |
+| Host | CLI installed on Python 3.10.7. 11 tests passed, including serial mock and capture lifecycle, immutable storage and export, synthetic pulse timing and 92 published packet examples. An off-air SDR replay matched five rtl_433 frames byte for byte and verified the decoder's handling of a long final high run. |
 | Physical I/O and RF | Board USB enumerating and talking to the CLI, SPI timing, real register readback, RSSI/carrier behavior, the RMT timing path and RF reception all await hardware measurements. |
 | Motor compatibility | Local J406 response, repeat/hopping behavior, tilt mapping and the cause of the reported failure remain open. M7–M9 are future milestones. |
 

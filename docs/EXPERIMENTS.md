@@ -14,6 +14,22 @@
 
 The final firmware rebuild produced a 204,048-byte `iohc_rx.bin`, with 81% of the application partition free. esptool 4.14.0 validated the image checksum and embedded hash. The file SHA-256 for this build was `5dd1444a4dc36e7b2d1d493231a7d83c5c01e55c6ea4aa68cb8860f4878090ba`. This hash identifies the specific built image.
 
+## SW-004 — Real off-air pulse replay
+
+**Date:** 2026-12-01. **Input:** `g001_868.9M_300k.cu8`, unsigned 8-bit interleaved I/Q at 300 kS/s from the [rtl_433 issue #3403 attachment](https://github.com/user-attachments/files/23535541/Somfy.zip). The input file SHA-256 is `eb115105594a059d9dc899f30d2d18b571177a8d6ae8847fb7060154e36bff10`. The archive SHA-256 is `cedd3f66a9555e6a4ecb486db9ec85e4e1d0f15d4e74752545dd321aab37c661`. The archive remains available from the original author.
+
+**Method:** Windows, Python 3.10.7 and the official [rtl_433 25.12 release](https://github.com/merbanan/rtl_433/releases/tag/25.12), source commit `ea7d504877df751a202432d47dbb0c425ab0a93c`. With the host package installed, extract the named CU8 file and run the [comparison script](../scripts/check_offair_capture.py) from the repository root.
+
+```text
+python scripts/check_offair_capture.py PATH_TO/g001_868.9M_300k.cu8 --rtl-433 PATH_TO/rtl_433
+```
+
+The script selects decoder 189, enables its byte dump with `189:vv`, and uses `-Y level=-27 -Y minmax` from the [source issue](https://github.com/merbanan/rtl_433/issues/3403). It feeds the FSK high/low durations from rtl_433's pulse export into the toolkit as 2 MHz run words, with the same 120-symbol block limit as the firmware. It compares all valid frames in order, including both CRC bytes.
+
+**Result:** rtl_433 produced five CRC-valid 1W frames. Initially the toolkit found their sync markers but recovered zero frames. Each recoverable copy had a 297–880 µs high run that spanned the final UART stop bit and, for two frames, the final data bits. Treating every overlong run as an immediate break discarded the final CRC byte. With the fix, the toolkit recovered all five frames byte for byte with zero CRC-invalid candidates. The trailing copies in these pulse dumps ended before a high run was available and remained incomplete. The regression test also checks that a long high within the frame or a wrong CRC cannot complete a candidate. All 11 host tests passed and the host wheel built successfully.
+
+**Scope:** Both decoders used rtl_433's SDR pulse demodulation. This is a check of the toolkit's run-to-frame decoding on measured timings. The CC1101, RMT capture timeout, and the project's remote and motors still require a bench capture.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

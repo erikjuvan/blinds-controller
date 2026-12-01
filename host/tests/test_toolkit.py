@@ -105,6 +105,26 @@ class DecoderTests(unittest.TestCase):
         self.assertEqual(list(decode_records(parts)), [])
         self.assertEqual(summarize(parts)["missing_between_blocks"], 1)
 
+    def test_long_mark_can_finish_only_a_crc_valid_terminal_cell(self):
+        wire = with_crc(BODY)
+        bits = SYNC + cells(wire)
+        cut = bits.rstrip("1")
+        extended = cut + "1" * 17
+        frames = list(decode_records([at_clock(extended + bits)]))
+        self.assertEqual([frame["raw_hex"] for frame in frames], [wire.hex(), wire.hex()])
+        self.assertTrue(all(frame["crc_valid"] for frame in frames))
+
+        corrupted = wire[:-2] + bytes([wire[-2] ^ 1, wire[-1]])
+        bad_mark = (SYNC + cells(corrupted)).rstrip("1") + "1" * 17
+        self.assertEqual(list(decode_records([at_clock(bad_mark)])), [])
+        self.assertEqual(list(decode_records([at_clock(cut)])), [])
+
+        # Even with a plausible start/stop pattern, a long high within the
+        # frame cannot complete a cell before the declared CRC boundary.
+        middle = bits.index("1", len(SYNC) + 10)
+        before_crc = bits[:middle] + "1" * 17 + bits[middle:]
+        self.assertEqual(list(decode_records([at_clock(before_crc)])), [])
+
     def test_decoder_preserves_unknown_and_bad_framing(self):
         bits = SYNC + cells(with_crc(BODY))
         stream = BitStreamDecoder()

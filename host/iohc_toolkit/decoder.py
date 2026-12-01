@@ -6,6 +6,7 @@ from .capture import pulses
 FRAME_MIN = 11
 FRAME_MAX = 34
 SYNC = f"{0x57FD99:024b}"
+LONG_MARK = "!"
 MAX_LOOKAHEAD = len(SYNC) + (FRAME_MAX + 6) * 10
 
 COMMANDS = {
@@ -86,10 +87,30 @@ def uart_bytes(bits: str) -> bytes:
     cells = bytearray()
     for pos in range(0, len(bits) - 9, 10):
         cell = bits[pos:pos + 10]
-        if cell[0] != "0" or cell[-1] != "1" or "|" in cell:
+        if cell[0] != "0" or cell[-1] != "1" or "|" in cell or LONG_MARK in cell:
             break
         cells.append(int(cell[1:9][::-1], 2))
     return bytes(cells)
+
+
+def _frame_at_length(bits: str, raw: bytes, length: int) -> Frame | None:
+    if len(raw) >= length:
+        return parse_frame(raw[:length])
+    if len(raw) != length - 1:
+        return None
+
+    # A long measured high may include the end of the last data byte plus
+    # UART idle. Consume only the high bits needed to finish that byte.
+    start = len(raw) * 10
+    end = start + 10
+    mark = bits.find(LONG_MARK, start + 1, end)
+    if mark < 0:
+        return None
+    terminal = uart_bytes(bits[start:mark] + "1" * (end - mark))
+    if not terminal:
+        return None
+    frame = parse_frame(raw + terminal)
+    return frame if frame.crc_valid else None
 
 
 def candidate(bits: str) -> Frame | None:
@@ -97,14 +118,13 @@ def candidate(bits: str) -> Frame | None:
     if not raw:
         return None
     nominal = (raw[0] & 0x1f) + 3
-    if nominal < FRAME_MIN or len(raw) < nominal:
+    if nominal < FRAME_MIN:
         return None
-    basic = parse_frame(raw[:nominal])
-    if not basic.crc_valid and basic.mode == "1w" and basic.command == 0x30:
-        if len(raw) >= nominal + 6:
-            longer = parse_frame(raw[:nominal + 6])
-            if longer.crc_valid:
-                return longer
+    basic = _frame_at_length(bits, raw, nominal)
+    if basic is not None and not basic.crc_valid and basic.mode == "1w" and basic.command == 0x30:
+        longer = _frame_at_length(bits, raw, nominal + 6)
+        if longer is not None and longer.crc_valid:
+            return longer
     return basic
 
 
@@ -128,7 +148,9 @@ class BitStreamDecoder:
             if frame is not None:
                 results.append((self.position + start, frame))
                 if frame.crc_valid:
-                    scan = start + len(SYNC) + len(frame.raw_hex) * 5
+                    end = start + len(SYNC) + len(frame.raw_hex) * 5
+                    mark = self.bits.find(LONG_MARK, end - 10, end)
+                    scan = mark + 1 if mark != -1 else end
         else:
             scan = max(scan, len(self.bits) - len(SYNC) + 1)
         if final:
@@ -145,8 +167,11 @@ def pulse_bits(record: dict, bitrate: int, invert: bool = False) -> str:
     for level, ticks in pulses(record):
         scaled = ticks * bitrate
         count = (scaled + clock // 2) // clock
-        if 1 <= count <= 9 and abs(scaled - count * clock) * 10 <= clock * 4:
-            bits.append(str(level ^ int(invert)) * count)
+        level ^= int(invert)
+        if count > 9 and level == 1:
+            bits.append(LONG_MARK)
+        elif 1 <= count <= 9 and abs(scaled - count * clock) * 10 <= clock * 4:
+            bits.append(str(level) * count)
         else:
             bits.append("|")
     return "".join(bits)

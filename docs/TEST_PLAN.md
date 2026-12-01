@@ -12,7 +12,8 @@
    ```
 
 3. Run `python -m unittest discover -s host/tests -v` inside the host virtual environment. The suite uses unchanged public Flipper bytes, synthetic timings, CRC corruption, unknown commands, chunk seams/gaps, alternate MAC placement, truncated file checks and a simulated serial connection.
-4. Exercise the installed CLI with the synthetic recording. Expect one valid 2W frame with source `445566`, destination `112233` and unknown opcode `aa`. Confirm that reusing the source path for output fails and source bytes remain unchanged.
+4. Optionally replay the public SDR recording and compare with rtl_433. See [SW-004](EXPERIMENTS.md#sw-004--real-off-air-pulse-replay) for the input hash, tool version and command.
+5. Exercise the installed CLI with the synthetic recording. Expect one valid 2W frame with source `445566`, destination `112233` and unknown opcode `aa`. Confirm that reusing the source path for output fails and source bytes remain unchanged.
 
 ## Bench acceptance
 
