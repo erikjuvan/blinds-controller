@@ -29,7 +29,8 @@ Motor:
 - Integrated io-homecontrol radio transceiver
 
 Remote:
-- Somfy Situo 5 Variation A/M io, presumed model
+- Somfy 5 Variation A/M io pure II
+- Markings on the sticker on the back of the enclosure: 5137342B  MD3820
 - PCB marking: 401RXT-140-03E
 - Firmware sticker: L9411E FWA006 REV.E 091420
 - Five selectable channels
