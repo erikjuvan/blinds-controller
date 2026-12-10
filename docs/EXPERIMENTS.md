@@ -109,6 +109,15 @@ Both test windows had three visible carrier-high RF bursts. One further burst af
 
 The unmodified recording, summary and derived frames are kept in `captures/local/20261210_local_mode3/`. The original `local_mode3_down_wheel_868950000.jsonl` has SHA-256 `27014e1feee77f55fe8c8facc160215ec6dbe871a6d4c656146d62744ed02683`.
 
+## HIST-001 — Intermittent remote behavior before loss of control
+
+The operator supplied additional history on 2026-12-10. See [the installation background](../PROJECT_SPEC.md#background-and-equipment) for the chronology. Indicator color, flash duration, exact jog travel and the intervals between blinds are unrecorded.
+
+- **Manufacturer documentation.** The Pure II guide shows all four group indicators for group 5. The J4 io Protect guide uses a brief back-and-forth movement as feedback during control-point programming. The Pure II battery replacement instructions consist of replacing the CR2430 cell and closing the cover, with control-point programming covered separately. The documentation reviewed did not identify a normal operating sequence matching all five blinds jogging one after another after an ordinary DOWN press. [Situo Pure II guide, §§3, 4.1 and 8](https://service.somfy.com/downloads/bc_v5/5144842asituo_variation_1_5_am_io_-fr-en-.pdf) · [J4 io Protect guide, §4.5](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=32)
+- **Local software audit.** All 39 decoded local frames from HW-001, HW-003 and HW-004 used the same group 1 source address with a nondecreasing sequence counter. They contained only `0x00` and `0x20`, the same command IDs observed on working references during ordinary operations. These were current captures at 868.95 MHz. No historical RF or motor-side authorization state is available for comparison.
+- **Hypotheses.** The remote’s indicators changed during the episodes, and the group selector temporarily restored control. This makes intermittent remote input or control logic worth checking. A brief jog is consistent with programming feedback, while the actual trigger and whether enrollment changed remain unknown. The battery removal followed the intermittent symptoms. A [Somfy community thread](https://forum.somfy.fr/questions/3230707-situo5-4-voyants-clignotent-vert-rapidement-telecommande-marche) has similar reports of four blinking indicators and erratic control, without establishing this installation’s cause.
+- **Next observation.** Use the front group selector alone to check whether the indicator pattern advances normally and whether it jumps or keeps flashing between presses. If the behavior recurs, use a video showing the LEDs and motion and a synchronized passive recording if available. Keep pairing and motor settings as they are during this check. Motor supply and existing control association remain separate checks.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

@@ -14,6 +14,7 @@ The most recent tests and reproduction details are in [EXPERIMENTS.md](EXPERIMEN
 
 ## Next steps
 
-1. The operator reports no spare remote paired to the affected blinds. Identify which circuit supplies the five affected motors and establish whether at least one receives mains power. An installer or electrician should verify the supply at the motor. Once power is confirmed, investigate the existing control association on one affected motor. Somfy distinguishes no-operation causes related to the drive supply or wiring from control-point enrollment. [J4 io Protect troubleshooting table](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=44)
-2. Repeat a power-on USB and SPI check at the start of the next bench session. If capture completeness matters, compare GDO0 against an independent logic or SDR trace.
-3. Sweep the remotes on 868.25 and 869.85 MHz and look for attributable motor activity if further comparisons require it.
+1. Check the local remote’s front group selector and indicator pattern. The operator reported increasingly frequent episodes of blinking indicators and sequential blind jogs before battery depletion. Capture any recurrence passively. [HIST-001](EXPERIMENTS.md#hist-001--intermittent-remote-behavior-before-loss-of-control)
+2. The operator reports no spare remote paired to the affected blinds. Identify which circuit supplies the five affected motors and establish whether at least one receives mains power. An installer or electrician should verify the supply at the motor. Once power is confirmed, investigate the existing control association on one affected motor. Somfy distinguishes no-operation causes related to the drive supply or wiring from control-point enrollment. [J4 io Protect troubleshooting table](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=44)
+3. Repeat a power-on USB and SPI check at the start of the next bench session. If capture completeness matters, compare GDO0 against an independent logic or SDR trace.
+4. Sweep the remotes on 868.25 and 869.85 MHz and look for attributable motor activity if further comparisons require it.

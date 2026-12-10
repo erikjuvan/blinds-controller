@@ -37,7 +37,9 @@ Remote:
 - UP, DOWN, MY/STOP buttons and slat adjustment wheel
 - Rear A, E and PROG buttons
 
-The five blinds became unresponsive after the remote spent approximately two weeks with a depleted battery. Replacing the battery restored visible LED functionality but did not restore motor control.
+Before the permanent failure, the local remote had increasingly frequent intermittent episodes. A normal button press, for example DOWN with group 1 selected, was followed by all visible indicators blinking and each of the five local blinds making an up/down movement in sequence. Repeated presses of the group selector sometimes restored normal control for a few seconds. There is no RF recording of an episode.
+
+The remote's battery ran out and was then removed for approximately two weeks. After battery replacement the LEDs worked, but the remote could no longer operate the blinds.
 
 An identical working installation and remote are available downstairs for authorized comparative testing.
 
