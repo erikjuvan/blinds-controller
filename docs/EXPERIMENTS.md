@@ -96,6 +96,19 @@ Original recordings and derived outputs are under `captures/local/20261210_stop_
 
 Somfy distinguishes the front Auto/Manual selector from the operating mode stored for each selected group. Mode 2 assigns the wheel to lighting or heating intensity. Mode 3 is the factory default and enables slat adjustment for exterior Venetian blinds. A single brief press of rear button E displays the selected group’s mode. The operator read mode 2 on local group 1 and mode 3 on reference A group 1. The local group had previously been mode 3 and was deliberately changed to mode 2. The timing of that change relative to the blind failure remains open. The mode difference is a testable explanation for the frame format difference. A same-remote before/after test can isolate that variable. [Somfy Pure II manual, §§4.2 and 5.1](https://service.somfy.com/downloads/bc_v5/5144842asituo_variation_1_5_am_io_-fr-en-.pdf#page=1)
 
+## HW-004 — Same-remote group 1 retest in mode 3
+
+With the operator's agreement, the local remote’s group 1 was restored from mode 2 to mode 3 using button E. The operator confirmed LED 3 before recording. Group 1 and the receiver configuration (COM4, config 6, nominal 868.95 MHz) matched the earlier comparison. The operator performed three short DOWN presses and three single wheel detents toward UP in separate time windows on 2026-12-10, 16:48:44–16:50:24 UTC, and reported no observed movement.
+
+| Action | Local mode 2 (HW-002/003) | Same remote, mode 3 | Downstairs A, mode 3 |
+| --- | --- | --- | --- |
+| DOWN execute (`0x00`) | 27-byte frame, payload `01 43 c8 00 80 c8 00 00` | 25-byte frame, payload `01 43 c8 00 00 00` | Same 25-byte frame shape and payload |
+| Wheel toward UP | Valid `0x20` with payload `02 ff 01 43 0e 0c 00 00` | Valid `0x00` with payload `01 43 d2 00 20 cc 48 00`, plus `0x20` with the earlier payload | Valid `0x00` with payload `01 43 d2 00 20 cc a2 00` |
+
+Both test windows had three visible carrier-high RF bursts. One further burst after the wheels was left unassigned. The receiver decoded 11 CRC-valid one-way frames from the same local source as the mode 2 tests, with zero queue drops, no gaps between blocks, and zero RMT rearm errors. The test shows that the group mode changes the local command payload. Mode 3 made the DOWN payload identical to the working references while keeping the local transmitter identity. The upstairs blind still did not move. The wheel payload fields, motor-side reception, enrollment and command acceptance remain open. The timing of the earlier change to mode 2 relative to the original failure is still unconfirmed.
+
+The unmodified recording, summary and derived frames are kept in `captures/local/20261210_local_mode3/`. The original `local_mode3_down_wheel_868950000.jsonl` has SHA-256 `27014e1feee77f55fe8c8facc160215ec6dbe871a6d4c656146d62744ed02683`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
