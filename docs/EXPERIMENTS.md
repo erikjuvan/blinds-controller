@@ -134,6 +134,8 @@ Somfy documents separate operating-mode indicators for a brief E press. A short 
 
 With the remote requested untouched, the 45-second 868.95 MHz capture starting 17:17:59 UTC saved 6,406 blocks. There were no carrier-high samples, CRC-valid frames, queue drops or rearm errors. RSSI ranged from −111 to −96 dBm. The operator reported LED 4 dark at rest. The result establishes an idle window at the monitored frequency, while intermittent behavior of the pushbuttons remains open. The observed wheel response during a pushbutton failure prioritizes inspection of the pushbutton input path and battery contacts before replacing a specific component.
 
+After removing and reinserting the battery, the operator reported that the selector initially produced no indication. A small wheel movement lit LED 4. After that, each selector tap again made LED 4 blink about 40 times without advancing the group. The reseat did not resolve the fault. The count is a visual estimate. Somfy documents the first selector tap as showing the current group and successive taps as changing it. The procedure does not assign a diagnostic meaning to this flash count. The continued failure to advance is the observable fault. The operator reported reference A and B behave normally. Flash durations and counts on the references were not measured. [Somfy Situo Pure II guide, §3](https://device.report/m/ffeb6a3b1fddce87624f91e8aed47020a280786d655e4b80a6f31c3103e02952)
+
 Original recording `captures/local/20261210_local_selector/local_group4_idle_868950000.jsonl`, SHA-256 `fba3ae3ba672075fa6744f050c77b7ddf27ef85ad702d82a48e5d3c171869af7`.
 
 ## EXP-001 — Reference CC1101 receive and activity
