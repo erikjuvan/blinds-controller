@@ -2,7 +2,11 @@
 
 ## Wiring
 
-Power the SuperMini over native USB. With USB power disconnected, wire by the CC1101 PCB's printed labels and verify the pinout of the actual module. Header order and label conventions vary.
+Power the SuperMini over native USB. With USB power disconnected, wire by the ESP32-C3 **GPIO numbers** and the CC1101 PCB's printed signal names. Verify both boards' header layouts. Enter the GPIO numbers in `menuconfig` as well.
+
+The project board was identified from photos on 2026-12-10. Its underside is marked **TENSTAR ROBOT ESP32-C3 Super Mini**. The packaging identifies it as `K93-ESP32-C3-SuperMini` and lists Shenzhen Esida Electronics Co., Ltd. as the manufacturer. The PCB revision remains unconfirmed. The numbered pads in the photo match the Tenstar Robot layout documented by NuttX. [Tenstar Robot photos and header map](https://nuttx.apache.org/docs/latest/platforms/risc-v/esp32c3/boards/esp32c3-supermini/index.html#pin-mapping)
+
+With the components facing up and USB-C at the top, the row on the left reads `5, 6, 7, 8, 9, 10, 20, 21` from the USB end. The row on the right reads `5V, G, 3.3, 4, 3, 2, 1, 0`. The back silkscreen shows all the numbers. `G` is ground and `3.3` is the rail for CC1101 VCC. The WMNologo reference diagram shows the underside. [WMNologo SuperMini pin diagram](https://www.nologo.tech/en/product/esp32/esp32c3SuperMini/esp32C3SuperMini.html#pin-diagram)
 
 ```text
 PC USB data cable ── ESP32-C3 SuperMini       CC1101 868 MHz
@@ -17,8 +21,13 @@ PC USB data cable ── ESP32-C3 SuperMini       CC1101 868 MHz
                                                ANT ── 868 MHz antenna
 ```
 
+The WMNologo pin diagram and the Nologo Arduino variant both assign SCK/MISO/MOSI/SS to GPIO4/5/6/7. Some SuperMini diagrams use the Seeed XIAO ESP32C3 labels, including `D8/SCK`, `D9/MISO` and `D10/MOSI` on GPIO8/9/10. Use the GPIO numbers in the wiring diagram above. [Nologo Arduino pin definitions](https://github.com/espressif/arduino-esp32/blob/c31afcfbb41d644d0ef1d0963b0c2f1389595431/variants/nologo_esp32c3_super_mini/pins_arduino.h) · [Seeed XIAO ESP32C3 pin map](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/#pin-map)
+
+The firmware runs SPI2 at 1 MHz and routes SCLK, MISO and MOSI through the GPIO matrix. SPI2's direct IO_MUX pins are SCLK on GPIO6, MISO on GPIO2, MOSI on GPIO7 and CS0 on GPIO10. The project map avoids the GPIO2, GPIO8 and GPIO9 boot straps and reserves GPIO18/19 for native USB. GPIO4–7 also serve as external JTAG pads and are available in the standard native USB Serial/JTAG setup. [Firmware pin defaults](../firmware/main/Kconfig.projbuild) · [Radio port](../firmware/components/radio_port/radio_port.c) · [ESP-IDF SPI routing](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-reference/peripherals/spi_master.html#gpio-matrix-and-io-mux) · [ESP32-C3 datasheet v2.5, §2.3 and §3.1](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf#page=19)
+
 - Use 3.3 V power and logic. The bare chip's TI supply range is 1.8–3.6 V. Verify the module voltage and regulator headroom. Keep ground and SPI wires short. Use local decoupling if the breakout lacks it, such as 100 nF plus several µF across its 3.3 V supply. TI quotes roughly 15–17 mA for common RX settings. An amplified breakout may have different current needs. Use a matching 868 MHz module and antenna. A nominal free-space quarter-wave at 868.95 MHz is about 86 mm, with real antenna length dependent on the feed and ground plane. [TI datasheet](https://www.ti.com/lit/ds/symlink/cc1101.pdf)
-- A 10 kΩ pull-up on CSn keeps it inactive while the MCU boots if the module lacks a pull-up. GPIO18/19 are USB D−/D+. The provided pin configuration also avoids boot straps 2/8/9 and the flash/supply pin range. Use `idf.py -C firmware menuconfig`, **io-homecontrol receiver**, to change pins or set the oscillator frequency. Verify the specific SuperMini's silkscreen, LEDs, pin exposures and module crystal before changing the defaults. [ESP32-C3 datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf)
+- If the module lacks a CSn pull-up, add 10 kΩ from CSn to 3.3 V to hold it inactive while the MCU pin is high-impedance. The radio driver controls CSn as a GPIO so it can assert CSn and wait for SO to go low before clocking the CC1101. Espressif specifies typical 5 ns low-going output pulses at power-up on GPIO6, GPIO7 (CSn) and GPIO10 (GDO2 input in this project). Check repeatable cold starts as part of SPI bring-up. [TI datasheet, §10](https://www.ti.com/lit/ds/symlink/cc1101.pdf#page=29) · [ESP32-C3 datasheet, table 2-2](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf#page=18)
+- Use `idf.py -C firmware menuconfig`, **io-homecontrol receiver**, to change pins or set the oscillator frequency. Verify the specific SuperMini's silkscreen, LEDs, pin exposures and module crystal before changing the defaults.
 - Native USB Serial/JTAG appears as a COM port or a Linux `/dev/ttyACM*` device. If automatic flashing fails, hold BOOT, tap RESET and release BOOT, then try the newly enumerated port. On Linux, grant serial access using the distribution's port group. Close serial monitors before capturing. [ESP-IDF native USB guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-guides/usb-serial-jtag-console.html)
 
 ## Expected register and activity checks
