@@ -73,6 +73,29 @@ Both reference captures closed with zero queue drops, no gaps between received b
 
 Original JSONL, summaries and derived frames are kept in `captures/local/20261210_downstairs_reference/`. The original-file SHA-256 values are `446a6fc81b1144461d0b6d8f13b7ee0d5b85a2c124e14686b061539b8f71f7b4` (A) and `1d8b606d4b00779d268653c7553e6b1bec5199f0f40d863f421adf395b97c9d6` (B).
 
+## HW-003 — Group 1 MY/STOP and wheel comparison
+
+The operator reported that the local and downstairs remotes are the same Situo model and that their front Auto/Manual selectors are all in Manual. The 2026-12-10 first local recording ran from 16:34:56 to 16:36:36 UTC at HW-001 configuration 6, nominal 868.95 MHz. Three short MY/STOP presses, a 10-second pause and three separate single wheel detents toward UP were requested. The recording captured 14,186 blocks, with no gaps, queue drops or rearm errors. RSSI ranged from −113 to −96.5 dBm and there were no carrier-high samples above −85 dBm or CRC-valid frames. The operator confirmed the requested actions had yet to be performed, so this recording is a background baseline.
+
+The local retry ran from 16:38:40 to 16:40:20 UTC. Reference A ran from 16:40:32 to 16:41:57 UTC, at the same radio setting. The operator confirmed completion of both sequences. All 18 decoded frames were CRC-valid and one-way, from the same respective sources as HW-002. There were no queue drops, gaps between blocks or RMT rearm errors. Each wheel window showed three separated carrier-high bursts. Two bursts per remote yielded a valid frame in the wheel window. There was also an earlier local `0x20` frame outside the matched STOP and wheel windows, which is not attributed to either prescribed action.
+
+| Action | Local group 1 | Reference A group 1 |
+| --- | --- | --- |
+| MY/STOP | `0x00`, 25 bytes, payload `01 43 d2 00 00 00` | `0x00`, 27 bytes, payload `01 43 d2 00 20 d2 00 00` |
+| Wheel toward UP | `0x20`, 27 bytes, payload `02 ff 01 43 0e 0c 00 00` | `0x00`, 27 bytes, payload `01 43 d2 00 20 cc a2 00` |
+
+Both MY/STOP windows also contained `0x20` traffic with data starting `02 ff 01 43 02`. The two-byte length difference for the `0x00` frame reverses between the DOWN and MY/STOP trials. Frame format differs by action, and the behavior of the upstairs motors remains unexplained. Wheel payload labels in the table are based on the timed action windows. Their fields remain opaque.
+
+Original recordings and derived outputs are under `captures/local/20261210_stop_wheel/`.
+
+| Original JSONL file | SHA-256 |
+| --- | --- |
+| `local_stop_wheel_868950000.jsonl` | `ae4dbf81370edfd36f8be5709a300df68dfefb28c1cdddb75d73cf9f4366a85f` |
+| `local_retry_stop_wheel_868950000.jsonl` | `441af3d3b7db1d9821bc439912b3326ba45363d64590f5eb560a0aa1ad417530` |
+| `reference_a_stop_wheel_868950000.jsonl` | `1c7bcd9e1dbd7a5e194482fb3e2716b3aa2cb10332f46faeb0044979e5209686` |
+
+Somfy distinguishes the front Auto/Manual selector from the operating mode stored for each selected group. Mode 2 assigns the wheel to lighting or heating intensity. Mode 3 is the factory default and enables slat adjustment for exterior Venetian blinds. A single brief press of rear button E displays the selected group’s mode. The operator read mode 2 on local group 1 and mode 3 on reference A group 1. The local group had previously been mode 3 and was deliberately changed to mode 2. The timing of that change relative to the blind failure remains open. The mode difference is a testable explanation for the frame format difference. A same-remote before/after test can isolate that variable. [Somfy Pure II manual, §§4.2 and 5.1](https://service.somfy.com/downloads/bc_v5/5144842asituo_variation_1_5_am_io_-fr-en-.pdf#page=1)
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
