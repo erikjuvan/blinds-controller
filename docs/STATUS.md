@@ -1,20 +1,19 @@
 # Current project status
 
-**2026-12-01.** M0 is complete. Firmware, host tooling and the passive decoder have passed the available software checks. The current bench milestone is M1 physical USB boot, followed by M2 SPI identification. The receiver contains no RF transmission or enrollment path.
+**2026-12-10.** Physical bring-up succeeded with the CC1101 connected. M1 USB and M2 SPI checks passed. Initial M3–M6 hardware trials captured and decoded local remote traffic. The current bench milestone is working-reference capture. The receiver contains no RF transmission or enrollment path.
 
 | Area | State |
 | --- | --- |
 | Research | Pinned primary documentation and code review in [RESOURCES.md](RESOURCES.md). Findings and contradictions are in [PROTOCOL.md](PROTOCOL.md). |
 | Firmware | The 204,048-byte ESP32-C3 image built on Windows using ESP-IDF v5.5.6 and passed esptool image checks. QEMU reached the application entry point. Native CTest passed the mocked register, tuning, RSSI and RX-only bus checks. |
 | Host | CLI installed on Python 3.10.7. 11 tests passed, including serial mock and capture lifecycle, immutable storage and export, synthetic pulse timing and 92 published packet examples. An off-air SDR replay matched five rtl_433 frames byte for byte and verified the decoder's handling of a long final high run. |
-| Physical I/O and RF | Board USB enumerating and talking to the CLI, SPI timing, real register readback, RSSI/carrier behavior, the RMT timing path and RF reception all await hardware measurements. |
-| Motor compatibility | Local J406 response, repeat/hopping behavior, tilt mapping and the cause of the reported failure remain open. M7–M9 are future milestones. |
+| Physical I/O and RF | ESP32-C3 enumerated on COM4 and accepted the verified flash. The CC1101 reported version `0x14` and RX state `0x0d`. Three 60-second background captures had no valid frames. The local Situo trial produced six strong RF clusters and 15 CRC-valid frames at 868.95 MHz. See [HW-001](EXPERIMENTS.md#hw-001--board-bring-up-and-local-situo-receive). |
+| Motor compatibility | The operator observed normal remote LEDs and no blind movement during the live capture. Enrollment, motor-side activity, local and reference remote channel behavior, and the cause of the failure remain open. |
 
 The most recent tests and reproduction details are in [EXPERIMENTS.md](EXPERIMENTS.md) and [TEST_PLAN.md](TEST_PLAN.md). Known limitations and verification questions are tracked in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## Next steps
 
-1. Flash the bare board over native USB and run `iohc info PORT`.
-2. Disconnect USB and follow the illustrated [wiring guide](HARDWARE.md#wiring) in CC1101 pad order. Compare physical pad markings with the [oriented board photos](images/README.md). Confirm repeatable cold starts, chip ID, MARCSTATE `0x0d` and RX settings on the bench.
-3. Save equal-duration background sessions on the three candidate RF centres. Capture a known working remote at 868.95 MHz, then repeat at the other centres. Inspect RSSI, GDO0 pulse timing, any decoded CRCs and stop statistics.
-4. Proceed to matched local/reference trials only after the RF and capture path is understood.
+1. Capture the working reference remote at 868.95 MHz with permission. Match the local test's group, action and placement, and record whether a blind moves.
+2. Compare the local and reference sequences, destination, frame types, RSSI and repeat timing. Sweep both remotes on 868.25 and 869.85 MHz if needed.
+3. If capture completeness matters, compare GDO0 against an independent logic or SDR trace. Repeat a power-on USB and SPI check at the start of the next bench session.

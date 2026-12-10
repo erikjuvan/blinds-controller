@@ -30,6 +30,33 @@ The script selects decoder 189, enables its byte dump with `189:vv`, and uses `-
 
 **Scope:** Both decoders used rtl_433's SDR pulse demodulation. This is a check of the toolkit's run-to-frame decoding on measured timings. The CC1101, RMT capture timeout, and the project's remote and motors still require a bench capture.
 
+## HW-001 — Board bring-up and local Situo receive
+
+**Date:** 2026-12-10, 16:10–16:15 UTC. Windows detected native USB Serial/JTAG on COM4 (VID 0x303a, PID 0x1001). The connected Tenstar K93 ESP32-C3 reported chip revision v0.4 and 4 MB embedded flash. The 26 MHz CC1101 module was wired by the operator according to [HARDWARE.md](HARDWARE.md#wiring). esptool 4.14.0 flashed and verified the app, bootloader and partition table. Firmware v0.1.0, firmware source `5ab614c`, running ELF SHA-256 `ee21ef7cdcb4a17f144ee157c9392904aae07d80d7e89b27a72499856ec2d4da`. App image checksum matches SW-003. The initial `info` request timed out before flashing. After flashing, the firmware reported both capture and radio ready.
+
+**SPI:** PARTNUM `0x00`, VERSION `0x14`, MARCSTATE `0x0d`. The register dump matched the expected frequency word, modem, deviation, and GDO/packet settings. The CLI radio reset returned to RX with the same chip ID and profile. At 868.95 MHz nominal the programmed settings were 868,950,104 Hz, 2-FSK, 38,383 symbols/s, 19,043 Hz deviation and 270,833 Hz bandwidth.
+
+**Background:** Requested no remote activity during each 60-second run. The RSSI values are uncalibrated CC1101 estimates sampled by the task, and carrier is the concurrently sampled GDO2 input.
+
+| Nominal frequency | Captured blocks | RSSI min / median / max (dBm) | Carrier-high samples | CRC-valid |
+| --- | ---: | --- | ---: | ---: |
+| 868.95 MHz | 8,605 | −111.5 / −103 / −96.5 | 0 | 0 |
+| 868.25 MHz | 8,660 | −112.5 / −103 / −95.5 | 0 | 0 |
+| 869.85 MHz | 8,630 | −110.5 / −103 / −96.5 | 0 | 0 |
+
+**Local remote:** The receiver returned to 868.95 MHz nominal for a separate 65-second session. Group 1 and roughly 1 m were requested. The operator reported about six short DOWN presses, normal LED flashes and no observed blind movement. The capture showed six clusters of carrier-high samples above −85 dBm, separated by 2.2–2.6 s. Cluster peaks were −69 to −61.5 dBm. The toolkit decoded 15 distinct CRC-valid 27-byte one-way frames from one source, with 2–3 frames in each cluster. Commands were `0x00` (8) and `0x20` (7). Replaying the same data with measured long-high completion disabled yielded zero valid frames. All four sessions ended normally with zero reported queue drops, no gaps between received blocks, and zero RMT rearm errors.
+
+**Interpretation:** Native USB, SPI readback/reset, GDO0 capture, GDO2 activity and live decoding worked with this configuration. The local remote sent structurally valid frames during the test. The motor’s enrollment, command acceptance and state remain open, along with matched working-reference results and independently measured capture completeness.
+
+**Data:** Unmodified JSONL recordings, register readback, summaries and derived frames are kept locally in `captures/local/20261210T161026Z_bench/`. Original file SHA-256 values:
+
+| File | SHA-256 |
+| --- | --- |
+| `background_868950000.jsonl` | `fb0f5ed31a725f6addaa3601d699d736080e50f7e1e2f5e2066c001c6869f09c` |
+| `background_868250000.jsonl` | `af1aeff386290f4af052b43325f8c92b7ad96b10f8cf4e0299fbdd1388e9d09b` |
+| `background_869850000.jsonl` | `d0aae747ceb947bc61e2644aff6a7bfb2ecabf8a1eb51f1d017d841ec7995395` |
+| `local_down_868950000.jsonl` | `bcd7341da1e4e56c6a8b5134415346a59796804b1774a777dbdbc68bdde8c883` |
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
