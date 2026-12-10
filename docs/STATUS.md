@@ -15,6 +15,6 @@ The most recent tests and reproduction details are in [EXPERIMENTS.md](EXPERIMEN
 ## Next steps
 
 1. Flash the bare board over native USB and run `iohc info PORT`.
-2. Disconnect USB and wire the CC1101 by GPIO number. On 2026-12-10, the photos of the project's Tenstar Robot board confirmed that its marked pads match the [wiring guide](HARDWARE.md#wiring). Confirm repeatable cold starts, chip ID, MARCSTATE `0x0d` and the RX configuration on the bench.
+2. Disconnect USB and follow the illustrated [wiring guide](HARDWARE.md#wiring) in CC1101 pad order. Compare physical pad markings with the [oriented board photos](images/README.md). Confirm repeatable cold starts, chip ID, MARCSTATE `0x0d` and RX settings on the bench.
 3. Save equal-duration background sessions on the three candidate RF centres. Capture a known working remote at 868.95 MHz, then repeat at the other centres. Inspect RSSI, GDO0 pulse timing, any decoded CRCs and stop statistics.
 4. Proceed to matched local/reference trials only after the RF and capture path is understood.

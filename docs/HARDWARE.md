@@ -2,24 +2,33 @@
 
 ## Wiring
 
-Power the SuperMini over native USB. With USB power disconnected, wire by the ESP32-C3 **GPIO numbers** and the CC1101 PCB's printed signal names. Verify both boards' header layouts. Enter the GPIO numbers in `menuconfig` as well.
+Power the SuperMini over native USB. Disconnect USB before wiring and match both boards to the layouts below. Use the ESP32-C3 GPIO numbers in `menuconfig` when changing the pin assignments.
+
+Place both boards component-side up. Put the SuperMini on the left with USB-C at the top and the CC1101 on the right with its antenna pads facing out. Route MOSI and MISO around the SuperMini's USB end and CSN and GDO2 around its antenna end. The other four wires leave its right edge. Leave enough room to plug in USB. The diagram shows one routing option with each wire crossing drawn separately.
+
+![Wiring diagram with the USB-C connector at the top of the SuperMini and the CC1101 antenna pads at the far right. The eight labeled wires connect the CC1101 pads to the matching SuperMini markings in the text map below.](images/supermini-cc1101-wiring.png)
+
+The oriented board photos, package label and pinout references are indexed in the [hardware image folder](images/README.md).
 
 The project board was identified from photos on 2026-12-10. Its underside is marked **TENSTAR ROBOT ESP32-C3 Super Mini**. The packaging identifies it as `K93-ESP32-C3-SuperMini` and lists Shenzhen Esida Electronics Co., Ltd. as the manufacturer. The PCB revision remains unconfirmed. The numbered pads in the photo match the Tenstar Robot layout documented by NuttX. [Tenstar Robot photos and header map](https://nuttx.apache.org/docs/latest/platforms/risc-v/esp32c3/boards/esp32c3-supermini/index.html#pin-mapping)
 
 With the components facing up and USB-C at the top, the row on the left reads `5, 6, 7, 8, 9, 10, 20, 21` from the USB end. The row on the right reads `5V, G, 3.3, 4, 3, 2, 1, 0`. The back silkscreen shows all the numbers. `G` is ground and `3.3` is the rail for CC1101 VCC. The WMNologo reference diagram shows the underside. [WMNologo SuperMini pin diagram](https://www.nologo.tech/en/product/esp32/esp32c3SuperMini/esp32C3SuperMini.html#pin-diagram)
 
+With the CC1101 antenna pads on the right, count the eight signal pads down the left edge, starting at VCC. With the antenna pads at the top, the same order runs left to right along the bottom edge.
+
 ```text
-PC USB data cable ── ESP32-C3 SuperMini       CC1101 868 MHz
-                     3V3 ─────────────────── VCC (3.3 V)
-                     GND ─────────────────── GND
-                   GPIO4 ──────────────────► SCLK
-                   GPIO5 ◄────────────────── SO / MISO
-                   GPIO6 ──────────────────► SI / MOSI
-                   GPIO7 ──────────────────► CSn / CS
-                   GPIO3 ◄────────────────── GDO0 (demodulated data)
-                  GPIO10 ◄────────────────── GDO2 (carrier sense)
-                                               ANT ── 868 MHz antenna
+CC1101 signal pads        SuperMini markings
+1  VCC          ◄──────── 3.3
+2  GND          ───────── G
+3  MOSI / SI    ◄──────── 6  (GPIO6)
+4  SCLK         ◄──────── 4  (GPIO4)
+5  MISO / SO    ────────► 5  (GPIO5)
+6  GDO2         ────────► 10 (GPIO10, carrier sense)
+7  GDO0         ────────► 3  (GPIO3, demodulated data)
+8  CSN          ◄──────── 7  (GPIO7)
 ```
+
+Connect the 868 MHz antenna to the center of the three antenna pads on the CC1101.
 
 The WMNologo pin diagram and the Nologo Arduino variant both assign SCK/MISO/MOSI/SS to GPIO4/5/6/7. Some SuperMini diagrams use the Seeed XIAO ESP32C3 labels, including `D8/SCK`, `D9/MISO` and `D10/MOSI` on GPIO8/9/10. Use the GPIO numbers in the wiring diagram above. [Nologo Arduino pin definitions](https://github.com/espressif/arduino-esp32/blob/c31afcfbb41d644d0ef1d0963b0c2f1389595431/variants/nologo_esp32c3_super_mini/pins_arduino.h) · [Seeed XIAO ESP32C3 pin map](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/#pin-map)
 
@@ -29,6 +38,16 @@ The firmware runs SPI2 at 1 MHz and routes SCLK, MISO and MOSI through the GPIO 
 - If the module lacks a CSn pull-up, add 10 kΩ from CSn to 3.3 V to hold it inactive while the MCU pin is high-impedance. The radio driver controls CSn as a GPIO so it can assert CSn and wait for SO to go low before clocking the CC1101. Espressif specifies typical 5 ns low-going output pulses at power-up on GPIO6, GPIO7 (CSn) and GPIO10 (GDO2 input in this project). Check repeatable cold starts as part of SPI bring-up. [TI datasheet, §10](https://www.ti.com/lit/ds/symlink/cc1101.pdf#page=29) · [ESP32-C3 datasheet, table 2-2](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf#page=18)
 - Use `idf.py -C firmware menuconfig`, **io-homecontrol receiver**, to change pins or set the oscillator frequency. Verify the specific SuperMini's silkscreen, LEDs, pin exposures and module crystal before changing the defaults.
 - Native USB Serial/JTAG appears as a COM port or a Linux `/dev/ttyACM*` device. If automatic flashing fails, hold BOOT, tap RESET and release BOOT, then try the newly enumerated port. On Linux, grant serial access using the distribution's port group. Close serial monitors before capturing. [ESP-IDF native USB guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-guides/usb-serial-jtag-console.html)
+
+### CC1101 868 MHz breakout reference
+
+The project module was compared with this annotated reference using photos from 2026-12-10. Its `CC1101 868MHz Module` marking, 8+3 pad layout, visible traces and component placement match the reference. The pad order agrees with a supplier photo of this layout and the VT-CC1101-868/915M module manual. TI's chip datasheet identifies `MOSI` as `SI`, `MISO` as `SO`, and `CSN` as active low. [Electro-Pro pinout photo](https://electro-proto.fr/1090-large_default/module-sans-fil-cc1101-868-mhz-transmission-longue-distance-avec-antenne.jpg) · [DigiRF module manual, p. 4](https://www.digirf.com/media/datasheet/VT-CC1101-868-915M.pdf#page=4) · [TI CC1101 datasheet, §5 and §10](https://www.ti.com/lit/ds/symlink/cc1101.pdf#page=20)
+
+![Green CC1101 868 MHz breakout viewed from the component side. Left edge from top to bottom is VCC, GND, MOSI, SCLK, MISO, GDO2, GDO0, CSN. Right edge is GND, ANT, GND.](images/cc1101-868mhz-module-pinout.png)
+
+With the components facing up and the three antenna pads at the top, the eight pads along the bottom are `VCC, GND, MOSI, SCLK, MISO, GDO2, GDO0, CSN` from left to right. The top pads are `GND, ANT, GND`. Connect the antenna to the center `ANT` pad. The adjacent pads are antenna ground for a coax shield. Power VCC from the SuperMini's `3.3` pad and use the GND pad beside VCC for the shared ground. The project module's crystal is marked `26.000 MHz`, which matches the firmware default.
+
+The annotated image was supplied for reference. Its original publisher and the project module's manufacturer and PCB revision are unconfirmed. The comparison establishes the visible layout. Electrical verification is part of SPI bring-up.
 
 ## Expected register and activity checks
 
