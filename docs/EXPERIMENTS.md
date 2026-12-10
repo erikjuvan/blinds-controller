@@ -118,6 +118,14 @@ The operator supplied additional history on 2026-12-10. See [the installation ba
 - **Hypotheses.** The remote’s indicators changed during the episodes, and the group selector temporarily restored control. This makes intermittent remote input or control logic worth checking. A brief jog is consistent with programming feedback, while the actual trigger and whether enrollment changed remain unknown. The battery removal followed the intermittent symptoms. A [Somfy community thread](https://forum.somfy.fr/questions/3230707-situo5-4-voyants-clignotent-vert-rapidement-telecommande-marche) has similar reports of four blinking indicators and erratic control, without establishing this installation’s cause.
 - **Next observation.** Use the front group selector alone to check whether the indicator pattern advances normally and whether it jumps or keeps flashing between presses. If the behavior recurs, use a video showing the LEDs and motion and a synchronized passive recording if available. Keep pairing and motor settings as they are during this check. Motor supply and existing control association remain separate checks.
 
+## HW-005 — Local group selector fails with PCB exposed
+
+On 2026-12-10 the operator reported that the local Situo stopped responding after refitting the enclosure. After removing the PCB again, a direct press on the selector made LED 1 blink for about five seconds. With the PCB still out, two quick taps left it on group 1. The first DOWN press blinked LED 1 once and subsequent DOWN presses produced no LED indication. This reproduced a local control fault independently of blind movement and makes enclosure alignment alone an insufficient explanation.
+
+A 95-second capture from 17:11:40 UTC used COM4, receiver configuration 6, nominal 868.95 MHz. It saved 13,819 receive blocks with zero reported queue drops, gaps between blocks or RMT rearm errors. Three valid one-way frames from the previously observed local source were all `0x20`, with payloads `02 ff 01 43 02 0c 00 00` and `02 ff 01 43 02 05 ff 00`. These same data variants occurred in the earlier MY/STOP test. The normal `0x00` DOWN frame from HW-004 was absent from the decoded output. Individual packet-to-button attribution is unverified. The radio transmitted some valid frames in the faulty state. The selector switch, its solder joints, battery contacts and other causes in the remote remain open pending inspection.
+
+Raw file `captures/local/20261210_local_selector/local_pcb_out_868950000.jsonl`, SHA-256 `cead8972556a4431956feb86fc8f8f5875ffb287e052f061a554cfc919b2145d`. The summary and decoded frames are stored alongside it.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
