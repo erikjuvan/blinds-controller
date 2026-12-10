@@ -126,6 +126,16 @@ A 95-second capture from 17:11:40 UTC used COM4, receiver configuration 6, nomin
 
 Raw file `captures/local/20261210_local_selector/local_pcb_out_868950000.jsonl`, SHA-256 `cead8972556a4431956feb86fc8f8f5875ffb287e052f061a554cfc919b2145d`. The summary and decoded frames are stored alongside it.
 
+## HW-006 — Intermittent control response on the exposed Situo PCB
+
+Later on 2026-12-10, the operator reported that A, E and PROG produced no distinct expected response while the front indicator remained on group 1. In one interval only turning the wheel elicited a blink of LED 1, while pushbuttons elicited no indication. Group selection briefly resumed, then the active indicator became stuck on group 4. Presses then all appeared to blink LED 4. These observations were made at the remote, independently of any response from the blinds. The individual rear-button presses were not correlated with an RF recording.
+
+Somfy documents separate operating-mode indicators for a brief E press. A short press of A consults autonomous mode using the front indicator, where a flash is a documented possibility. The strongest comparison is E, which displayed the correct mode LED earlier during HW-003 and HW-004. PROG is involved in enrollment and is excluded from further powered switch tests. [Somfy Situo Pure II guide, §§2–4](https://device.report/m/ffeb6a3b1fddce87624f91e8aed47020a280786d655e4b80a6f31c3103e02952)
+
+With the remote requested untouched, the 45-second 868.95 MHz capture starting 17:17:59 UTC saved 6,406 blocks. There were no carrier-high samples, CRC-valid frames, queue drops or rearm errors. RSSI ranged from −111 to −96 dBm. The operator reported LED 4 dark at rest. The result establishes an idle window at the monitored frequency, while intermittent behavior of the pushbuttons remains open. The observed wheel response during a pushbutton failure prioritizes inspection of the pushbutton input path and battery contacts before replacing a specific component.
+
+Original recording `captures/local/20261210_local_selector/local_group4_idle_868950000.jsonl`, SHA-256 `fba3ae3ba672075fa6744f050c77b7ddf27ef85ad702d82a48e5d3c171869af7`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
