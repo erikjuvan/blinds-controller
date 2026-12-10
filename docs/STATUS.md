@@ -1,6 +1,6 @@
 # Current project status
 
-**2026-12-10.** Physical bring-up succeeded with the CC1101 connected. M1 USB and M2 SPI checks passed. Initial M3–M6 hardware trials captured and decoded local remote traffic. The current bench milestone is working-reference capture. The receiver contains no RF transmission or enrollment path.
+**2026-12-10.** Physical bring-up succeeded with the CC1101 connected. M1 USB and M2 SPI checks passed. Initial M3–M6 hardware trials captured and decoded local remote traffic. M7 now has matching local and reference group 1 DOWN captures. The receiver contains no RF transmission or enrollment path.
 
 | Area | State |
 | --- | --- |
@@ -14,6 +14,6 @@ The most recent tests and reproduction details are in [EXPERIMENTS.md](EXPERIMEN
 
 ## Next steps
 
-1. Capture the working reference remote at 868.95 MHz with permission. Match the local test's group, action and placement, and record whether a blind moves.
-2. Compare the local and reference sequences, destination, frame types, RSSI and repeat timing. Sweep both remotes on 868.25 and 869.85 MHz if needed.
-3. If capture completeness matters, compare GDO0 against an independent logic or SDR trace. Repeat a power-on USB and SPI check at the start of the next bench session.
+1. Compare exact labels and visible A/M switch positions for the local remote and downstairs A. Capture a matched group 1 MY/STOP and wheel trial to see where the extra `0x00` bytes appear.
+2. Repeat a power-on USB and SPI check at the start of the next bench session. If capture completeness matters, compare GDO0 against an independent logic or SDR trace.
+3. Sweep the remotes on 868.25 and 869.85 MHz and look for attributable motor activity if further comparisons require it.

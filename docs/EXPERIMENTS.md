@@ -57,6 +57,22 @@ The script selects decoder 189, enables its byte dump with `189:vv`, and uses `-
 | `background_869850000.jsonl` | `d0aae747ceb947bc61e2644aff6a7bfb2ecabf8a1eb51f1d017d841ec7995395` |
 | `local_down_868950000.jsonl` | `bcd7341da1e4e56c6a8b5134415346a59796804b1774a777dbdbc68bdde8c883` |
 
+## HW-002 — Channel 1 DOWN comparison with downstairs remotes
+
+On 2026-12-10, 16:24–16:27 UTC, the receiver on COM4 stayed at HW-001 configuration 6, nominal 868.95 MHz. Reference A and B were recorded separately for 85 seconds each. Group 1 was confirmed for all three remotes. The operator reported five short DOWN presses per reference and about six for the local remote in HW-001. Approximately 1 m placement was requested. Reference A’s downstairs blinds moved normally. Reference B’s blinds did not visibly move and were likely already fully lowered. The upstairs blinds did not move in any trial. The exact reference model labels and selector positions were not recorded.
+
+| Remote | Observed RF bursts | Peak RSSI (approx. dBm) | CRC-valid frames | `0x00` command data / full frame bytes |
+| --- | ---: | ---: | ---: | --- |
+| Local (HW-001) | 6 | −61.5 | 15 | `01 43 c8 00 80 c8 00 00` / 27 |
+| Reference A | 5 | −54.0 | 8 | `01 43 c8 00 00 00` / 25 |
+| Reference B | 5 | −54.5 | 10 | `01 43 c8 00 00 00` / 25 |
+
+All decoded frames were one-way. Each remote had a distinct source and all used destination `00003f`. Both 27-byte `0x20` data variants, `02 ff 01 43 01 0c 00 00` and `02 ff 01 43 01 05 ff 00`, were present in all three sessions. The group 1 DOWN comparison therefore shows the same command IDs and different `0x00` data. A longer frame with `80 c8` also appears in public examples, including captures labeled DOWN, so the significance of this difference for the installed motors remains open. [rtl_433 example packets](https://github.com/merbanan/rtl_433/blob/6ef3587874323da3ff3c487f137f43cd6d4a7a61/src/devices/somfy_iohc.c#L37-L55)
+
+Both reference captures closed with zero queue drops, no gaps between received blocks and zero rearm errors. For comparison, a burst is a cluster of carrier-high samples above −85 dBm separated from the next cluster by more than 600 ms. A’s third cluster had clear RF activity but yielded zero CRC-valid frames, including replay with both polarities and rates from 37.6 to 39.2 ksym/s. The decoded frame counts are lower bounds. The samples do not establish receiver sensitivity at the motors, their current enrollment or why the upstairs installation failed.
+
+Original JSONL, summaries and derived frames are kept in `captures/local/20261210_downstairs_reference/`. The original-file SHA-256 values are `446a6fc81b1144461d0b6d8f13b7ee0d5b85a2c124e14686b061539b8f71f7b4` (A) and `1d8b606d4b00779d268653c7553e6b1bec5199f0f40d863f421adf395b97c9d6` (B).
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
