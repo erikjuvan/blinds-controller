@@ -14,6 +14,14 @@
 #include "rf_capture.h"
 #include "sdkconfig.h"
 
+#if CONFIG_IDF_TARGET_ESP32
+#define IOHC_PROFILE "devkit-rx"
+#elif CONFIG_IDF_TARGET_ESP32C3 && defined(IOHC_ENABLE_BENCH)
+#define IOHC_PROFILE "supermini-bench"
+#elif CONFIG_IDF_TARGET_ESP32C3
+#define IOHC_PROFILE "supermini-rx"
+#endif
+
 #ifdef IOHC_ENABLE_BENCH
 #include "bench_command.h"
 #include "esp_mac.h"
@@ -100,8 +108,9 @@ static void send_statistics(void)
     rf_statistics_t s = rf_capture_statistics();
     reply("{\"type\":\"response\",\"ok\":true,\"active\":%s,\"blocks\":%" PRIu32
           ",\"dropped\":%" PRIu32 ",\"bursts\":%" PRIu32 ",\"rearm_errors\":%" PRIu32
-          ",\"stopped_arms\":%" PRIu32 "}\n", rf_capture_active() ? "true" : "false",
-          s.blocks, s.dropped, s.bursts, s.rearm_errors, s.stopped_arms);
+          ",\"stopped_arms\":%" PRIu32 ",\"full_buffers\":%" PRIu32 "}\n",
+          rf_capture_active() ? "true" : "false", s.blocks, s.dropped, s.bursts,
+          s.rearm_errors, s.stopped_arms, s.full_buffers);
 }
 
 static void send_block(const rf_block_t *block)
@@ -264,7 +273,7 @@ static void handle_command(const char *command)
         char sha[sizeof(app->app_elf_sha256) * 2 + 1];
         encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
         reply("{\"type\":\"response\",\"ok\":true,\"schema\":1,\"firmware\":\"%s\","
-              "\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
+              "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
               "\"pins_valid\":%s}\n", app->version, sha, radio_ok ? "true" : "false",
               capture_ok ? "true" : "false", pins_ok ? "true" : "false");
     } else if (strcmp(command, "capture statistics") == 0) {
@@ -362,8 +371,15 @@ static bool valid_pins(void)
                         CONFIG_IOHC_GPIO_MOSI, CONFIG_IOHC_GPIO_DATA, CONFIG_IOHC_GPIO_CARRIER};
     for (size_t i = 0; i < sizeof(pins) / sizeof(*pins); ++i) {
         int pin = pins[i];
+#if CONFIG_IDF_TARGET_ESP32
+        // Exclude UART0, flash, input-only and boot pins except pulled-high CSn.
+        if (!(pin == 4 || (pin == 5 && i == 0) || pin == 13 || pin == 14 ||
+              (pin >= 16 && pin <= 19) || (pin >= 21 && pin <= 23) ||
+              (pin >= 25 && pin <= 27) || pin == 32 || pin == 33)) {
+#elif CONFIG_IDF_TARGET_ESP32C3
         if (pin < 0 || pin > 21 || pin == 2 || pin == 8 || pin == 9 ||
             (pin >= 11 && pin <= 19)) {
+#endif
             return false;
         }
         for (size_t j = 0; j < i; ++j) {

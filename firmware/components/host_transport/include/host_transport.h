@@ -8,7 +8,7 @@
 enum { HOST_MESSAGE_CAPACITY = 2048, HOST_COMMAND_CAPACITY = 112 };
 
 esp_err_t host_transport_init(void);
-/* Flush at most one nonblocking USB write and report whether the message slot is free. */
+/* Flush at most one serial write and report whether the message slot is free. */
 bool host_transport_ready(void);
 char *host_transport_message(void);
 void host_transport_submit(size_t length);

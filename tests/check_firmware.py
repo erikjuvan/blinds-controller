@@ -1,0 +1,41 @@
+"""Verify all three stock firmware builds in the ESP-IDF Python environment."""
+import json
+from pathlib import Path
+
+from elftools.elf.elffile import ELFFile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PINS = ("SCLK", "MISO", "MOSI", "CS", "DATA", "CARRIER")
+BENCH = {"bench_discover_parse", "iohc_cc1101_discover", "iohc_esp_radio_open"}
+
+
+def verify(profile, target, pins, bench=False):
+    build = ROOT / "build" / profile
+    config = json.loads((build / "config/sdkconfig.json").read_text(encoding="utf-8"))
+    actual = tuple(config["IOHC_GPIO_" + pin] for pin in PINS)
+    if config["IDF_TARGET"] != target or actual != pins:
+        raise ValueError(f"{profile}: unexpected target or pin map {actual}")
+    devkit = target == "esp32"
+    console = "ESP_CONSOLE_NONE" if devkit else "ESP_CONSOLE_USB_SERIAL_JTAG"
+    if not config.get(console) or config["FREERTOS_HZ"] != 1000:
+        raise ValueError(f"{profile}: unexpected console or tick rate")
+    with (build / "iohc_rx.elf").open("rb") as stream:
+        elf = ELFFile(stream)
+        if elf["e_machine"] != ("EM_XTENSA" if devkit else "EM_RISCV"):
+            raise ValueError(f"{profile}: wrong ELF architecture")
+        symbols = {s.name for s in elf.get_section_by_name(".symtab").iter_symbols()}
+    if symbols & BENCH != (BENCH if bench else set()):
+        raise ValueError(f"{profile}: incorrect discovery symbols")
+    expected = "uart_read_bytes" if devkit else "usb_serial_jtag_read_bytes"
+    if expected not in symbols or "rf_capture_start" not in symbols:
+        raise ValueError(f"{profile}: missing transport or capture")
+    if not bench and any(s.startswith("iohc_cc1101_") for s in symbols):
+        raise ValueError(f"{profile}: controller radio linked into receiver")
+    print(f"{profile}: {target}, {actual}, {expected}, bench={bench}")
+
+
+if __name__ == "__main__":
+    verify("devkit-rx", "esp32", (18, 19, 23, 5, 21, 22))
+    verify("supermini-rx", "esp32c3", (4, 5, 6, 7, 3, 10))
+    verify("supermini-bench", "esp32c3", (4, 5, 6, 7, 3, 10), bench=True)

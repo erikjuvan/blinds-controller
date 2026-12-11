@@ -17,7 +17,7 @@ typedef struct {
 } rf_block_t;
 
 typedef struct {
-    uint32_t blocks, dropped, bursts, rearm_errors, stopped_arms;
+    uint32_t blocks, dropped, bursts, rearm_errors, stopped_arms, full_buffers;
 } rf_statistics_t;
 
 /* Init/start/stop/service/pop run from a single task. Callback owns capture production. */
