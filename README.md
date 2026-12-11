@@ -1,13 +1,13 @@
 # io-homecontrol Toolkit
 
-A receive-only RF diagnostic toolkit for Somfy io-homecontrol blinds. It uses an ESP32-C3 SuperMini, a CC1101 868 MHz module and a Python CLI over native USB. The initial target is the Somfy J406 io Protect motor and Situo 5 Variation A/M io Pure II remote.
+An RF diagnostic toolkit for Somfy io-homecontrol blinds. The ESP32-C3 SuperMini and ESP32 DevKit V1 share a CC1101 driver and Python CLI. Both receiver builds are listen-only. The initial target is the Somfy J406 io Protect motor and Situo 5 Variation A/M io Pure II remote.
 
 The firmware reads the radio's identity and registers, configures RX, samples RSSI and records demodulated pulse timing. The CLI saves annotated JSONL sessions and can decode, summarize or export those recordings offline. The project includes public byte-level fixtures and a synthetic pulse recording. A separate opt-in firmware build exposes one discovery-only command for isolated bench work. [Bench build and command](docs/BUILD.md#opt-in-discovery-bench)
 
 ## Getting started
 
 1. Install ESP-IDF **v5.5.6**, build the receiver and install the Python CLI using the [Windows and Linux instructions](docs/BUILD.md).
-2. Flash the bare ESP32-C3 and confirm `iohc ports` and `iohc info PORT`. Disconnect it from USB before connecting the module using the [wiring diagram](docs/HARDWARE.md#wiring).
+2. Select a [firmware profile](docs/BUILD.md#firmware-profiles), flash the bare board and confirm `iohc ports` and `iohc info PORT`. Disconnect USB before wiring the [SuperMini](docs/HARDWARE.md#wiring) or [DevKit V1](docs/HARDWARE.md#second-receiver--esp32-devkit-v1).
 3. Reconnect USB, check `iohc status PORT`, `iohc registers PORT` and `iohc rssi PORT --watch`, then follow the [passive diagnostic procedure](docs/DIAGNOSTICS.md).
 
 With the host environment active, try the offline example without the board.

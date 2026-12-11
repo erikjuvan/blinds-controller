@@ -1,6 +1,8 @@
 # Current project status
 
-**2026-12-11.** Owner reported no movement or sound from any blind in HW-010. [Second receiver wiring](HARDWARE.md#second-receiver--esp32-devkit-v1) is planned for a 30-pin ESP-WROOM-32 DevKit V1. Next prepare a classic ESP32 receive-only build and verify SPI and capture before use.
+The [firmware target checks](ARCHITECTURE.md#firmware-and-host) now name both the classic ESP32 and ESP32-C3 explicitly. The wiring and profile names are unchanged.
+
+**2026-12-11.** The [DevKit V1 receiver](HARDWARE.md#second-receiver--esp32-devkit-v1) has a separate [devkit-rx profile](BUILD.md#firmware-profiles) with UART0 transport and carrier-triggered RMT capture. The Xtensa image passed offline checks. Next verify wiring, flash the intended DevKit with authorization, then check SPI, carrier detection, a known remote and capture restart. The DevKit has not been tested on hardware.
 
 **2026-12-11.** [HW-010](EXPERIMENTS.md#hw-010--sequential-upstairs-power-restoration) captured five minutes of sequential upstairs power restoration at 868.95 MHz with no decoded frames or sampled carrier assertions. Assume multiple motors are powered. Recording stopped in RX. Verify the outgoing waveform independently before further active motor trials.
 
@@ -13,8 +15,8 @@
 | Area | State |
 | --- | --- |
 | Research | Pinned primary documentation and code review in [RESOURCES.md](RESOURCES.md). Findings and contradictions are in [PROTOCOL.md](PROTOCOL.md). |
-| Firmware | The 204,048-byte ESP32-C3 image built on Windows using ESP-IDF v5.5.6 and passed esptool image checks. QEMU reached the application entry point. Native CTest passed the mocked register, tuning, RSSI and RX-only bus checks. |
-| Host | CLI installed on Python 3.10.7. 13 tests passed, including bench command validation, serial mock and capture lifecycle, immutable storage and export, synthetic pulse timing and 92 published packet examples. An off-air SDR replay matched five rtl_433 frames byte for byte and verified the decoder's handling of a long final high run. |
+| Firmware | The DevKit and SuperMini receivers passed ESP-IDF v5.5.6 image checks. QEMU reached the application entry point on the earlier C3 build. Native CTest passed the mocked register, tuning, RSSI and RX-only bus checks. |
+| Host | CLI installed on Python 3.10.7. 14 tests passed, including DevKit burst reconstruction, bench command validation, serial mock and capture lifecycle, immutable storage and export, synthetic pulse timing and 92 published packet examples. An off-air SDR replay matched five rtl_433 frames byte for byte and verified the decoder's handling of a long final high run. |
 | Physical I/O and RF | ESP32-C3 enumerated on COM4 and accepted the verified flash. The CC1101 reported version `0x14` and RX state `0x0d`. Three 60-second background captures had no valid frames. The local Situo trial produced six strong RF clusters and 15 CRC-valid frames at 868.95 MHz. See [HW-001](EXPERIMENTS.md#hw-001--board-bring-up-and-local-situo-receive). |
 | Motor compatibility | The local and reference remotes sent valid frames. Reference A moved the downstairs blinds. After a local group 1 mode change, its DOWN payload matched the references and the upstairs blind stayed still. The operator clarified that the third rear LED from the left is marked mode 2 and that the remotes were originally in mode 2. Earlier RF trials recorded LED indications without confirming them against the printed legend. [HW-003](EXPERIMENTS.md#hw-003--group-1-mystop-and-wheel-comparison) · [HW-004](EXPERIMENTS.md#hw-004--same-remote-group-1-retest-after-a-mode-change) |
 

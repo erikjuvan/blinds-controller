@@ -48,6 +48,14 @@ The default and opt-in ESP-IDF builds passed. The opt-in archive contains both `
 
 Both firmware builds passed. ELF symbol inspection confirmed that the parser and discovery adapter are linked only into the opt-in image. The default receive-only image is 204,064 bytes and the opt-in bench image is 220,688 bytes.
 
+## SW-008 — Shared SuperMini and DevKit builds
+
+2026-12-11, Windows, ESP-IDF v5.5.6. Added the SDK manifest's Xtensa GCC esp-14.2.0_20260121 to the C3-only installation. The existing PowerShell profile omitted the new compiler path, so the profile script checks the SDK installation when needed. Three simultaneous clean builds slowed the host and were interrupted. Resumed each generated Ninja build individually with four jobs and reran the DevKit profile through the script. See [build instructions](BUILD.md#firmware-profiles).
+
+All three application images passed esptool checksum and validation hash checks. Sizes in bytes were 208000 (devkit-rx), 204192 (supermini-rx) and 220816 (supermini-bench). The profile checker verified target architecture, pin defaults, console, tick rate, capture and transport symbols, and discovery linkage only on supermini-bench. CMake rejected esp32 with IOHC_BUILD_CONTROLLER enabled. Native CTest passed 4/4 and Python unittest passed 14/14, including a simulated burst split across four serial records.
+
+No flash or radio commands were issued. Actual UART throughput, carrier threshold, RMT start and end timing, and capture reliability remain unverified. Run the [receiver acceptance checks](TEST_PLAN.md#board-profiles-and-second-receiver) next.
+
 ## HW-001 — Board bring-up and local Situo receive
 
 **Date:** 2026-12-10, 16:10–16:15 UTC. Windows detected native USB Serial/JTAG on COM4 (VID 0x303a, PID 0x1001). The connected Tenstar K93 ESP32-C3 reported chip revision v0.4 and 4 MB embedded flash. The 26 MHz CC1101 module was wired by the operator according to [HARDWARE.md](HARDWARE.md#wiring). esptool 4.14.0 flashed and verified the app, bootloader and partition table. Firmware v0.1.0, firmware source `5ab614c`, running ELF SHA-256 `ee21ef7cdcb4a17f144ee157c9392904aae07d80d7e89b27a72499856ec2d4da`. App image checksum matches SW-003. The initial `info` request timed out before flashing. After flashing, the firmware reported both capture and radio ready.
