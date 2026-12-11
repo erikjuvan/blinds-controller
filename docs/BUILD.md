@@ -69,6 +69,26 @@ On isolated bench equipment, with capture stopped, send `bench discover 0xNN` ov
 
 The command temporarily uses GDO0 for TX and GDO2 for demodulated RX, then restores diagnostic receive mode and the previous tuning before replying. This is a discovery-only command. Use the [hardware validation plan](TEST_PLAN.md#offline-controller-validation) before operating it near the installation.
 
+### Recorded discovery scan
+
+This is an **active** operation on the opt-in C3 bench build. Use `iohc bench-scan --help` to inspect arguments offline. Existing `bench-discover` behavior is unchanged. The new CLI checks for the `supermini-bench` profile and `bench_scan: true` before sending a probe. Older firmware needs a new build and flash. No DevKit update is required.
+
+For an authorized bench session supply the C3 port, a new output directory under `captures/local/` and an explicit `--pa-byte`. The C3 transmits on its current nominal channel. One attempt sends a single 0x28 request. No enrollment, confirmation or motion follows.
+
+| Option | Behavior |
+|---|---|
+| `--listen other` | Default. Rotate through the two non-request channels in cyclic order. From 868.95 MHz visit 869.85 then 868.25 MHz. |
+| `--listen all` | Include the request channel last in each rotation. |
+| `--listen same` or `1`, `2`, `3` | Hold the request channel or a fixed 868.25, 868.95 or 869.85 MHz respectively. |
+| `--preamble-bytes` | 4–512 bytes, default 32. 48 bytes gives about 10 ms at 38.4 kbaud. |
+| `--attempts` | 1–3, default 1. Additional attempts require explicit selection and repeat the same transmit channel. Check total airtime before any trial. |
+| `--monitor-port` | Optional second DevKit serial path at 921600. Capture starts before the C3 attempt. Use the direct CP210x path where COM5 is ambiguous. |
+| `--monitor-hz` | Absolute DevKit receive frequency in Hz, including any correction. Omit to keep its current tuning. The host restores and checks the original setting afterward. |
+
+For complementary reception with C3 TX on channel 2, hold C3 RX on 3 and the monitor on 1. A provisional monitor request of 868295000 Hz applies the measured +45 kHz offset to channel 1. Only the channel 2 correction has been validated. Neither board monitors channel 2 replies in that configuration.
+
+Each attempt has raw JSONL per board, sibling `.frames.jsonl` files for all decoder candidates and a line in `results.jsonl` for completed analysis. A CRC-valid 2W 0x29 addressed to the probe from another individual node counts as a candidate, without authenticating the sender. Review other commands, bad CRCs, channel visits and loss reports too. Retries stop on a candidate from either receiver, busy channel, error, detected loss or an unconfirmed attempt. An interrupted recording may be incomplete. Never infer silence from a missing file or a gap.
+
 ## Python CLI
 
 Use Python 3.10 or later. Host packages pin pySerial 3.5 and setuptools 80.9.0. Create a separate virtual environment from ESP-IDF's.

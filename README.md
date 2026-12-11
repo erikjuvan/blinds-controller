@@ -2,7 +2,9 @@
 
 An RF diagnostic toolkit for Somfy io-homecontrol blinds. The ESP32-C3 SuperMini and ESP32 DevKit V1 share a CC1101 driver and Python CLI. Both receiver builds are listen-only. The initial target is the Somfy J406 io Protect motor and Situo 5 Variation A/M io Pure II remote.
 
-The firmware reads the radio's identity and registers, configures RX, samples RSSI and records demodulated pulse timing. The CLI saves annotated JSONL sessions and can decode, summarize or export those recordings offline. The project includes public byte-level fixtures and a synthetic pulse recording. A separate opt-in firmware build exposes one discovery-only command for isolated bench work. [Bench build and command](docs/BUILD.md#opt-in-discovery-bench)
+The firmware reads the radio's identity and registers, configures RX, samples RSSI and records demodulated pulse timing. The CLI saves annotated JSONL sessions and can decode, summarize or export those recordings offline. The project includes public byte-level fixtures and a synthetic pulse recording. A separate opt-in firmware build exposes discovery-only commands for isolated bench work. [Bench build and command](docs/BUILD.md#opt-in-discovery-bench)
+
+The opt-in C3 bench profile also supports [recorded discovery scans](docs/BUILD.md#recorded-discovery-scan) with selectable reply channels and an optional independent DevKit recording. Scans transmit only on explicit request. The multi-channel path has been tested offline only.
 
 ## Getting started
 
