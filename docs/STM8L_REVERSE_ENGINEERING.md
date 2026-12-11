@@ -2,7 +2,7 @@
 
 ## Objective and current state
 
-Investigate the owner's malfunctioning upstairs Somfy Situo 5 Variation A/M io Pure II. Determine whether the original firmware or configuration explains unreliable input, group selection and loss of control. Preserve the only known upstairs remote. As of 2026-12-11 no programmer has been connected, no memory has been read and protection status is unknown. This is separate from ESP32-C3 two-way discovery. Keep the two working downstairs remotes intact.
+Investigate the owner's malfunctioning upstairs Somfy Situo 5 Variation A/M io Pure II. Determine whether the original firmware or configuration explains unreliable input, group selection and loss of control. Preserve the only known upstairs remote. On 2026-12-11 STVP identified the silicon and reported readout protection. No memory was read. This is separate from ESP32-C3 two-way discovery. Keep the two working downstairs remotes intact.
 
 Start with [the installation history](../PROJECT_SPEC.md), [HW-001 through HW-006](EXPERIMENTS.md#hw-001--board-bring-up-and-local-situo-receive) and [the passive procedure](DIAGNOSTICS.md). The enclosure reads `5137342B MD3820`, PCB `401RXT-140-03E`, sticker `L9411E FWA006 REV.E 091420`. The [U1 close-up](images/situo/20261211_142953.jpg) shows `STM8L151` over `C8U6`. This matches **STM8L151C8U6**, UFQFPN48, in [ST DS6948, figures 7 and 59 and section 5](https://www.st.com/resource/en/datasheet/stm8l151c8.pdf).
 
@@ -10,7 +10,7 @@ The local remote produced valid one-way frames. After a mode change its DOWN pay
 
 ## Photo evidence and pad map
 
-The [six photos](images/README.md#situo-remote) make a standard SWIM read plausible. Pad continuity and protection remain unknown. In the [battery-side view](images/situo/20261211_143041.jpg), hold the cell at the bottom. Use the **inner** column along the left edge of the white area, clear of TP41 and TP40. The table follows the board from top to bottom.
+The [six photos](images/README.md#situo-remote) make a standard SWIM read plausible. The owner reported that the wiring checks appeared correct. STVP subsequently confirmed readout protection. In the [battery-side view](images/situo/20261211_143041.jpg), hold the cell at the bottom. Use the **inner** column along the left edge of the white area, clear of TP41 and TP40. The table follows the board from top to bottom.
 
 | Board label | MB1440 CN4 | Expected connection to verify |
 |---|---|---|
@@ -31,9 +31,9 @@ The [six photos](images/README.md#situo-remote) make a standard SWIM read plausi
 
 ## First SWIM connection result
 
-The 2026-12-11 STVP dialog reported “Cannot communicate with the device” after the owner soldered the leads. Windows enumerated the ST-Link Debug interface, but the target voltage, continuity and SWIM response remain unverified. No successful memory read or ROP result was observed.
+On 2026-12-11 STVP initially failed to communicate while Windows detected the ST-Link Debug interface. The reset-held retry also failed. After the owner removed the MB1599B isolation board, STVP identified cut version and revision `1.1` and returned `Error : The device is protected` on a PROGRAM MEMORY read. The operation aborted. No dump was obtained. The cause of the earlier communication failure with the isolation board remains unverified.
 
-Check VCC at CN4 with the coin cell installed, then verify all four connections and the adapter jumpers. [ST UM0470 §3.2](https://www.st.com/resource/en/user_manual/cd00173911-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf#page=9) confirms that the probe can enter SWIM while NRST is held low. If the physical checks pass, retry with NRST asserted through target power-up and the SWIM entry sequence. Measure NRST and SWIM at the target if the failure persists.
+The owner also reported a **7.365 MHz** signal on **TP40 and TP41**. Waveforms, amplitudes, timing relative to button activity and electrical connections remain unknown. Keep these pads as unidentified signals. For a follow-up, capture both at once and record voltage swing, relative phase and whether activity persists in idle. Prioritize a magnified inspection of the suspect footprints and a passive capture of VCC and labeled radio activity during one ordinary button press, with the remote isolated from the installation.
 
 ## If readout protection is confirmed
 
