@@ -4,25 +4,36 @@
 
 Investigate the owner's malfunctioning upstairs Somfy Situo 5 Variation A/M io Pure II. Determine whether the original firmware or configuration explains unreliable input, group selection and loss of control. Preserve the only known upstairs remote. As of 2026-12-11 no programmer has been connected, no memory has been read and protection status is unknown. This is separate from ESP32-C3 two-way discovery. Keep the two working downstairs remotes intact.
 
-Start with [the installation history](../PROJECT_SPEC.md), [HW-001 through HW-006](EXPERIMENTS.md#hw-001--board-bring-up-and-local-situo-receive) and [the passive procedure](DIAGNOSTICS.md). The enclosure reads `5137342B MD3820`, PCB `401RXT-140-03E`, sticker `L9411E FWA006 REV.E 091420`. The user identified an STM8L151. Confirm the full suffix and package before choosing a datasheet, memory ranges or pins.
+Start with [the installation history](../PROJECT_SPEC.md), [HW-001 through HW-006](EXPERIMENTS.md#hw-001--board-bring-up-and-local-situo-receive) and [the passive procedure](DIAGNOSTICS.md). The enclosure reads `5137342B MD3820`, PCB `401RXT-140-03E`, sticker `L9411E FWA006 REV.E 091420`. The [U1 close-up](images/situo/20261211_142953.jpg) shows `STM8L151` over `C8U6`. This matches **STM8L151C8U6**, UFQFPN48, in [ST DS6948, figures 7 and 59 and section 5](https://www.st.com/resource/en/datasheet/stm8l151c8.pdf).
 
 The local remote produced valid one-way frames. After a mode change its DOWN payload matched the working remotes, but the blinds remained still. Two small components appeared damaged and touching the area reportedly triggered LEDs. The group LED order caused earlier mode confusion. Record the printed number and a photo with each observation. Neither a lost association nor corrupted memory has been established.
 
-## First session
+## Photo evidence and pad map
 
-1. Obtain focused photos of both PCB faces, chip markings, pin 1, test pads, radio and damaged area with the battery removed. Check for broken traces and shorts before power. Keep a diagram of confirmed connections and unresolved candidates.
-2. Verify pad continuity unpowered against the exact STM8 datasheet. The owner's STLINK-V3SET uses SWIM via the MB1440 adapter. [ST UM2448 §8.2.4, Table 9](https://www.st.com/resource/en/user_manual/um2448-stlinkv3set-debuggerprogrammer-for-stm8-and-stm32-stmicroelectronics.pdf#page=26) gives the **probe** CN4 pinout below. These numbers do not identify pads on the remote.
+The [six photos](images/README.md#situo-remote) make a standard SWIM read plausible. Pad continuity and protection remain unknown. In the [battery-side view](images/situo/20261211_143041.jpg), hold the cell at the bottom. Use the **inner** column along the left edge of the white area, clear of TP41 and TP40. The table follows the board from top to bottom.
 
-| CN4 | Signal | Check |
+| Board label | MB1440 CN4 | Expected connection to verify |
 |---|---|---|
-| 1 | T_VCC | Sense the target supply. Avoid backfeeding or dual supplies. |
-| 2 | SWIM_DATA | Confirm continuity to the MCU SWIM pin. |
-| 3 | GND | Confirm common ground. |
-| 4 | T_NRST | Confirm the target reset net. |
+| VCC | 1 · T_VCC | Target supply reference input on probe, U1 VDD1 pin 10 |
+| NRST | 4 · T_NRST | U1 pin 2, PA1/NRST |
+| SWIM1 | 2 · SWIM_DATA | U1 pin 1, PA0/SWIM |
+| RX | Leave open | Unused for SWIM |
+| TX | Leave open | Unused for SWIM |
+| GND | 3 · GND | Battery negative and U1 VSS1 pin 9 |
 
-3. Before any live connection agree on a read-only session with the owner. A debugger can reset or halt the target. Avoid accidental button presses and isolate the remote from the installation during powered work. Use ST Visual Programmer with the confirmed part and SWIM. Disable automatic writes. Record the tool version, supply voltage and connection messages.
+## First read-only session
+
+1. Remove the cell and disconnect USB. Inspect the [uneven footprints near R25 and C1](images/situo/20261211_143017.jpg) under magnification. The images alone cannot establish what was fitted or damaged. Check for bridges, lifted pads and a sustained supply short. Verify the table with a meter and record resistance. With U1 text upright, pin 1 is at the lower-left dot and pin 2 follows to the right along the bottom edge. Use accessible traces or vias if the package is hard to probe. Never measure continuity on a powered board.
+2. On the STLINK-V3SET set **MB1440 JP3, JP4 and JP6 ON** and **MB1441 JP2 ON**. JP4 and JP6 default to OFF. Use the adapter's SWIM CN4, identified by its pin 1 mark. See [ST UM2448 §§7.4.3 and 8.2.4, table 9](https://www.st.com/resource/en/user_manual/dm00526767-stlink-v3set-debugger-programmer-for-stm8-and-stm32-stmicroelectronics.pdf). Secure short leads or pogo pins while unpowered. Check for adjacent shorts. Use only the remote's cell for target power, never a probe supply or 5 V.
+3. Agree on a read-only session before live work. Isolate the remote from the installation and avoid button presses. The probe may reset or halt U1. Refit the cell and measure VCC relative to GND (expect about +3 V). Stop for unstable or unexpected voltage. Connect USB. In ST Visual Programmer (STVP), start without a programming project, disable automatic programming and select ST-LINK, USB, SWIM and the STM8L151C8 device or matching STM8L151x8 group. Confirm the memory range below. Record the version, voltage, jumper positions and messages. Select **PROGRAM MEMORY → Read → Current tab** ([ST's STVP menu example](https://www.st.com/resource/en/user_manual/cd00283975.pdf#page=24)). Use the Situo device selection above.
 4. **Stop if protected or if prompted to unlock, unprotect, erase, program or change option bytes.** [ST PM0054 §4.1](https://www.st.com/resource/en/programming_manual/cd00226555-how-to-program-stm8l-and-stm8al-flash-program-memory-and-data-eeprom-stmicroelectronics.pdf#page=14) documents destructive removal of readout protection affecting Flash, data EEPROM and options. A communication failure alone does not prove protection. Check the wiring and device selection first.
-5. If readable, save two independent reads of program Flash and separate snapshots of accessible data EEPROM and option bytes. Record address ranges, lengths, file formats and SHA-256 hashes. Compare the bytes before disassembly. Investigate differing reads rather than overwriting evidence. Keep originals, credentials and identifying data private and out of Git, for example under ignored `captures/local/stm8l/`.
+5. After a successful read save the buffer as Intel HEX. Repeat **Read → Current tab** and save a second file under a different name. Check full Flash coverage from `0x008000` through `0x017FFF` inclusive (65,536 bytes including vectors). A dump ending at `0xFFFF` misses half. Compare decoded address/data pairs if HEX formatting differs. Read and save DATA MEMORY (`0x1000–0x17FF`, 2,048 bytes) and OPTION BYTE separately if accessible. Do not edit any fields. Record address ranges, lengths, file formats and SHA-256 hashes. Compare the bytes before disassembly. Investigate differing reads rather than overwriting evidence. Keep originals, credentials and identifying data private and out of Git, for example under ignored `captures/local/stm8l/`.
+
+## If readout protection is confirmed
+
+ST [RM0031](https://www.st.com/resource/en/reference_manual/CD00218714.pdf#page=47) describes the SWIM restriction. [TN0189](https://www.st.com/resource/en/technical_note/cd00261822-stm8-bootloader-frequently-asked-questions-stmicroelectronics.pdf#page=10) explains why the factory bootloader does not start normally under ROP. The RX and TX labels alone give no evidence of a firmware export function.
+
+[Van den Herrewegen, chapter 5, section 5.5](https://embercrypt.com/assets/pubs/Automotive_Firmware_Extraction_Analysis.pdf) reports a laboratory voltage fault injection bypass on **STM8L152C6**. The 2026-12-11 review found no verified equivalent for this **STM8L151C8U6**. Neither probe provides this as a normal read function. Preserve the only upstairs remote and use passive RF signal observations or board inspection if SWIM reads are blocked.
 
 ## Offline analysis and deliverables
 

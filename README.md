@@ -34,7 +34,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 | [host/](host/) | Python CLI, original capture handling, decoder and Python tests |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
-| [STM8L handoff](docs/STM8L_REVERSE_ENGINEERING.md) | Separate Situo remote investigation and readout precautions |
+| [STM8L handoff](docs/STM8L_REVERSE_ENGINEERING.md) | Situo PCB photos, candidate SWIM connections and read-only Flash procedure |
 | [docs/](docs/) | [Status](docs/STATUS.md), [plan](docs/DEVELOPMENT_PLAN.md), [protocol](docs/PROTOCOL.md), [sources](docs/RESOURCES.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [test plan](docs/TEST_PLAN.md) and [experiment log](docs/EXPERIMENTS.md) |
 
 See the [project specification](PROJECT_SPEC.md) for scope and [status](docs/STATUS.md) for verification and remaining bench work. Project code is under the [MIT license](LICENSE). Public fixtures retain their [upstream MIT notice](captures/examples/upstream/LICENSE).
