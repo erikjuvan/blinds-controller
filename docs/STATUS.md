@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-11.** [Discovery source review](PROTOCOL.md#j406-discovery-evidence-after-hw-018) found same-channel-only listening leaves two likely reply channels unobserved, with no confirmed pairing window. Next develop offline checks and split-channel reception before considering another authorized trial. No hardware accessed.
+
 **2026-12-11.** [SW-010](EXPERIMENTS.md#sw-010--offline-waveform-comparison-for-test-2) found valid discovery framing and comparable bit timing. The operator observed no reaction. The working 1W remotes show much longer initial activity than the single 2W probe. Verify 2W discovery timing and motor discoverability before changing the probe. No RF commands were issued for Test 2.
 
 **2026-12-11.** [HW-018](EXPERIMENTS.md#hw-018--independent-reception-of-one-c3-discovery) verified a single CRC-valid C3 discovery request on the corrected DevKit with motors connected. No reply observed. Both radios returned to RX. Next inspect the saved waveform offline and establish the motor discovery conditions. No further transmission authorized by Test 1.
@@ -48,5 +50,5 @@ M8 has an opt-in USB bench discovery command and matching `iohc bench-discover` 
 2. The operator reports no spare remote paired to the affected blinds. Earlier sequential jogs could have been programming feedback, and current enrollment is unknown. A repaired original remote can test the existing association with an ordinary command. If the blind remains unresponsive, have an installer or electrician verify the supply at one affected motor before investigating enrollment on that motor. [Earlier symptoms](EXPERIMENTS.md#hist-001--intermittent-remote-behavior-before-loss-of-control) · [J4 io Protect troubleshooting table](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=44)
 3. Repeat a power-on USB and SPI check at the start of the next bench session. If capture completeness matters, compare GDO0 against an independent logic or SDR trace.
 4. Sweep the remotes on 868.25 and 869.85 MHz and look for attributable motor activity if further comparisons require it.
-5. Identify the remaining powered upstairs motor and confirm its supply and supported discovery procedure before another authorized attempt. The circuit layout and target motor supply are unverified. [First active trial upstairs](DEVELOPMENT_PLAN.md#first-active-trial-upstairs)
-6. If discovery remains inconclusive, use independent equipment to check the waveform, pin directions and reply timing. [Controller bench checks](TEST_PLAN.md#offline-controller-validation)
+5. Confirm the target motor, its supply and the supported discovery procedure before another authorized attempt. Assume multiple motors are powered. The circuit layout and target motor supply are unverified. [First active trial upstairs](DEVELOPMENT_PLAN.md#first-active-trial-upstairs)
+6. Keep the DevKit as an independent monitor. Focus development on C3 discovery reply handling and test channel selection offline before any further active work. [Controller bench checks](TEST_PLAN.md#offline-controller-validation)
