@@ -2,12 +2,26 @@
 
 ## Firmware and host
 
+Board-specific C branches use ESP-IDF's explicit `CONFIG_IDF_TARGET_ESP32` (classic ESP32) and `CONFIG_IDF_TARGET_ESP32C3` (SuperMini) macros. Kconfig names both targets for GPIO defaults. The top-level CMake configuration rejects other targets.
+
 - `firmware/components/cc1101` implements register encoding, a bounded reset/state check, verified register writes, continuous RX and RSSI readback in portable C. A narrow injected SPI interface lets native tests run the same code used by the firmware.
-- `radio_port` owns ESP32-C3 SPI2, manual CSn, SO-ready polling and reset timing. `rf_capture` owns one RMT RX channel, the fixed receive buffer and a 12-block static queue. The ISR timestamps, copies and enqueues. The task handles radio samples, USB formatting and rearm. SDK drivers allocate their resources during initialization.
-- `host_transport` owns bounded commands and a single resumable USB output slot. `main` owns radio and capture state. Retune and reset require capture to be idle and its queue to be empty. A failed retune attempts to restore the previous configuration. The default firmware is receive-only.
+- `radio_port` owns SPI2 on both boards, manual CSn, SO-ready polling and reset timing. `rf_capture` owns one RMT RX channel, the fixed receive buffer and a static queue (12 blocks on C3, 64 on DevKit). The ISR timestamps, copies and enqueues. The task handles radio samples, serial formatting and rearm. SDK drivers allocate their resources during initialization.
+- `host_transport` owns bounded commands and a single resumable serial output slot. `main` owns radio and capture state. Retune and reset require capture to be idle and its queue to be empty. A failed retune attempts to restore the previous configuration. The default firmware is receive-only.
 - `host/iohc_toolkit` handles serial transport, original recording, derived exports, offline decoding and statistics. The pulse schema is independent of Arduino and ESP32 SDK register types. An STM32 port can keep the driver, wire schema and host tools, while replacing SPI/USB/pulse capture.
 
 The decoder joins contiguous partial blocks of the same burst and configuration. It breaks on missing sequence numbers and quantizes durations using the saved programmed bitrate by default. A measured long high can finish only the last UART cell of a complete CRC-valid frame. It preserves unknown data and uses CRC to select the extended known trailer layout. Data release, filtering and dropout can remove a sync or end transition, so a failed decode is a measurement outcome worth preserving.
+
+## DevKit V1 receiver
+
+The classic ESP32 uses UART0 on GPIO1/3 via its USB bridge at 921600 8N1 with a 16 KiB transmit buffer. The application console is disabled. The SuperMini keeps USB Serial/JTAG. Both transports share the command parser, request IDs, resumable output slot and capture format. The `info` response includes a `profile` field so a recording identifies its build.
+
+The original ESP32 lacks RMT RX ping-pong support. ESP-IDF 5.5.6 rejects partial receive on that chip in [rmt_receive](https://github.com/espressif/esp-idf/blob/v5.5.6/components/esp_driver_rmt/src/rmt_rx.c). See the [ESP32 capabilities](https://github.com/espressif/esp-idf/blob/v5.5.6/components/soc/esp32/include/soc/soc_caps.h) and [RMT documentation](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/peripherals/rmt.html).
+
+On the DevKit the capture task polls GDO2 and arms GDO0 on carrier detection. All eight 64-word RMT banks are reserved for RX channel 0, with a 2 MHz APB-derived tick rate. After 2 ms of observed low carrier or a 24 ms window, the task routes a constant low to the RMT input alone so its 350 µs idle timer can expire. GDO0 remains connected to the hardware pulse counter. Longer signals can span multiple separate arms with gaps. The C3 keeps continuous partial reception with its XTAL clock.
+
+Each DevKit arm emits up to five records with the same `arm_us`, `callback_us`, `gdo0_edges`, `gdo2_edges` and `end_reason`. Count these once per burst. Two PCNT units measure both polarities independently of RMT. Statistics report edge totals since capture start, while the other statistics are cumulative since boot. End labels describe observed completion or the requested gate action. `idle` means the driver completed without a requested cutoff, `carrier_low` and `window` indicate gate actions, and `capacity` flags a full callback buffer that may be truncated. A stop interrupting an arm is counted in `stopped_arms`. No record is fabricated for an interrupted arm.
+
+This design targets isolated bursts with a preamble. Polling, weak carrier, buffer limits and UART throughput can lose data. RSSI and carrier fields are sampled during serialization and may already show idle. Neither absence of blocks nor zero queue drops proves complete coverage.
 
 ## Capture and wire format
 

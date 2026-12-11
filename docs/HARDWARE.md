@@ -49,6 +49,27 @@ With the components facing up and the three antenna pads at the top, the eight p
 
 The annotated image was supplied for reference. Its original publisher and the project module's manufacturer and PCB revision are unconfirmed. The comparison establishes the visible layout. Electrical verification is part of SPI bring-up.
 
+## Second receiver — ESP32 DevKit V1
+
+Proposed 2026-12-11 from owner photos 20261211_095607.jpg and 20261211_095552.jpg. Disconnect USB and place both boards component-side up. Point the DevKit USB connector down and the green CC1101 antenna pads to the right. Count the radio pads from top to bottom on the left edge. All eight DevKit connections use the right row. Verify existing leads by continuity with power removed.
+
+![ESP32 DevKit V1 receiver with eight color-coded connections to the CC1101 and the antenna on the center pad](images/devkit-v1-cc1101-wiring.svg)
+
+The colors identify connections in the drawing. Match the labels on the board regardless of wire color. Crossings are separate wires. Connect the 868 MHz antenna to the center ANT pad. Use only 3V3 for VCC.
+
+| CC1101 pad | DevKit label | Right row from top |
+|---|---|---|
+| 1 VCC | 3V3 | 15 |
+| 2 GND | GND | 14 |
+| 3 SI / MOSI | D23 | 1 |
+| 4 SCLK | D18 | 7 |
+| 5 SO / MISO | D19 | 6 |
+| 6 GDO2 carrier | D22 | 2 |
+| 7 GDO0 data | D21 | 5 |
+| 8 CSn | D5 | 8 |
+
+[Espressif SPI pin example](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/spi.html) matches the apparent existing SPI leads. D21 and D22 are project choices. [GPIO5 defaults high at reset](https://documentation.espressif.com/esp32_datasheet_en.pdf#page=22). Keep CSn high during reset with a 10 kΩ pull-up to 3V3 if absent. Use the [devkit-rx profile](BUILD.md#firmware-profiles). Leave TX0 and RX0 free for the USB bridge. GDO2 is required because the [DevKit capture path](ARCHITECTURE.md#devkit-v1-receiver) waits for carrier detection. The C3 image is incompatible. [HW-011](EXPERIMENTS.md#hw-011--devkit-v1-flash-and-passive-bring-up) verified SPI and passive capture. [HW-016](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes) verified both reference remotes with the +45 kHz receive correction now applied at startup.
+
 ## Expected register and activity checks
 
 At a nominal 26 MHz crystal the starting profile uses `FREQ2:0 = 21 6b d1` (868,950,104 Hz programmed), `MDMCFG4:2 = 6a 83 00` (270,833 Hz bandwidth, 38,383 symbols/s, 2-FSK), `DEVIATN = 34` (19,043 Hz), `PKTCTRL0 = 30`, `IOCFG0 = 0d` and `IOCFG2 = 0e`. Expected chip PARTNUM is zero, VERSION must be neither zero nor 0xff, and MARCSTATE is 0x0d in RX. The actual register response determines what is present. Frequency is calculated from the declared oscillator and still depends on calibration and tolerance.

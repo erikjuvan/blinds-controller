@@ -46,6 +46,19 @@ def at_clock(data, seq=1, final=True):
 
 
 class DecoderTests(unittest.TestCase):
+    def test_devkit_burst_split_across_serial_records(self):
+        wire = with_crc(bytes.fromhex("480000003b11223328"))
+        burst = at_clock("10" * 224 + SYNC + cells(wire) + "01" * 128)
+        records = []
+        for offset in range(0, burst["symbol_count"], 120):
+            size = min(120, burst["symbol_count"] - offset)
+            records.append(dict(burst, seq=len(records) + 1, symbol_count=size,
+                                final=offset + size == burst["symbol_count"],
+                                hex=burst["hex"][offset * 8:(offset + size) * 8]))
+        self.assertEqual(len(records), 4)
+        frames = list(decode_records(records))
+        self.assertEqual([frame["raw_hex"] for frame in frames], [wire.hex()])
+
     def test_public_capture_fields_byte_exact(self):
         names = ("phase2_first_capture.csv", "phase2_updown_capture.csv", "phase2_velux_capture.csv")
         total = 0
@@ -222,12 +235,19 @@ class FakeSerial:
 
 class SerialTests(unittest.TestCase):
     @patch("iohc_toolkit.cli.SerialLink")
+    def test_devkit_uart_rate(self, serial_link):
+        serial_link.return_value.__enter__.return_value.request.return_value = {"ok": True}
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["--baud", "921600", "info", "DEVKIT"]), 0)
+        serial_link.assert_called_once_with("DEVKIT", baudrate=921600)
+
+    @patch("iohc_toolkit.cli.SerialLink")
     def test_bench_discovery_sends_one_explicit_command(self, serial_link):
         serial_link.return_value.__enter__.return_value.request.return_value = {"result": "timeout"}
         with redirect_stdout(io.StringIO()) as stdout:
             result = main(["bench-discover", "COM_TEST", "--pa-byte", "0x0A"])
         self.assertEqual(result, 0)
-        serial_link.assert_called_once_with("COM_TEST")
+        serial_link.assert_called_once_with("COM_TEST", baudrate=115200)
         serial_link.return_value.__enter__.return_value.request.assert_called_once_with("bench discover 0x0a")
         self.assertEqual(json.loads(stdout.getvalue()), {"result": "timeout"})
 

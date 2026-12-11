@@ -29,6 +29,12 @@
 
 Preserve original traces and label externally generated data. Treat locally observed results, upstream reports and software tests as distinct evidence.
 
+## Board profiles and second receiver
+
+Build the [three stock profiles](BUILD.md#firmware-profiles) and run `python tests/check_firmware.py` in ESP-IDF. Check that selecting `IDF_TARGET=esp32` with `IOHC_BUILD_CONTROLLER=ON` fails configuration. The host test `test_devkit_burst_split_across_serial_records` checks a simulated four-record burst with shared timestamps and a frame spanning a boundary.
+
+For hardware acceptance identify the DevKit port and check `info` for `devkit-rx`, valid pins, radio and capture readiness. Confirm CC1101 RX state, then record quiet air followed by a known remote at a safe location. Verify a CRC-valid frame, sequence continuity, queue drops, full buffers, stop and restart. Compare against the C3 receiving the same traffic. Inspect GDO2 and GDO0 if the DevKit misses bursts. Check for late arming and return to idle after carrier loss. Any radiated discovery test requires separate authorization.
+
 ## Offline controller validation
 
 The native `controller` CTest runs in memory. It checks wire framing against the published J406 discovery and key-init headers with CRCs calculated independently via the host decoder. Synthetic inputs test key wrapping and movement authentication against fixed AES-128-ECB results generated with .NET AES. The tests exercise single-target enrollment, optional discovery confirmation, movement, STOP, refusal, cancellation, other-motor traffic, bad CRCs, packed symbol recovery and cumulative RMT edge timing. The pairing and command replies in these tests are simulated. [J406 reference](https://github.com/laberning/home_io_control/issues/19)

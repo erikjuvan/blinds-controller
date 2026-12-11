@@ -5,6 +5,7 @@ The photos show the project boards and packaging supplied on 2026-12-10. The Sup
 | Image | What it shows |
 | --- | --- |
 | [Wiring diagram](supermini-cc1101-wiring.png) | Recommended placement, eight labeled interconnects in CC1101 pad order, and antenna feed. The drawing is schematic and cable lengths depend on board spacing. |
+| [DevKit V1 receiver wiring](devkit-v1-cc1101-wiring.svg) | 30-pin ESP-WROOM-32 board with USB down and radio antenna to the right. See the [second receiver pin map](../HARDWARE.md#second-receiver--esp32-devkit-v1). |
 | [SuperMini front](esp32-c3-supermini-front.jpg) | USB-C, BOOT and RESET, and the corner pad markings. |
 | [SuperMini back](esp32-c3-supermini-back.jpg) | Tenstar Robot branding and both numbered pad rows. |
 | [SuperMini packaging](esp32-c3-supermini-package-label.jpg) | Model `K93-ESP32-C3-SuperMini` and the manufacturer listed on the label. |

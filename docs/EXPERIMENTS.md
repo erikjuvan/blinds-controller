@@ -48,6 +48,14 @@ The default and opt-in ESP-IDF builds passed. The opt-in archive contains both `
 
 Both firmware builds passed. ELF symbol inspection confirmed that the parser and discovery adapter are linked only into the opt-in image. The default receive-only image is 204,064 bytes and the opt-in bench image is 220,688 bytes.
 
+## SW-008 — Shared SuperMini and DevKit builds
+
+2026-12-11, Windows, ESP-IDF v5.5.6. Added the SDK manifest's Xtensa GCC esp-14.2.0_20260121 to the C3-only installation. The existing PowerShell profile omitted the new compiler path, so the profile script checks the SDK installation when needed. Three simultaneous clean builds slowed the host and were interrupted. Resumed each generated Ninja build individually with four jobs and reran the DevKit profile through the script. See [build instructions](BUILD.md#firmware-profiles).
+
+All three application images passed esptool checksum and validation hash checks. Sizes in bytes were 208000 (devkit-rx), 204192 (supermini-rx) and 220816 (supermini-bench). The profile checker verified target architecture, pin defaults, console, tick rate, capture and transport symbols, and discovery linkage only on supermini-bench. CMake rejected esp32 with IOHC_BUILD_CONTROLLER enabled. Native CTest passed 4/4 and Python unittest passed 14/14, including a simulated burst split across four serial records.
+
+No flash or radio commands were issued. Actual UART throughput, carrier threshold, RMT start and end timing, and capture reliability remain unverified. Run the [receiver acceptance checks](TEST_PLAN.md#board-profiles-and-second-receiver) next.
+
 ## HW-001 — Board bring-up and local Situo receive
 
 **Date:** 2026-12-10, 16:10–16:15 UTC. Windows detected native USB Serial/JTAG on COM4 (VID 0x303a, PID 0x1001). The connected Tenstar K93 ESP32-C3 reported chip revision v0.4 and 4 MB embedded flash. The 26 MHz CC1101 module was wired by the operator according to [HARDWARE.md](HARDWARE.md#wiring). esptool 4.14.0 flashed and verified the app, bootloader and partition table. Firmware v0.1.0, firmware source `5ab614c`, running ELF SHA-256 `ee21ef7cdcb4a17f144ee157c9392904aae07d80d7e89b27a72499856ec2d4da`. App image checksum matches SW-003. The initial `info` request timed out before flashing. After flashing, the firmware reported both capture and radio ready.
@@ -195,6 +203,104 @@ Carrier clear before each command. No source or frame returned. Verified RX stat
 2026-12-11 08:47:22 UTC. Same COM4 setup and tuning as HW-009. Passive five-minute capture at 868950104 Hz from the desk. Owner confirmed completion during recording and later reported no movement or sound from any of the five blinds. Plan was to restore five upstairs supplies one at a time about 30 s apart, leaving each on. Actual switch mapping and event times were not reported. Original data and settings in `captures/local/hw010-sequential.jsonl`.
 
 42,671 blocks spanning 299.989 s, no sequence gaps, drops or rearm errors. No carrier assertions sampled. RSSI ranged from −112.5 to −96 dBm. Both normal and inverted summaries found zero frame candidates. Recording stopped with the radio in RX (0x0d). No motor address identified. Other channels were unobserved. These results cannot establish motor power or health. Check a discovery transmission with an independent receiver before further motor trials.
+
+## HW-011 — DevKit V1 flash and passive bring-up
+
+2026-12-11, feature branch at 2af7f94. Windows reported a CP210x (10C4:EA60) as COM5, but QueryDosDevice resolved COM5 to the com0com emulator. Used the physical CP210x serial interface path from `pnputil /enum-interfaces /enabled` (class 86e0d1e0-8089-11d0-9ce4-08003e301f73) for esptool and the CLI. No Windows settings changed. COM4 was left untouched.
+
+Confirmed ESP32-D0WDQ6 rev 1.0, 40 MHz MCU crystal and 4 MB flash. Wrote the SW-008 devkit-rx manifest (2 MB layout, DIO 40 MHz) with esptool 4.14.0 at 460800. All three hashes verified. UART0 115200 reported the expected profile and ELF SHA-256 `8d4e86d107b6c3a2728479e24a125aec2073dcf2a6497aa0f3e5210de504d3d0`. Standard [DevKit pin map](HARDWARE.md#second-receiver--esp32-devkit-v1). CC1101 PARTNUM 0, VERSION 0x04 (first board 0x14), MARCSTATE 0x0d before and after radio reset. Configured radio crystal 26 MHz, 868950104 Hz programmed, 38383 baud, 19043 Hz deviation, 270833 Hz bandwidth, 2-FSK. Twenty idle RSSI samples ranged from −101.5 to −95.5 dBm.
+
+Two six-second passive sessions with no intentional stimulus. First quiet, second 15 RMT arms, 17 blocks and 965 symbols over about 92 ms of callback activity. Peak sampled RSSI −81.5 dBm. No sequence gaps, drops, full buffers, rearm errors or decoded frames. Source unknown. Capture stopped, RX confirmed. Private records under `captures/local/` with prefix `hw011-devkit-` (flash.log, usb.log, bg1.jsonl, bg2.jsonl). Next check reception of a known remote before relying on this monitor for discovery analysis.
+
+## HW-012 — Simultaneous downstairs remote comparison
+
+2026-12-11 12:20:11 UTC, 120 s per receiver, same radio settings as HW-011. Original files `captures/local/hw012-c3.jsonl` (COM4 config 8, HW-007 image) and `captures/local/hw012-devkit.jsonl` (direct CP210x path, config 2, HW-011 image), with derived sibling `.frames.jsonl` files. Requested group 1 at about 1 m, three short DOWN presses per remote. Operator reported a fourth UP on each. Movement and exact distance unconfirmed. Both boards only listened.
+
+The C3 recorded 17611 blocks without drops and 23 CRC-valid frames including repeats, 10 from reference A and 13 from B (sources matched HW-002). Grouping samples above −70 dBm with gaps over one second gave four clusters for A and five for B. Last cluster of each has command 0x00 payload `01 43 00 00 00 00` consistent with the reported UP. Earlier decoded 0x00 payloads were `01 43 c8 00 00 00`. The extra B cluster is unexplained. Do not equate clusters to physical presses.
+
+DevKit sampled nine corresponding activity clusters with peak −42.5 dBm (C3 −43.5). 267 blocks attempted, 225 saved, 42 queue drops, no full buffers or rearm errors. No frame candidates with either polarity. Strong RSSI confirms activity but does not validate GDO0 timing. Check carrier gating and the raw data path, including D21/D22 mapping, and address serial backpressure before using this receiver to assess discovery. Repeat with a single known remote. Neither recording can establish motor response.
+
+## SW-009 — HW-012 pulse comparison and capacity replay
+
+2026-12-11. Run `python scripts/compare_hw012.py` in the host environment with the HW-012 originals. SHA-256 C3 `11784f3195375b079f4fc5af37b0c7f9976ecc64acabd67bd5199921b6fcd3b9`, DevKit `bc855d731c7ccc21bcb72f5cd3b17fa42b3138faca5e3b37615e9f4ec8cdfc6d`. Group RSSI samples above −70 dBm with gaps over one second. Inspect callback records within ±520 ms of each group's first strong sample on that device. Device clocks are independent. Durations sum the nonzero stored runs, excluding unrecorded time. The registers matched except FSCAL2/1 at 0x24/25.
+
+All 23 decoded C3 frames were in individual RMT arms of 309–321 words (20.546–21.307 ms). Repacking the first 448 words per reference arm into records of at most 120 words preserved all 23 frames by burst and exact bytes. Skipping 20 or 40 words first gave the same result. This tests capacity and record splitting only. The much longer initial preamble can exceed the classic ESP32 buffer.
+
+Across all nine remote windows, the longest saved DevKit arm was 31 words by count or 1.166 ms rounded up by duration. In the first four windows there were no drops and callback-to-RSSI delay stayed below 0.1 ms. During B the delay peaked at 314 ms and 42 blocks were lost. The 12-block queue and UART backlog explain some loss but cannot explain A. At 38383 baud, a 25-byte frame alone needs about 6.51 ms with 8N1 framing.
+
+The leading firmware suspect is the carrier gate in `rf_capture_service` (firmware/components/rf_capture/rf_capture.c). The task polls GDO2 and disables the GDO0 input on the first sampled low while armed. This can end a capture early. No gate timestamps or independent edge counts were saved, so premature gating, missing demodulated edges and RMT truncation remain distinguishable only with further measurements. Next log carrier transitions, GDO0 edge counts, arm times and end reasons independently of UART. Compare normal gating against a bounded receive window through brief carrier dips on a single known remote. No hardware commands during this analysis.
+
+## HW-013 — Instrumented DevKit receiver
+
+2026-12-11. ESP-IDF 5.5.6, HW-011 DevKit and direct CP210x path. Flashed the 212992-byte devkit-rx application with ELF SHA-256 `1d44d945cc2228d25310d3e6e9f20cfcbb9627cae0e276b9c477dcd534d04bbf`. All three flash regions verified and the running hash matched. No flash on COM4, no RF commands. Both radios stayed at the HW-012 settings. The DevKit now uses 921600 baud, 64 queued blocks, a 16 KiB UART TX buffer, 512 RMT words, a 2 ms carrier-low hold, a 24 ms window and independent PCNT measurements. See [capture details](ARCHITECTURE.md#devkit-v1-receiver). Offline tests passed 5/5 native and 15/15 host.
+
+Two six-second passive sessions delivered 1 and 361 records. Both counters advanced. The second session showed up to 443776 µs between RMT callback and RSSI read, so use arm and callback timestamps for comparisons. A simultaneous four-second check delivered 17 DevKit and 583 C3 blocks. No drops, rearm errors or full DevKit buffers. Both stopped with MARCSTATE 0x0d. In these checks all 378 completed DevKit arms reported carrier_low. Other end reasons and known remote decoding still need hardware verification. Private files under `captures/local/` include `hw013-devkit-flash.log`, `hw013-devkit-bg1.jsonl`, `hw013-devkit-bg2.jsonl` and `hw013-{devkit,c3}-paired.jsonl`.
+
+## HW-014 — Two remotes with instrumented DevKit
+
+2026-12-11. HW-013 images, ports, rates and tuning, C3 config 8 and DevKit config 1. Both ESPs only listened. Preserve private originals under `captures/local/`. The initial 120 s `hw014-{devkit,c3}.jsonl` ran before the cue despite the planned stimulus in the metadata. No decoded frames. The 180 s `hw014-repeat-{devkit,c3}.jsonl` sessions started at 12:36:58.887 and 12:37:08.556 UTC respectively. Requested group 1 about 1 m away, three brief DOWN presses then one UP about 3 s apart, A then B with a 10 s gap. Operator confirmed completion. Actual distance and blind movement unreported.
+
+Both receivers saw eight clusters above −70 dBm separated by gaps over 1 s. Align each board to its first strong RSSI sample, since device clocks differ. DevKit relative starts in seconds were 0, 3.781, 7.906, 11.179, 21.063, 24.139, 27.187 and 30.409. C3 starts agreed within 26 ms. Peak samples were −42 dBm on DevKit and −44.5 dBm on C3. C3 CRC-valid frame counts including repeats were 4/3/4/3 from A and 4/0/3/4 from B. B's second cluster had a preamble but no validated command. DevKit had no frame candidates.
+
+For each cluster select callbacks 30–230 ms after its first strong sample. On DevKit all 64 arms ended by the window limit with zero GDO0 and GDO2 edges and one RMT word each. The first duration was zero, so ignore the trailing half-word. Over the same relative interval the C3 saved 7680 runs per cluster, about 199 ms of alternating data. DevKit GDO0 did count transitions in quiet periods and between repeats. In the interval from 30 ms before each start to 500 ms after, DevKit callback-to-RSSI delay was at most 124 µs. The longer gate and faster transport did not restore data at D21. These observations cannot distinguish frequency offset, radio demodulation, or electrical issues. Next compare small receive frequency offsets on the DevKit with the C3 fixed, then check GDO0 at the module and D21 if no improvement.
+
+Both repeat files ended normally. Saved 211 DevKit and 26200 C3 blocks with zero drops or rearm errors on either board and no full DevKit buffers. DevKit end counts increased by 37 idle, 50 carrier_low and 124 window. Derived sibling `.frames.jsonl` files contain 0 and 25 records respectively.
+
+## HW-015 — Receive frequency sweep
+
+2026-12-11 12:42:38–12:43:51 UTC. HW-014 hardware, firmware and settings except DevKit frequency. Both boards only listened. Requested nine short group 1 UP taps with one downstairs remote about 1 m away. Either remote was allowed after the header note was prepared. All nine C3 captures identify **B** (the planned A in the immutable notes is incorrect). Actual distance and movement unconfirmed. Private runner `captures/local/hw015.py`, originals `hw015-{signed offset in kHz}-{devkit,c3}.jsonl` in the same folder (e.g. `hw015--15-c3.jsonl`), derived sibling `.frames.jsonl` files.
+
+C3 stayed at 868950104 Hz. After five consecutive C3 blocks above −70 dBm, record another 1.05 s, stop both, retune DevKit and restart. One tap per setting. Edge counts use the same 30–230 ms interval as HW-014. CRC counts include repeats.
+
+| Offset kHz | DevKit actual programmed Hz | D21 edges | DevKit valid | C3 valid |
+|---:|---:|---:|---:|---:|
+| 0 | 868950104 | 0 | 0 | 4 |
+| −15 | 868935028 | 0 | 0 | 3 |
+| +15 | 868965179 | 7702 | 0 | 2 |
+| −30 | 868919952 | 0 | 0 | 4 |
+| +30 | 868979858 | 7832 | 2 | 2 |
+| −45 | 868904877 | 0 | 0 | 2 |
+| +45 | 868994934 | 7809 | 3 | 3 |
+| −60 | 868890198 | 0 | 0 | 3 |
+| +60 | 869010010 | 7811 | 3 | 3 |
+
+All eight DevKit frames matched the corresponding C3 raw bytes including multiplicity. No drops or rearm errors in any of 18 completed recordings. DevKit restored to 868950104 Hz, MARCSTATE 0x0d. This establishes frequency-sensitive reception and a working data path. It does not measure absolute oscillator error or identify an optimum. Next repeat at +45 kHz with both remotes before adopting a board-specific receive correction. Do not extrapolate to C3 transmission.
+
+## HW-016 — Fixed +45 kHz with both remotes
+
+2026-12-11 12:45:14–12:46:26 UTC. Same equipment and profiles as HW-015. DevKit requested 868995000 Hz (programmed 868994934 Hz), C3 unchanged at 868950104 Hz. Both boards only listened. Requested group 1 about 1 m away, four brief UP taps about 3 s apart per remote, with a 10 s pause between remotes. Operator confirmed completion. Source IDs show A first, then B. Private runner and originals in `captures/local/hw016.py` and `hw016-{devkit,c3}.jsonl`, with sibling `.frames.jsonl` files.
+
+Each receiver decoded 3/2/2/2 CRC-valid frames for A and 1/4/1/2 for B. All 17 matched byte for byte including repeats. DevKit saved all 640 blocks. C3 attempted 10531 and saved 10528 complete capture records. Three sequence gaps correspond to two wire fragments and one reported queue drop. The gaps fell after the strong signal clusters for taps 1 and 7 (0.70, 24.86 and 24.97 s relative to first strong sample). Cause of fragmentation unknown. Neither receiver reported rearm errors. Both stopped and DevKit returned to 868950104 Hz in RX.
+
+Use +45 kHz as the working receive correction for this DevKit on this channel. No firmware default changed. This does not establish a correction for other radios, channels or transmitters.
+
+## HW-017 — DevKit startup correction
+
+2026-12-11. ESP-IDF 5.5.6, HW-016 DevKit on the direct CP210x path. Added a DevKit-only startup offset with a +45000 Hz default. The initial incremental build reused a stale configuration and failed on the missing option. Added Kconfig.projbuild to CMake configure dependencies and rebuilt. All three profiles passed the firmware checks, including the stock offsets. Native tests passed 5/5 and host tests 15/15.
+
+Flashed devkit-rx only. All three regions verified. After hard reset the running ELF SHA-256 matched `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. Before any retune, config 1 requested 868995000 Hz and read back FREQ2..0 = 0x216c42 (868994934 Hz calculated), MARCSTATE 0x0d. Four seconds of passive background capture started and stopped cleanly with 175346 data edges, no carrier edges, blocks, drops or rearm errors. No remote retest or ESP transmission. Local evidence under `captures/local/` in `hw017-devkit-flash.log`, `hw017-boot.jsonl` and `hw017-bg.jsonl`.
+
+## HW-018 — Independent reception of one C3 discovery
+
+2026-12-11 12:59:43.488 UTC. Operator authorized Test 1 with motors connected. Board separation, individual motor power, programming state and physical reactions unconfirmed. HW-007 C3 image on COM4, HW-017 DevKit image on direct CP210x at 921600. Verified both running hashes. C3 programmed 868950104 Hz, DevKit 868994934 Hz, both 38383 baud, 19043 Hz deviation, 270833 Hz bandwidth, 2-FSK. Started an eight-second DevKit capture about 1.2 s before the command. C3 preflight −107.5 dBm, carrier low. One bench discovery with PA 0x50 (nominal 0 dBm per HW-007), 32-byte preamble, two-second deadline. No retries, pairing or movement commands.
+
+DevKit recorded one burst in two blocks (225 RMT words, 12.863 ms of saved runs including trailing activity), zero drops or rearm errors. Normal polarity decoded one 2W discovery request at sync bit offset 246. Command 0x28, destination 00003b, empty payload, received and calculated CRC 0x2130, consistent with `iohc_discovery_request` in `firmware/components/iohc_controller/exchange.c`. Inverted decode empty. Both RSSI samples occurred after carrier fell. No second burst or decoded response. C3 returned timeout after 2.015 s, config 8 to 9, MARCSTATE 0x0d, capture ready. A one-second C3 post-check produced 139 blocks with no new drops or rearm errors. DevKit also reported RX. This verifies a locally decodable transmission and subsequent receive recovery. It does not measure radiated power, exact frequency, motor reception or timing of the C3 reply capture.
+
+Private originals under `captures/local/` are `hw018-c3.jsonl`, `hw018-devkit.jsonl` and `hw018-post.jsonl`. Derived frames in `hw018-devkit.frames.jsonl`. Next compare saved timing with the expected discovery waveform offline and investigate the supported discovery window before another authorized test.
+
+## SW-010 — Offline waveform comparison for Test 2
+
+2026-12-11. The operator subsequently confirmed no visible or audible reaction to HW-018. No new RF activity for this analysis. Run `python scripts/compare_hw018.py` in the project environment with the HW-018 and HW-016 DevKit originals. Both used the same receiver, 2 MHz tick clock and radio settings. The DevKit firmware changed its startup default between trials. HW-016 explicitly selected the same tuning.
+
+| Source | CRC-valid frames | Type and bytes including CRC | Uninterrupted alternating bits before FF 33 | Median symbol period |
+|---|---:|---|---:|---:|
+| C3 | 1 | 2W discovery, 11 | 248 | 26.0475 µs |
+| A | 9 | 1W, 25 or 27 | 502–508 | 25.8675 µs |
+| B | 8 | 1W, 25 or 27 | 499–510 | 25.9225 µs |
+
+For each decoded arm average the last 200 alternating runs before the FF start bit, then take the median across frames. The 24-bit sync marker includes four preamble bits. Counts are visible suffixes, since carrier triggering can clip the start. In HW-018 the 32-byte setting implies 256 alternating bits (6.67 ms) and 386 total symbols (10.06 ms at 38383 baud). The 12.863 ms saved run span includes trailing activity. All 130 quantized sync and frame bits matched the UART encoding in `firmware/components/iohc_controller/frame.c:iohc_pack_symbols`, including stop bits. Measured 3356 µs for 129 symbols to the leading edge of the final stop bit, which can merge into idle. The timing check uses edges, independently of the CRC result.
+
+Separately, all eight HW-016 button clusters began with ten successive carrier-high windows spanning about 250 ms, each with over 900 data transitions. This long initial activity is distinct from the roughly 13 ms alternating suffix on individually decoded remote frames. The single C3 discovery had no comparable lead-in. These are different transaction types. A longer wake-up or repeat requirement for discovery remains unverified. The shared receiver decoded all three sources at one setting, which cannot measure absolute carrier, deviation, shaping, radiated power, or the motor's listening state. Compare a verified 2W discovery procedure or trace before changing the on-air sequence. All 15 host and five native tests passed.
 
 ## EXP-001 — Reference CC1101 receive and activity
 

@@ -14,6 +14,18 @@
 #include "rf_capture.h"
 #include "sdkconfig.h"
 
+#if CONFIG_IDF_TARGET_ESP32
+#define IOHC_PROFILE "devkit-rx"
+#define IOHC_STARTUP_HZ (868950000 + CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ)
+#elif CONFIG_IDF_TARGET_ESP32C3
+#define IOHC_STARTUP_HZ 868950000
+#ifdef IOHC_ENABLE_BENCH
+#define IOHC_PROFILE "supermini-bench"
+#else
+#define IOHC_PROFILE "supermini-rx"
+#endif
+#endif
+
 #ifdef IOHC_ENABLE_BENCH
 #include "bench_command.h"
 #include "esp_mac.h"
@@ -21,7 +33,7 @@
 #endif
 
 static cc1101_t radio;
-static const cc1101_settings_t default_settings = {868950000, 38400, 19200, 270833, CC1101_2FSK};
+static const cc1101_settings_t default_settings = {IOHC_STARTUP_HZ, 38400, 19200, 270833, CC1101_2FSK};
 static cc1101_settings_t requested;
 static cc1101_tuning_t tuned;
 static uint32_t config_id;
@@ -98,10 +110,18 @@ static void send_status(void)
 static void send_statistics(void)
 {
     rf_statistics_t s = rf_capture_statistics();
+    char extra[192] = "";
+#if CONFIG_IDF_TARGET_ESP32
+    snprintf(extra, sizeof(extra),
+             ",\"gdo0_edges\":%" PRIu32 ",\"gdo2_edges\":%" PRIu32
+             ",\"idle_ends\":%" PRIu32 ",\"carrier_ends\":%" PRIu32 ",\"window_ends\":%" PRIu32,
+             s.data_edges, s.carrier_edges, s.idle_ends, s.carrier_ends, s.window_ends);
+#endif
     reply("{\"type\":\"response\",\"ok\":true,\"active\":%s,\"blocks\":%" PRIu32
           ",\"dropped\":%" PRIu32 ",\"bursts\":%" PRIu32 ",\"rearm_errors\":%" PRIu32
-          ",\"stopped_arms\":%" PRIu32 "}\n", rf_capture_active() ? "true" : "false",
-          s.blocks, s.dropped, s.bursts, s.rearm_errors, s.stopped_arms);
+          ",\"stopped_arms\":%" PRIu32 ",\"full_buffers\":%" PRIu32 "%s}\n",
+          rf_capture_active() ? "true" : "false", s.blocks, s.dropped, s.bursts,
+          s.rearm_errors, s.stopped_arms, s.full_buffers, extra);
 }
 
 static void send_block(const rf_block_t *block)
@@ -125,14 +145,21 @@ static void send_block(const rf_block_t *block)
     if (cc1101_rssi(&radio, &rssi)) {
         snprintf(rssi_text, sizeof(rssi_text), "%d", rssi);
     }
+    char extra[160] = "";
+#if CONFIG_IDF_TARGET_ESP32
+    snprintf(extra, sizeof(extra),
+             ",\"arm_us\":%" PRId64 ",\"gdo0_edges\":%" PRIu32 ",\"gdo2_edges\":%" PRIu32
+             ",\"end_reason\":\"%s\"", block->arm_us, block->data_edges,
+             block->carrier_edges, block->end_reason);
+#endif
     reply("{\"type\":\"capture\",\"mode\":\"rmt-runs-v1\",\"callback_us\":%" PRId64
           ",\"rssi_sample_us\":%" PRId64 ",\"rssi_half_dbm\":%s,\"carrier\":%u"
           ",\"frequency_hz\":%" PRIu32 ",\"config_id\":%" PRIu32 ",\"seq\":%" PRIu32
           ",\"burst\":%" PRIu32 ",\"dropped\":%" PRIu32 ",\"tick_hz\":%u"
-          ",\"symbol_count\":%u,\"final\":%s,\"hex\":\"%s\"}\n",
+          ",\"symbol_count\":%u,\"final\":%s%s,\"hex\":\"%s\"}\n",
           block->callback_us, sample_us, rssi_text, (unsigned)gpio_get_level(CONFIG_IOHC_GPIO_CARRIER),
           tuned.actual.frequency_hz, config_id, block->sequence, block->burst, block->dropped,
-          RF_TICKS_HZ, block->count, block->final ? "true" : "false", hex);
+          RF_TICKS_HZ, block->count, block->final ? "true" : "false", extra, hex);
 }
 
 static void change_setting(const char *command)
@@ -264,7 +291,7 @@ static void handle_command(const char *command)
         char sha[sizeof(app->app_elf_sha256) * 2 + 1];
         encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
         reply("{\"type\":\"response\",\"ok\":true,\"schema\":1,\"firmware\":\"%s\","
-              "\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
+              "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
               "\"pins_valid\":%s}\n", app->version, sha, radio_ok ? "true" : "false",
               capture_ok ? "true" : "false", pins_ok ? "true" : "false");
     } else if (strcmp(command, "capture statistics") == 0) {
@@ -362,8 +389,15 @@ static bool valid_pins(void)
                         CONFIG_IOHC_GPIO_MOSI, CONFIG_IOHC_GPIO_DATA, CONFIG_IOHC_GPIO_CARRIER};
     for (size_t i = 0; i < sizeof(pins) / sizeof(*pins); ++i) {
         int pin = pins[i];
+#if CONFIG_IDF_TARGET_ESP32
+        // Exclude UART0, flash, input-only and boot pins except pulled-high CSn.
+        if (!(pin == 4 || (pin == 5 && i == 0) || pin == 13 || pin == 14 ||
+              (pin >= 16 && pin <= 19) || (pin >= 21 && pin <= 23) ||
+              (pin >= 25 && pin <= 27) || pin == 32 || pin == 33)) {
+#elif CONFIG_IDF_TARGET_ESP32C3
         if (pin < 0 || pin > 21 || pin == 2 || pin == 8 || pin == 9 ||
             (pin >= 11 && pin <= 19)) {
+#endif
             return false;
         }
         for (size_t j = 0; j < i; ++j) {

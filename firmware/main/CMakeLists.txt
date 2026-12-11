@@ -2,6 +2,9 @@ idf_component_register(SRCS "main.c"
                        REQUIRES cc1101 radio_port rf_capture host_transport esp_app_format
                                 esp_driver_gpio esp_timer)
 
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+             "${CMAKE_CURRENT_LIST_DIR}/Kconfig.projbuild")
+
 if(IOHC_BUILD_CONTROLLER)
     target_sources(${COMPONENT_LIB} PRIVATE "bench_command.c")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE IOHC_ENABLE_BENCH=1)
