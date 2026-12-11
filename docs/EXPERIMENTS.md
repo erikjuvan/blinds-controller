@@ -184,6 +184,18 @@ USB returned `timeout` after 2.015 s with no source or frame. No retries, enroll
 
 Carrier clear before each command. No source or frame returned. Verified RX state 0x0d after each, final config 8 at nominal 868.95 MHz with capture ready. No enrollment or motion commands. USB record in `captures/local/hw008-discovery-usb.log`. Cross-channel replies could be missed. Verify the outgoing frame independently and establish motor power and discoverability before drawing conclusions about the motor.
 
+## HW-009 — Passive upstairs power restoration
+
+2026-12-11 08:39:42 UTC. Same COM4 bench firmware and desk setup as HW-008, receive only. Recorded 120 seconds on 868950104 Hz with the HW-007 modem settings. Owner confirmed one off/on trial during recording with no movement or sound. Exact switching times, blind identity and voltage at motor unknown. Original session and metadata in `captures/local/hw009-power.jsonl`.
+
+17,101 session blocks (17,243 cumulative minus 142 baseline), no sequence gaps, drops or rearm errors. Sampled RSSI −113.5 to −95.5 dBm, zero asserted carrier samples. Normal decode found no frame candidates and inverted decoding produced no frames. Verified RX state 0x0d after capture. No motor traffic identified on this channel. A quiet startup does not establish a supply or motor fault. Verify supply independently and check the discovery waveform before repeating active tests.
+
+## HW-010 — Sequential upstairs power restoration
+
+2026-12-11 08:47:22 UTC. Same COM4 setup and tuning as HW-009. Passive five-minute capture at 868950104 Hz from the desk. Owner confirmed completion during recording and later reported no movement or sound from any of the five blinds. Plan was to restore five upstairs supplies one at a time about 30 s apart, leaving each on. Actual switch mapping and event times were not reported. Original data and settings in `captures/local/hw010-sequential.jsonl`.
+
+42,671 blocks spanning 299.989 s, no sequence gaps, drops or rearm errors. No carrier assertions sampled. RSSI ranged from −112.5 to −96 dBm. Both normal and inverted summaries found zero frame candidates. Recording stopped with the radio in RX (0x0d). No motor address identified. Other channels were unobserved. These results cannot establish motor power or health. Check a discovery transmission with an independent receiver before further motor trials.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

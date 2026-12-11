@@ -1,5 +1,9 @@
 # Current project status
 
+**2026-12-11.** [HW-010](EXPERIMENTS.md#hw-010--sequential-upstairs-power-restoration) captured five minutes of sequential upstairs power restoration at 868.95 MHz with no decoded frames or sampled carrier assertions. Assume multiple motors are powered. Recording stopped in RX. Verify the outgoing waveform independently before further active motor trials.
+
+**2026-12-11.** [HW-009](EXPERIMENTS.md#hw-009--passive-upstairs-power-restoration) recorded one reported off/on cycle with no movement, sound or decoded frames during 120 seconds at 868.95 MHz. Motor supply and identity remain unverified. Recording stopped and RX was confirmed.
+
 **2026-12-11.** [HW-008](EXPERIMENTS.md#hw-008--three-channel-discovery-at-nominal-10-mw) returned three timeouts at nominal 10 mW. No motor address is known. COM4 is back in RX at 868.95 MHz. Check the transmitted frame independently and confirm whether the isolated motor can respond to discovery.
 
 **2026-12-10.** Physical bring-up succeeded with the CC1101 connected. M1 USB and M2 SPI checks passed. Initial M3–M6 hardware trials captured and decoded local remote traffic. M7 now has local and reference group 1 DOWN, MY/STOP and wheel captures. The default firmware remains receive-only.
