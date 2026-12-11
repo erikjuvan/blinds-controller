@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-11.** [HW-008](EXPERIMENTS.md#hw-008--three-channel-discovery-at-nominal-10-mw) returned three timeouts at nominal 10 mW. No motor address is known. COM4 is back in RX at 868.95 MHz. Check the transmitted frame independently and confirm whether the isolated motor can respond to discovery.
+
 **2026-12-10.** Physical bring-up succeeded with the CC1101 connected. M1 USB and M2 SPI checks passed. Initial M3–M6 hardware trials captured and decoded local remote traffic. M7 now has local and reference group 1 DOWN, MY/STOP and wheel captures. The default firmware remains receive-only.
 
 | Area | State |
@@ -12,7 +14,7 @@
 
 The most recent tests and reproduction details are in [EXPERIMENTS.md](EXPERIMENTS.md) and [TEST_PLAN.md](TEST_PLAN.md). Known limitations and verification questions are tracked in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
-M8 has an opt-in USB bench discovery command and matching `iohc bench-discover` CLI action. The native suite exercises command parsing and the adapter through a fake SPI bus and simulated RMT captures. [Bench build and command](BUILD.md#opt-in-discovery-bench) · [Offline validation](TEST_PLAN.md#offline-controller-validation)
+M8 has an opt-in USB bench discovery command and matching `iohc bench-discover` CLI action. The native suite exercises command parsing and the adapter through a fake SPI bus and simulated RMT captures. On 2026-12-11 the bench image was flashed to COM4. [HW-007](EXPERIMENTS.md#hw-007--single-upstairs-discovery-from-the-desk) timed out at approximately 10 m with no motor address. Diagnostic RX and capture recovered. The board remains in RX with the opt-in command available. Radiated waveform, reply timing, enrollment and NVS reload remain unverified. [Bench build and command](BUILD.md#opt-in-discovery-bench) · [Offline validation](TEST_PLAN.md#offline-controller-validation)
 
 ## Next steps
 

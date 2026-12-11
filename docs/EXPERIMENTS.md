@@ -164,6 +164,26 @@ At the end of testing, only the wheel made LED 4 blink. The operator then report
 
 **Historical programming hypothesis.** The sequential blind jogs in [HIST-001](#hist-001--intermittent-remote-behavior-before-loss-of-control) are compatible with programming feedback. Somfy documents a jog both when programming mode opens and when a control point is added or removed. The documented J4 io Protect factory reset additionally requires a specific mains interruption sequence and a sustained PROG command. The historical account and ordinary DOWN captures leave both the old command type and current motor enrollment unverified. [Situo guide, §4.1](https://device.report/m/ffeb6a3b1fddce87624f91e8aed47020a280786d655e4b80a6f31c3103e02952) · [J4 io Protect guide, §7.1](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=43)
 
+## HW-007 — Single upstairs discovery from the desk
+
+2026-12-11. The owner reported disconnecting downstairs, the second floor and all but one of the five local blinds. The remaining supply was not independently checked. The powered blind was thought to be 1 or 5. Blinds 1–4 were fully up and 5 fully down, correcting the earlier all-up description. Approximate range 10 m. No programming window was confirmed.
+
+Flashed the opt-in ESP-IDF 5.5.6 image on COM4, verified flash hashes and matched the running ELF SHA-256 `b33b12bb5adc28046f2ef0f3466e510e9271728c4c63a11574c381662a0e48ad`. Standard SuperMini wiring, CC1101 version 0x14, 26 MHz crystal, 868950104 Hz programmed, 38383 baud, 19043 Hz deviation, 270833 Hz RX bandwidth, 2-FSK. Preflight RSSI −100 dBm, carrier clear. One `bench discover 0x50` request, 32-byte preamble, same-channel reply, two-second deadline. [TI reference setting, p. 60](https://www.ti.com/lit/ds/symlink/cc1101.pdf#page=60) is nominally 0 dBm at 868 MHz. [EU SRD decision, band 50](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:02006D0771%2801%29-20250123) lists 25 mW ERP and a 0.1% duty-cycle option. No independent RF measurement.
+
+USB returned `timeout` after 2.015 s with no source or frame. No retries, enrollment or motion commands. Config ID advanced from 1 to 2, MARCSTATE returned to 0x0d. A separate one-second background capture started and stopped with 142 blocks, zero drops and zero rearm errors. Private records in `captures/local/hw007-discovery-usb.log` and `captures/local/hw007-post.jsonl`. The latter was recorded after the reply window. The timeout alone cannot establish emission, range, motor power or discoverability. Confirm the target and supported discovery procedure before a further authorized trial.
+
+## HW-008 — Three-channel discovery at nominal 10 mW
+
+2026-12-11. Same COM4 board, verified ELF, modulation and reported desk setup as HW-007. One authorized `bench discover 0xC2` per channel, no retries. [TI CC1101 p. 60](https://www.ti.com/lit/ds/symlink/cc1101.pdf#page=60) lists +10 dBm at 868 MHz on its reference hardware. See [EU 2025/105, bands 48, 50 and 56b](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202500105#page=15). Actual radiated power and waveform remain unmeasured.
+
+| Programmed Hz in trial order | Preflight RSSI dBm | Same-channel result | USB elapsed seconds |
+|---|---|---|---|
+| 868249878 | −100 | timeout | 2.016 |
+| 869849884 | −99.5 | timeout | 2.015 |
+| 868950104 | −103 | timeout | 2.016 |
+
+Carrier clear before each command. No source or frame returned. Verified RX state 0x0d after each, final config 8 at nominal 868.95 MHz with capture ready. No enrollment or motion commands. USB record in `captures/local/hw008-discovery-usb.log`. Cross-channel replies could be missed. Verify the outgoing frame independently and establish motor power and discoverability before drawing conclusions about the motor.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
