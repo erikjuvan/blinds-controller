@@ -1,5 +1,9 @@
 # Current project status
 
+**2026-12-11.** [HW-016](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes) confirmed the DevKit at +45 kHz decoded all eight presses from both remotes, matching all 17 C3 frames. DevKit had no losses. C3 had two fragmented records and one queue drop between presses. Original tuning restored. For the next passive comparison request 868995000 Hz on this DevKit and keep the C3 at 868950000 Hz.
+
+**2026-12-11.** [HW-015](EXPERIMENTS.md#hw-015--receive-frequency-sweep) verified DevKit reception from downstairs remote B at +30, +45 and +60 kHz. All eight valid frames matched the C3 byte for byte. Original tuning restored. Next repeat +45 kHz on both remotes with the C3 fixed before choosing a DevKit receive offset.
+
 **2026-12-11.** [HW-014](EXPERIMENTS.md#hw-014--two-remotes-with-instrumented-devkit) recorded all eight remote activity clusters on both boards. The C3 decoded 25 CRC-valid frames across seven clusters. DevKit decoded none and counted no D21 transitions during the middle of any preamble despite sustained carrier. Keep using the C3 as the reference. Next test small DevKit receive frequency offsets with a known remote, keeping C3 tuning fixed. The DevKit cannot yet verify a transmission.
 
 **2026-12-11.** [HW-013](EXPERIMENTS.md#hw-013--instrumented-devkit-receiver) flashed receive-only firmware with hardware edge counters and a timed carrier gate. Use the direct CP210x path with `iohc --baud 921600`. Background capture and restart passed. Repeat HW-012 with both remotes and compare timing, per-arm edges, queue losses and CRC-valid frames.

@@ -246,6 +246,34 @@ For each cluster select callbacks 30–230 ms after its first strong sample. On 
 
 Both repeat files ended normally. Saved 211 DevKit and 26200 C3 blocks with zero drops or rearm errors on either board and no full DevKit buffers. DevKit end counts increased by 37 idle, 50 carrier_low and 124 window. Derived sibling `.frames.jsonl` files contain 0 and 25 records respectively.
 
+## HW-015 — Receive frequency sweep
+
+2026-12-11 12:42:38–12:43:51 UTC. HW-014 hardware, firmware and settings except DevKit frequency. Both boards only listened. Requested nine short group 1 UP taps with one downstairs remote about 1 m away. Either remote was allowed after the header note was prepared. All nine C3 captures identify **B** (the planned A in the immutable notes is incorrect). Actual distance and movement unconfirmed. Private runner `captures/local/hw015.py`, originals `hw015-{signed offset in kHz}-{devkit,c3}.jsonl` in the same folder (e.g. `hw015--15-c3.jsonl`), derived sibling `.frames.jsonl` files.
+
+C3 stayed at 868950104 Hz. After five consecutive C3 blocks above −70 dBm, record another 1.05 s, stop both, retune DevKit and restart. One tap per setting. Edge counts use the same 30–230 ms interval as HW-014. CRC counts include repeats.
+
+| Offset kHz | DevKit actual programmed Hz | D21 edges | DevKit valid | C3 valid |
+|---:|---:|---:|---:|---:|
+| 0 | 868950104 | 0 | 0 | 4 |
+| −15 | 868935028 | 0 | 0 | 3 |
+| +15 | 868965179 | 7702 | 0 | 2 |
+| −30 | 868919952 | 0 | 0 | 4 |
+| +30 | 868979858 | 7832 | 2 | 2 |
+| −45 | 868904877 | 0 | 0 | 2 |
+| +45 | 868994934 | 7809 | 3 | 3 |
+| −60 | 868890198 | 0 | 0 | 3 |
+| +60 | 869010010 | 7811 | 3 | 3 |
+
+All eight DevKit frames matched the corresponding C3 raw bytes including multiplicity. No drops or rearm errors in any of 18 completed recordings. DevKit restored to 868950104 Hz, MARCSTATE 0x0d. This establishes frequency-sensitive reception and a working data path. It does not measure absolute oscillator error or identify an optimum. Next repeat at +45 kHz with both remotes before adopting a board-specific receive correction. Do not extrapolate to C3 transmission.
+
+## HW-016 — Fixed +45 kHz with both remotes
+
+2026-12-11 12:45:14–12:46:26 UTC. Same equipment and profiles as HW-015. DevKit requested 868995000 Hz (programmed 868994934 Hz), C3 unchanged at 868950104 Hz. Both boards only listened. Requested group 1 about 1 m away, four brief UP taps about 3 s apart per remote, with a 10 s pause between remotes. Operator confirmed completion. Source IDs show A first, then B. Private runner and originals in `captures/local/hw016.py` and `hw016-{devkit,c3}.jsonl`, with sibling `.frames.jsonl` files.
+
+Each receiver decoded 3/2/2/2 CRC-valid frames for A and 1/4/1/2 for B. All 17 matched byte for byte including repeats. DevKit saved all 640 blocks. C3 attempted 10531 and saved 10528 complete capture records. Three sequence gaps correspond to two wire fragments and one reported queue drop. The gaps fell after the strong signal clusters for taps 1 and 7 (0.70, 24.86 and 24.97 s relative to first strong sample). Cause of fragmentation unknown. Neither receiver reported rearm errors. Both stopped and DevKit returned to 868950104 Hz in RX.
+
+Use +45 kHz as the working receive correction for this DevKit on this channel. No firmware default changed. This does not establish a correction for other radios, channels or transmitters.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
