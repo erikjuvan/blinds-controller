@@ -31,9 +31,11 @@ The [six photos](images/README.md#situo-remote) make a standard SWIM read plausi
 
 ## First SWIM connection result
 
-The 2026-12-11 STVP dialog reported “Cannot communicate with the device” after the owner soldered the leads. Windows enumerated the ST-Link Debug interface, but the target voltage, continuity and SWIM response remain unverified. No successful memory read or ROP result was observed.
+The 2026-12-11 STVP dialog reported “Cannot communicate with the device” after the owner soldered the leads. Windows enumerated the ST-Link Debug interface. The owner reported 2.9 V for the CN4 voltage check. Continuity and jumper rechecks and the reset-held retry are pending. No successful memory read or ROP result was observed.
 
-Check VCC at CN4 with the coin cell installed, then verify all four connections and the adapter jumpers. [ST UM0470 §3.2](https://www.st.com/resource/en/user_manual/cd00173911-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf#page=9) confirms that the probe can enter SWIM while NRST is held low. If the physical checks pass, retry with NRST asserted through target power-up and the SWIM entry sequence. Measure NRST and SWIM at the target if the failure persists.
+Available equipment also includes the owner's MB1599B (B-STLINK-ISOL) isolation and voltage adapter. The test record describes the direct MB1440B setup.
+
+Next verify all four connections and the adapter jumpers. [ST UM0470 §3.2](https://www.st.com/resource/en/user_manual/cd00173911-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf#page=9) confirms that the probe can enter SWIM while NRST is held low. If the physical checks pass, retry with NRST asserted through target power-up and the SWIM entry sequence. Measure NRST and SWIM at the target if the failure persists.
 
 ## If readout protection is confirmed
 
