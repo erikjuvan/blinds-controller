@@ -35,7 +35,6 @@ bool bench_discover_parse(const char *command, uint8_t *pa_byte)
 bool bench_scan_parse(const char *command, uint32_t request_hz, bench_scan_t *scan)
 {
     static const char prefix[] = "bench scan 0x";
-    static const uint32_t channels[] = {868250000, 868950000, 869850000};
     if (strncmp(command, prefix, sizeof(prefix) - 1)) return false;
     const char *p = command + sizeof(prefix) - 1;
     if (strlen(p) < 6 || p[2] != ' ') return false;
@@ -48,6 +47,15 @@ bool bench_scan_parse(const char *command, uint32_t request_hz, bench_scan_t *sc
         if (plan.preamble > 512) return false;
     }
     if (plan.preamble < 4 || *p++ != ' ') return false;
+    if (!scan_channels(p, request_hz, &plan)) return false;
+    *scan = plan;
+    return true;
+}
+
+bool scan_channels(const char *p, uint32_t request_hz, bench_scan_t *scan)
+{
+    static const uint32_t channels[] = {868250000, 868950000, 869850000};
+    bench_scan_t plan = {0};
     unsigned tx = 0;
     while (tx < 3 && channels[tx] != request_hz) ++tx;
     if (tx == 3) return false;
@@ -62,13 +70,14 @@ bool bench_scan_parse(const char *command, uint32_t request_hz, bench_scan_t *sc
     } else {
         return false;
     }
-    *scan = plan;
+    scan->count = plan.count;
+    memcpy(scan->channels, plan.channels, sizeof(plan.channels));
     return true;
 }
 
 bool bench_dwell_done(int64_t elapsed_us, int64_t last_carrier_us)
 {
-    /* Allow the 120-word RMT buffer to publish the tail after carrier falls. */
+    /* Allow the 48-word RMT buffer to publish the tail after carrier falls. */
     return elapsed_us >= 35000 || (elapsed_us >= 5000 &&
            (last_carrier_us < 0 || elapsed_us - last_carrier_us >= 8000));
 }

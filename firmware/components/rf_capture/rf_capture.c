@@ -72,6 +72,7 @@ static StaticQueue_t queue_state;
 static rf_block_t queue_storage[QUEUE_BLOCKS];
 static QueueHandle_t queue;
 static rmt_symbol_word_t receive_buffer[RX_SYMBOLS];
+static size_t receive_bytes;
 static rf_block_t staging;
 static portMUX_TYPE state_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool arm_done;
@@ -210,14 +211,14 @@ static esp_err_t arm(void)
 #endif
     };
     ++burst;
-    esp_err_t result = rmt_receive(channel, receive_buffer, sizeof(receive_buffer), &config);
+    esp_err_t result = rmt_receive(channel, receive_buffer, receive_bytes, &config);
     if (result == ESP_OK) {
         ++statistics.bursts;
     }
     return result;
 }
 
-esp_err_t rf_capture_start(void)
+static esp_err_t start_capture(size_t bytes)
 {
     if (!channel || enabled) {
         return ESP_ERR_INVALID_STATE;
@@ -226,6 +227,7 @@ esp_err_t rf_capture_start(void)
     if (result != ESP_OK) {
         return result;
     }
+    receive_bytes = bytes;
     enabled = true;
 #if CONFIG_IDF_TARGET_ESP32
     result = pcnt_unit_clear_count(data.unit);
@@ -249,6 +251,19 @@ esp_err_t rf_capture_start(void)
     return result;
 #endif
 }
+
+esp_err_t rf_capture_start(void)
+{
+    return start_capture(sizeof(receive_buffer));
+}
+
+#if CONFIG_IDF_TARGET_ESP32C3
+esp_err_t rf_capture_start_scan(void)
+{
+    // IDF delivers the first 48 words on the next 24-word half-bank interrupt.
+    return start_capture(48 * sizeof(receive_buffer[0]));
+}
+#endif
 
 esp_err_t rf_capture_stop(void)
 {

@@ -69,6 +69,10 @@ On isolated bench equipment, with capture stopped, send `bench discover 0xNN` ov
 
 The command temporarily uses GDO0 for TX and GDO2 for demodulated RX, then restores diagnostic receive mode and the previous tuning before replying. This is a discovery-only command. Use the [hardware validation plan](TEST_PLAN.md#offline-controller-validation) before operating it near the installation.
 
+### Passive channel switching
+
+On the C3 bench profile with capture stopped, send the exact USB command `capture scan` and collect the streamed records until the response (allow six seconds). This command skips the transmit adapter. It alternates between the other two io-homecontrol channels for two seconds and returns to the original tuning. Check `result` is `passive`, compare visits with distinct capture config IDs by frequency, then verify ordinary capture restart. The two-second deadline can cut short the final visit. The separate `bench scan` command below transmits.
+
 ### Recorded discovery scan
 
 This is an **active** operation on the opt-in C3 bench build. Use `iohc bench-scan --help` to inspect arguments offline. Existing `bench-discover` behavior is unchanged. The new CLI checks for the `supermini-bench` profile and `bench_scan: true` before sending a probe. Older firmware needs a new build and flash. No DevKit update is required.

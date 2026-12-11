@@ -17,7 +17,12 @@ int main(void)
     for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); ++i) {
         assert(!bench_discover_parse(invalid[i], &pa) && pa == 0xff);
     }
-    bench_scan_t scan;
+    bench_scan_t scan = {0};
+    assert(scan_channels("other", 868950000, &scan) && scan.count == 2);
+    assert(scan.channels[0] == 869850000 && scan.channels[1] == 868250000);
+    assert(!scan.pa && !scan.preamble);
+    assert(!bench_scan_parse("capture scan", 868950000, &scan));
+    assert(!bench_discover_parse("capture scan", &pa));
     const uint32_t tx = 868950000;
     assert(bench_scan_parse("bench scan 0x50 48 other", tx, &scan));
     assert(scan.pa == 0x50 && scan.preamble == 48 && scan.count == 2);

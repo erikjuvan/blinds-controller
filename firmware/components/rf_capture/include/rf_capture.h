@@ -35,6 +35,10 @@ esp_err_t rf_capture_init(int pin);
 /* Release an inactive capture channel after its queue is drained. */
 esp_err_t rf_capture_deinit(void);
 esp_err_t rf_capture_start(void);
+#if CONFIG_IDF_TARGET_ESP32C3
+/* Short partial blocks for rotating discovery dwells. */
+esp_err_t rf_capture_start_scan(void);
+#endif
 esp_err_t rf_capture_stop(void);
 void rf_capture_service(void);
 bool rf_capture_pop(rf_block_t *block);
