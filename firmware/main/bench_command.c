@@ -31,3 +31,44 @@ bool bench_discover_parse(const char *command, uint8_t *pa_byte)
     *pa_byte = (uint8_t)(high * 16 + low);
     return true;
 }
+
+bool bench_scan_parse(const char *command, uint32_t request_hz, bench_scan_t *scan)
+{
+    static const char prefix[] = "bench scan 0x";
+    static const uint32_t channels[] = {868250000, 868950000, 869850000};
+    if (strncmp(command, prefix, sizeof(prefix) - 1)) return false;
+    const char *p = command + sizeof(prefix) - 1;
+    if (strlen(p) < 6 || p[2] != ' ') return false;
+    int high = hex_value(p[0]), low = hex_value(p[1]);
+    if (high < 0 || low < 0) return false;
+    bench_scan_t plan = {.pa = (uint8_t)(high * 16 + low)};
+    p += 3;
+    while (*p >= '0' && *p <= '9') {
+        plan.preamble = 10 * plan.preamble + (unsigned)(*p++ - '0');
+        if (plan.preamble > 512) return false;
+    }
+    if (plan.preamble < 4 || *p++ != ' ') return false;
+    unsigned tx = 0;
+    while (tx < 3 && channels[tx] != request_hz) ++tx;
+    if (tx == 3) return false;
+    if (!strcmp(p, "same")) {
+        plan.channels[plan.count++] = request_hz;
+    } else if (!strcmp(p, "other") || !strcmp(p, "all")) {
+        plan.count = !strcmp(p, "all") ? 3 : 2;
+        for (unsigned i = 0; i < plan.count; ++i)
+            plan.channels[i] = channels[(tx + 1 + i) % 3];
+    } else if (*p >= '1' && *p <= '3' && !p[1]) {
+        plan.channels[plan.count++] = channels[*p - '1'];
+    } else {
+        return false;
+    }
+    *scan = plan;
+    return true;
+}
+
+bool bench_dwell_done(int64_t elapsed_us, int64_t last_carrier_us)
+{
+    /* Allow the 120-word RMT buffer to publish the tail after carrier falls. */
+    return elapsed_us >= 35000 || (elapsed_us >= 5000 &&
+           (last_carrier_us < 0 || elapsed_us - last_carrier_us >= 8000));
+}

@@ -55,7 +55,13 @@ typedef enum {
     IOHC_RADIO_IO_ERROR,
     IOHC_RADIO_CRYPTO_ERROR,
     IOHC_RADIO_INVALID,
+    IOHC_RADIO_PROBE_SENT,
 } iohc_radio_result_t;
+
+/* One broadcast for a separate diagnostic recorder. On success the radio is IDLE.
+ * The owner must close the adapter and restore diagnostic RX on every outcome. */
+iohc_radio_result_t iohc_cc1101_probe(iohc_cc1101_t *radio, const uint8_t own[3],
+                                     size_t preamble, uint64_t deadline);
 
 /* Prepare the CC1101 in RX with GDO0 high-impedance and GDO2 carrying data.
  * The MCU's GDO0 pin must be an input until this call succeeds. The caller

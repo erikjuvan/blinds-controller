@@ -124,6 +124,21 @@ static send_result_t send(iohc_cc1101_t *radio, const iohc_wire_frame_t *frame,
     return SEND_OK;
 }
 
+iohc_radio_result_t iohc_cc1101_probe(iohc_cc1101_t *radio, const uint8_t own[3],
+                                     size_t preamble, uint64_t deadline)
+{
+    iohc_wire_frame_t request;
+    if (!radio->ready || !radio->io.now_us || !radio->io.waveform || !radio->io.release_tx ||
+        preamble < 4 || preamble > IOHC_MAX_PREAMBLE_BYTES || !iohc_discovery_request(own, &request))
+        return IOHC_RADIO_INVALID;
+    switch (send(radio, &request, preamble, deadline)) {
+    case SEND_OK: return IOHC_RADIO_PROBE_SENT;
+    case SEND_DENIED: return IOHC_RADIO_TX_DENIED;
+    case SEND_EXPIRED: return IOHC_RADIO_TIMEOUT;
+    default: fault(radio); return IOHC_RADIO_IO_ERROR;
+    }
+}
+
 static bool resume_rx(iohc_cc1101_t *radio, const cc1101_tuning_t *reply_tuning)
 {
     uint8_t state;
