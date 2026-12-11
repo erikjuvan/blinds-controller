@@ -29,6 +29,12 @@ The [six photos](images/README.md#situo-remote) make a standard SWIM read plausi
 4. **Stop if protected or if prompted to unlock, unprotect, erase, program or change option bytes.** [ST PM0054 §4.1](https://www.st.com/resource/en/programming_manual/cd00226555-how-to-program-stm8l-and-stm8al-flash-program-memory-and-data-eeprom-stmicroelectronics.pdf#page=14) documents destructive removal of readout protection affecting Flash, data EEPROM and options. A communication failure alone does not prove protection. Check the wiring and device selection first.
 5. After a successful read save the buffer as Intel HEX. Repeat **Read → Current tab** and save a second file under a different name. Check full Flash coverage from `0x008000` through `0x017FFF` inclusive (65,536 bytes including vectors). A dump ending at `0xFFFF` misses half. Compare decoded address/data pairs if HEX formatting differs. Read and save DATA MEMORY (`0x1000–0x17FF`, 2,048 bytes) and OPTION BYTE separately if accessible. Do not edit any fields. Record address ranges, lengths, file formats and SHA-256 hashes. Compare the bytes before disassembly. Investigate differing reads rather than overwriting evidence. Keep originals, credentials and identifying data private and out of Git, for example under ignored `captures/local/stm8l/`.
 
+## First SWIM connection result
+
+The 2026-12-11 STVP dialog reported “Cannot communicate with the device” after the owner soldered the leads. Windows enumerated the ST-Link Debug interface, but the target voltage, continuity and SWIM response remain unverified. No successful memory read or ROP result was observed.
+
+Check VCC at CN4 with the coin cell installed, then verify all four connections and the adapter jumpers. [ST UM0470 §3.2](https://www.st.com/resource/en/user_manual/cd00173911-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf#page=9) confirms that the probe can enter SWIM while NRST is held low. If the physical checks pass, retry with NRST asserted through target power-up and the SWIM entry sequence. Measure NRST and SWIM at the target if the failure persists.
+
 ## If readout protection is confirmed
 
 ST [RM0031](https://www.st.com/resource/en/reference_manual/CD00218714.pdf#page=47) describes the SWIM restriction. [TN0189](https://www.st.com/resource/en/technical_note/cd00261822-stm8-bootloader-frequently-asked-questions-stmicroelectronics.pdf#page=10) explains why the factory bootloader does not start normally under ROP. The RX and TX labels alone give no evidence of a firmware export function.
