@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-11.** [HW-017](EXPERIMENTS.md#hw-017--devkit-startup-correction) flashed and verified the DevKit-only +45 kHz startup correction. No manual retune is needed after boot. The C3 was untouched. The next known-remote comparison can use both boards at their startup settings. Explicit frequency commands remain absolute.
+
 **2026-12-11.** [HW-016](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes) confirmed the DevKit at +45 kHz decoded all eight presses from both remotes, matching all 17 C3 frames. DevKit had no losses. C3 had two fragmented records and one queue drop between presses. Original tuning restored. For the next passive comparison request 868995000 Hz on this DevKit and keep the C3 at 868950000 Hz.
 
 **2026-12-11.** [HW-015](EXPERIMENTS.md#hw-015--receive-frequency-sweep) verified DevKit reception from downstairs remote B at +30, +45 and +60 kHz. All eight valid frames matched the C3 byte for byte. Original tuning restored. Next repeat +45 kHz on both remotes with the C3 fixed before choosing a DevKit receive offset.

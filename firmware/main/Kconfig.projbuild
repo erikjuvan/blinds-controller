@@ -1,4 +1,12 @@
 menu "io-homecontrol receiver"
+config IOHC_DEVKIT_RX_OFFSET_HZ
+    int "DevKit startup receive offset from 868950000 Hz"
+    depends on IDF_TARGET_ESP32
+    range -100000 100000
+    default 45000
+    help
+        Measured for the HW-016 CC1101 module. Use zero for nominal tuning.
+        Explicit serial frequency settings remain absolute.
 config IOHC_GPIO_SCLK
     int "CC1101 SCLK GPIO"
     default 18 if IDF_TARGET_ESP32

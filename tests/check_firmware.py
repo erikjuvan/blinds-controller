@@ -17,6 +17,8 @@ def verify(profile, target, pins, bench=False):
     if config["IDF_TARGET"] != target or actual != pins:
         raise ValueError(f"{profile}: unexpected target or pin map {actual}")
     devkit = target == "esp32"
+    if config.get("IOHC_DEVKIT_RX_OFFSET_HZ", 0) != (45000 if devkit else 0):
+        raise ValueError(f"{profile}: unexpected startup receive offset")
     console = "ESP_CONSOLE_NONE" if devkit else "ESP_CONSOLE_USB_SERIAL_JTAG"
     if not config.get(console) or config["FREERTOS_HZ"] != 1000:
         raise ValueError(f"{profile}: unexpected console or tick rate")

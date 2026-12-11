@@ -274,6 +274,12 @@ Each receiver decoded 3/2/2/2 CRC-valid frames for A and 1/4/1/2 for B. All 17 m
 
 Use +45 kHz as the working receive correction for this DevKit on this channel. No firmware default changed. This does not establish a correction for other radios, channels or transmitters.
 
+## HW-017 — DevKit startup correction
+
+2026-12-11. ESP-IDF 5.5.6, HW-016 DevKit on the direct CP210x path. Added a DevKit-only startup offset with a +45000 Hz default. The initial incremental build reused a stale configuration and failed on the missing option. Added Kconfig.projbuild to CMake configure dependencies and rebuilt. All three profiles passed the firmware checks, including the stock offsets. Native tests passed 5/5 and host tests 15/15.
+
+Flashed devkit-rx only. All three regions verified. After hard reset the running ELF SHA-256 matched `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. Before any retune, config 1 requested 868995000 Hz and read back FREQ2..0 = 0x216c42 (868994934 Hz calculated), MARCSTATE 0x0d. Four seconds of passive background capture started and stopped cleanly with 175346 data edges, no carrier edges, blocks, drops or rearm errors. No remote retest or ESP transmission. Local evidence under `captures/local/` in `hw017-devkit-flash.log`, `hw017-boot.jsonl` and `hw017-bg.jsonl`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

@@ -39,6 +39,8 @@ python tests/check_firmware.py
 | supermini-bench | ESP32-C3 SuperMini | Native USB | RX with explicit discovery command |
 | devkit-rx | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 921600 8N1 | Carrier-triggered receive diagnostics |
 
+The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
+
 For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT below and run from `build/devkit-rx` in the SDK environment. Use the complete flash manifest because the bootloader offsets differ between chips.
 
 ~~~text

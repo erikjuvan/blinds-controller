@@ -16,10 +16,14 @@
 
 #if CONFIG_IDF_TARGET_ESP32
 #define IOHC_PROFILE "devkit-rx"
-#elif CONFIG_IDF_TARGET_ESP32C3 && defined(IOHC_ENABLE_BENCH)
-#define IOHC_PROFILE "supermini-bench"
+#define IOHC_STARTUP_HZ (868950000 + CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ)
 #elif CONFIG_IDF_TARGET_ESP32C3
+#define IOHC_STARTUP_HZ 868950000
+#ifdef IOHC_ENABLE_BENCH
+#define IOHC_PROFILE "supermini-bench"
+#else
 #define IOHC_PROFILE "supermini-rx"
+#endif
 #endif
 
 #ifdef IOHC_ENABLE_BENCH
@@ -29,7 +33,7 @@
 #endif
 
 static cc1101_t radio;
-static const cc1101_settings_t default_settings = {868950000, 38400, 19200, 270833, CC1101_2FSK};
+static const cc1101_settings_t default_settings = {IOHC_STARTUP_HZ, 38400, 19200, 270833, CC1101_2FSK};
 static cc1101_settings_t requested;
 static cc1101_tuning_t tuned;
 static uint32_t config_id;
