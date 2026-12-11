@@ -1,5 +1,11 @@
 # Research bibliography
 
+## Situo STM8L151 readout feasibility (2026-12-11)
+
+The owner reports an STM8L151 and an STLINK-V3SET. [ST UM2448, §8.2.4 and Table 17](https://www.st.com/resource/en/user_manual/um2448-stlinkv3set-debuggerprogrammer-for-stm8-and-stm32-stmicroelectronics.pdf#page=26) documents STM8 SWIM on MB1440 CN4 (1 target voltage reference, 2 SWIM data, 3 ground, 4 target reset) and STVP support. The target PCB pad mapping and complete part suffix are unknown. [ST PM0054 §4.1](https://www.st.com/resource/en/programming_manual/cd00226555-how-to-program-stm8l-and-stm8al-flash-program-memory-and-data-eeprom-stmicroelectronics.pdf#page=14) documents blocked SWIM reads under readout protection and destructive removal affecting program memory, data EEPROM and option bytes. Never unprotect to obtain a backup. No connection or read attempted. If readable, keep independent verified dumps private. Firmware could illuminate one-way remote behavior, but motor-side discovery logic is outside that device.
+
+## Original review
+
 Reviewed 2026-12-01. The commit links pin the exact trees inspected. Hardware and feature claims below are upstream claims unless accompanied by this project's own test results. A matching commit in a fork provides corroboration of provenance only.
 
 ## io-homecontrol projects
