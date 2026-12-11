@@ -280,6 +280,28 @@ Use +45 kHz as the working receive correction for this DevKit on this channel. N
 
 Flashed devkit-rx only. All three regions verified. After hard reset the running ELF SHA-256 matched `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. Before any retune, config 1 requested 868995000 Hz and read back FREQ2..0 = 0x216c42 (868994934 Hz calculated), MARCSTATE 0x0d. Four seconds of passive background capture started and stopped cleanly with 175346 data edges, no carrier edges, blocks, drops or rearm errors. No remote retest or ESP transmission. Local evidence under `captures/local/` in `hw017-devkit-flash.log`, `hw017-boot.jsonl` and `hw017-bg.jsonl`.
 
+## HW-018 — Independent reception of one C3 discovery
+
+2026-12-11 12:59:43.488 UTC. Operator authorized Test 1 with motors connected. Board separation, individual motor power, programming state and physical reactions unconfirmed. HW-007 C3 image on COM4, HW-017 DevKit image on direct CP210x at 921600. Verified both running hashes. C3 programmed 868950104 Hz, DevKit 868994934 Hz, both 38383 baud, 19043 Hz deviation, 270833 Hz bandwidth, 2-FSK. Started an eight-second DevKit capture about 1.2 s before the command. C3 preflight −107.5 dBm, carrier low. One bench discovery with PA 0x50 (nominal 0 dBm per HW-007), 32-byte preamble, two-second deadline. No retries, pairing or movement commands.
+
+DevKit recorded one burst in two blocks (225 RMT words, 12.863 ms of saved runs including trailing activity), zero drops or rearm errors. Normal polarity decoded one 2W discovery request at sync bit offset 246. Command 0x28, destination 00003b, empty payload, received and calculated CRC 0x2130, consistent with `iohc_discovery_request` in `firmware/components/iohc_controller/exchange.c`. Inverted decode empty. Both RSSI samples occurred after carrier fell. No second burst or decoded response. C3 returned timeout after 2.015 s, config 8 to 9, MARCSTATE 0x0d, capture ready. A one-second C3 post-check produced 139 blocks with no new drops or rearm errors. DevKit also reported RX. This verifies a locally decodable transmission and subsequent receive recovery. It does not measure radiated power, exact frequency, motor reception or timing of the C3 reply capture.
+
+Private originals under `captures/local/` are `hw018-c3.jsonl`, `hw018-devkit.jsonl` and `hw018-post.jsonl`. Derived frames in `hw018-devkit.frames.jsonl`. Next compare saved timing with the expected discovery waveform offline and investigate the supported discovery window before another authorized test.
+
+## SW-010 — Offline waveform comparison for Test 2
+
+2026-12-11. The operator subsequently confirmed no visible or audible reaction to HW-018. No new RF activity for this analysis. Run `python scripts/compare_hw018.py` in the project environment with the HW-018 and HW-016 DevKit originals. Both used the same receiver, 2 MHz tick clock and radio settings. The DevKit firmware changed its startup default between trials. HW-016 explicitly selected the same tuning.
+
+| Source | CRC-valid frames | Type and bytes including CRC | Uninterrupted alternating bits before FF 33 | Median symbol period |
+|---|---:|---|---:|---:|
+| C3 | 1 | 2W discovery, 11 | 248 | 26.0475 µs |
+| A | 9 | 1W, 25 or 27 | 502–508 | 25.8675 µs |
+| B | 8 | 1W, 25 or 27 | 499–510 | 25.9225 µs |
+
+For each decoded arm average the last 200 alternating runs before the FF start bit, then take the median across frames. The 24-bit sync marker includes four preamble bits. Counts are visible suffixes, since carrier triggering can clip the start. In HW-018 the 32-byte setting implies 256 alternating bits (6.67 ms) and 386 total symbols (10.06 ms at 38383 baud). The 12.863 ms saved run span includes trailing activity. All 130 quantized sync and frame bits matched the UART encoding in `firmware/components/iohc_controller/frame.c:iohc_pack_symbols`, including stop bits. Measured 3356 µs for 129 symbols to the leading edge of the final stop bit, which can merge into idle. The timing check uses edges, independently of the CRC result.
+
+Separately, all eight HW-016 button clusters began with ten successive carrier-high windows spanning about 250 ms, each with over 900 data transitions. This long initial activity is distinct from the roughly 13 ms alternating suffix on individually decoded remote frames. The single C3 discovery had no comparable lead-in. These are different transaction types. A longer wake-up or repeat requirement for discovery remains unverified. The shared receiver decoded all three sources at one setting, which cannot measure absolute carrier, deviation, shaping, radiated power, or the motor's listening state. Compare a verified 2W discovery procedure or trace before changing the on-air sequence. All 15 host and five native tests passed.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

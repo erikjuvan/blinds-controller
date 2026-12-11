@@ -1,6 +1,6 @@
 # 868 MHz io-homecontrol observations
 
-These are passive interoperability notes. **Somfy** means manufacturer documentation, **source** means upstream implementation or upstream measurements, and **local software test** means a deterministic test here. The project has no local RF measurement yet.
+**Somfy** means manufacturer documentation, **source** means upstream implementation or upstream measurements, and **local software test** means a deterministic test here. [Local demodulated timing measurements](EXPERIMENTS.md#sw-010--offline-waveform-comparison-for-test-2) cover both 1W remotes and one 2W discovery. Absolute RF frequency, deviation and power remain unmeasured.
 
 ## Physical layer
 

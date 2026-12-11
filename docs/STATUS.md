@@ -1,5 +1,9 @@
 # Current project status
 
+**2026-12-11.** [SW-010](EXPERIMENTS.md#sw-010--offline-waveform-comparison-for-test-2) found valid discovery framing and comparable bit timing. The operator observed no reaction. The working 1W remotes show much longer initial activity than the single 2W probe. Verify 2W discovery timing and motor discoverability before changing the probe. No RF commands were issued for Test 2.
+
+**2026-12-11.** [HW-018](EXPERIMENTS.md#hw-018--independent-reception-of-one-c3-discovery) verified a single CRC-valid C3 discovery request on the corrected DevKit with motors connected. No reply observed. Both radios returned to RX. Next inspect the saved waveform offline and establish the motor discovery conditions. No further transmission authorized by Test 1.
+
 **2026-12-11.** [HW-017](EXPERIMENTS.md#hw-017--devkit-startup-correction) flashed and verified the DevKit-only +45 kHz startup correction. No manual retune is needed after boot. The C3 was untouched. The next known-remote comparison can use both boards at their startup settings. Explicit frequency commands remain absolute.
 
 **2026-12-11.** [HW-016](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes) confirmed the DevKit at +45 kHz decoded all eight presses from both remotes, matching all 17 C3 frames. DevKit had no losses. C3 had two fragmented records and one queue drop between presses. Original tuning restored. For the next passive comparison request 868995000 Hz on this DevKit and keep the C3 at 868950000 Hz.
@@ -36,7 +40,7 @@ The [firmware target checks](ARCHITECTURE.md#firmware-and-host) now name both th
 
 The most recent tests and reproduction details are in [EXPERIMENTS.md](EXPERIMENTS.md) and [TEST_PLAN.md](TEST_PLAN.md). Known limitations and verification questions are tracked in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
-M8 has an opt-in USB bench discovery command and matching `iohc bench-discover` CLI action. The native suite exercises command parsing and the adapter through a fake SPI bus and simulated RMT captures. On 2026-12-11 the bench image was flashed to COM4. [HW-007](EXPERIMENTS.md#hw-007--single-upstairs-discovery-from-the-desk) timed out at approximately 10 m with no motor address. Diagnostic RX and capture recovered. The board remains in RX with the opt-in command available. Radiated waveform, reply timing, enrollment and NVS reload remain unverified. [Bench build and command](BUILD.md#opt-in-discovery-bench) · [Offline validation](TEST_PLAN.md#offline-controller-validation)
+M8 has an opt-in USB bench discovery command and matching `iohc bench-discover` CLI action. The native suite exercises command parsing and the adapter through a fake SPI bus and simulated RMT captures. On 2026-12-11 the bench image was flashed to COM4. [HW-007](EXPERIMENTS.md#hw-007--single-upstairs-discovery-from-the-desk) timed out at approximately 10 m with no motor address. Diagnostic RX and capture recovered. The board remains in RX with the opt-in command available. The DevKit decoded the C3 discovery in HW-018. Absolute RF measurements, motor reply timing, enrollment and NVS reload remain unverified. [Bench build and command](BUILD.md#opt-in-discovery-bench) · [Offline validation](TEST_PLAN.md#offline-controller-validation)
 
 ## Next steps
 
