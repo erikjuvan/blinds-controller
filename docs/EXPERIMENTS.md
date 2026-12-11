@@ -30,6 +30,12 @@ The script selects decoder 189, enables its byte dump with `189:vv`, and uses `-
 
 **Scope:** Both decoders used rtl_433's SDR pulse demodulation. This is a check of the toolkit's run-to-frame decoding on measured timings. The CC1101, RMT capture timeout, and the project's remote and motors still require a bench capture.
 
+## SW-005 — Offline two-way controller exchange
+
+**Date:** 2026-12-10. **Environment:** Windows, MSVC 19.31, Python 3.10.7 and ESP-IDF v5.5.6. **Method:** Build and run the [native controller validation](TEST_PLAN.md#offline-controller-validation) and existing host suite. **Result:** 2/2 CTests and 11/11 Python tests passed. The controller used synthetic motor replies and fixed AES test vectors. Public J406 logs established the reference discovery and key-init headers. The host decoder calculated the CRC bytes independently because the logs omit them. Packing/unpacking and RMT edge timing were exercised in memory. The connected board stayed untouched, with no flash, RF transmission, enrollment or motion trial. [J406 reference](https://github.com/laberning/home_io_control/issues/19)
+
+The default and opt-in ESP-IDF builds passed. The initial opt-in declaration inside the main component was skipped by ESP-IDF's early dependency scan. Selecting the controller explicitly in the top-level component list compiled its frame, exchange, AES and NVS sources. The receiver application has no controller entry point.
+
 ## HW-001 — Board bring-up and local Situo receive
 
 **Date:** 2026-12-10, 16:10–16:15 UTC. Windows detected native USB Serial/JTAG on COM4 (VID 0x303a, PID 0x1001). The connected Tenstar K93 ESP32-C3 reported chip revision v0.4 and 4 MB embedded flash. The 26 MHz CC1101 module was wired by the operator according to [HARDWARE.md](HARDWARE.md#wiring). esptool 4.14.0 flashed and verified the app, bootloader and partition table. Firmware v0.1.0, firmware source `5ab614c`, running ELF SHA-256 `ee21ef7cdcb4a17f144ee157c9392904aae07d80d7e89b27a72499856ec2d4da`. App image checksum matches SW-003. The initial `info` request timed out before flashing. After flashing, the firmware reported both capture and radio ready.

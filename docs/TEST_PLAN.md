@@ -28,3 +28,7 @@
 | RX-only | Before motor trials, compare a nearby spectrum trace with the receiver powered down/up and during USB commands. Check expected LO leakage/background separately. The source and native test verify the allowed command strobes. |
 
 Preserve original traces and label externally generated data. Treat locally observed results, upstream reports and software tests as distinct evidence.
+
+## Offline controller validation
+
+The native `controller` CTest runs in memory. It checks wire framing against the published J406 discovery and key-init headers with CRCs calculated independently via the host decoder. Synthetic inputs test key wrapping and movement authentication against fixed AES-128-ECB results generated with .NET AES. The tests exercise single-target enrollment, optional discovery confirmation, movement, STOP, refusal, cancellation, other-motor traffic, bad CRCs, packed symbol recovery and cumulative RMT edge timing. The pairing and command replies in these tests are simulated. [J406 reference](https://github.com/laberning/home_io_control/issues/19)
