@@ -91,7 +91,7 @@ For an authorized bench session supply the C3 port, a new output directory under
 
 For complementary reception with C3 TX on channel 2, hold C3 RX on 3 and the monitor on 1. A provisional monitor request of 868295000 Hz applies the measured +45 kHz offset to channel 1. Only the channel 2 correction has been validated. Neither board monitors channel 2 replies in that configuration.
 
-Each attempt has raw JSONL per board, sibling `.frames.jsonl` files for all decoder candidates and a line in `results.jsonl` for completed analysis. A CRC-valid 2W 0x29 addressed to the probe from another individual node counts as a candidate, without authenticating the sender. Review other commands, bad CRCs, channel visits and loss reports too. Retries stop on a candidate from either receiver, busy channel, error, detected loss or an unconfirmed attempt. An interrupted recording may be incomplete. Never infer silence from a missing file or a gap.
+Each attempt has raw JSONL per board, sibling `.frames.jsonl` files for all decoder candidates and a line in `results.jsonl` for completed analysis. A CRC-valid 2W 0x29 addressed to the probe from another individual node counts as a candidate, without authenticating the sender. Review other commands, bad CRCs, channel visits and loss reports too. Retries stop on a candidate from either receiver, busy channel, error, zero C3 blocks, detected loss or an unconfirmed attempt. An interrupted recording may be incomplete. Never infer silence from a missing file or a gap.
 
 ## Python CLI
 

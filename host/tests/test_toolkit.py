@@ -339,7 +339,12 @@ class DiscoveryScanTests(unittest.TestCase):
         self.assertFalse(self.devkit.active)
         self.assertEqual(self.devkit.hz, 868995000)
 
-    def test_explicit_retries_on_empty_windows(self):
+    def test_no_retry_without_c3_capture_blocks(self):
+        self.assertEqual(self.scan("--attempts", "3"), 0)
+        self.assertEqual(len(self.probes()), 1)
+
+    def test_explicit_retries_on_recorded_noise(self):
+        self.c3.pending = [at_clock("10101010")]
         self.assertEqual(self.scan("--attempts", "3", "--listen", "all"), 0)
         self.assertEqual(self.probes(), ["bench scan 0x50 32 all"] * 3)
 

@@ -120,7 +120,7 @@ def run_scan(args, open_link, record_session):
             log.flush()
             results.append(entry)
             if (response["result"] != "recorded" or response["dropped"]
-                    or response["blocks"] != reports[path.stem]["blocks"]
+                    or not response["blocks"] or response["blocks"] != reports[path.stem]["blocks"]
                     or any(r["loss"] or r["replies"] for r in reports.values())):
                 break
     return results
