@@ -308,6 +308,48 @@ Separately, all eight HW-016 button clusters began with ten successive carrier-h
 
 The [scan implementation](ARCHITECTURE.md#c3-discovery-recording) reuses the C3 partial recorder so decoding does not depend on an idle gap. Raw channel-tagged records allow review of unexpected commands and invalid CRC candidates. The ESP-IDF capture loop itself is cross-compiled only. Actual turnaround, retune latency, carrier detection, USB throughput, clipped final blocks and DevKit tuning on alternate channels still need measurement. See [hardware checks](TEST_PLAN.md#recorded-discovery-scan).
 
+## HW-019 — C3 scan firmware flash and passive checks
+
+2026-12-11, first recording 13:38:33 UTC. Confirmed HW-007 firmware and inactive capture on COM4 before flashing the SW-011 supermini-bench build (ESP-IDF 5.5.6, branch tip 4c5f691). All three region hashes verified. After hard reset the running ELF SHA-256 matched SW-011, with bench_scan true, valid pins, capture ready, CC1101 version 0x14 and MARCSTATE 0x0d. Same SuperMini wiring and PHY as HW-018.
+
+Four six-second background recordings without intentional stimulus. Read back the frequency registers for each session against the 26 MHz crystal calculation. Programmed Hz and saved blocks in order were 868950104 (869), 869849884 (883), 868249878 (873) and 868950104 (870). Ten pre-capture RSSI readings per session ranged from −107.5 to −99.5 dBm overall. All 3495 blocks accounted for, no sequence gaps, wire fragments, queue drops, rearm errors or decoded frames. Each stop interrupted one open arm. Final config 4, capture inactive and radio in RX. Private records under `captures/local/hw019-c3-*` include flash log, USB checks and four original recordings.
+
+No discovery or other transmit command issued. These checks cover separate passive retunes and capture restart. Known-source decoding on this build, live scan switching and motor responses remain untested.
+
+## HW-020 — Passive C3 reference remote check
+
+2026-12-11 13:42:28 UTC. HW-019 C3 on COM4, verified SW-011 image, config 4 at 868950104 Hz. Requested either downstairs remote, group 1, three short UP presses about 3 s apart at roughly 1 m. Operator confirmed completion. Three clusters above −70 dBm at relative times 0, 3.85 and 7.51 s peaked at −56, −57 and −56.5 dBm. Reference A produced 2, 4 and 3 CRC-valid frames respectively, including repeats. Each cluster contained command 0x00 with the same UP payload as HW-016. All 8719 blocks accounted for with no wire fragments, gaps, drops or rearm errors. Capture stopped in RX (0x0d). No ESP transmission requested. Private original and derived output are `captures/local/hw020-c3.jsonl` and `captures/local/hw020-c3.frames.jsonl`. This was a fixed-channel passive check only.
+
+## HW-021 — First rotating discovery
+
+2026-12-11 13:44:35 UTC. All motors powered per operator, no confirmed programming window. HW-019 C3 (COM4, SW-011) and HW-017 corrected DevKit (direct CP210x at 921600). Both in RX, carrier clear across eight samples each. Peak RSSI was -101.5 and -98.5 dBm respectively. 2-FSK, 38383 baud, 19043 Hz deviation, 270833 Hz bandwidth. One authorized bench-scan attempt at 868950104 Hz, PA 0x50 (nominal 0 dBm, unmeasured), 32 preamble bytes, listen other for two seconds, monitor held at 868994934 Hz. No retry, enrollment or movement command. The operator reported no movement or sound from any blind.
+
+DevKit saved one burst (226 words, two blocks, no loss), CRC-valid 2W 0x28 `c80000003b2d213c283021` matching HW-018. No same-channel reply captured. C3 returned a receive restoration error. Config ID 4 to 291, bursts 170 to 456 and stopped arms 5 to 291 imply 286 interrupted visits alternating 869.85 and 868.25 MHz plus restoration. Block count stayed at 12214 with no drops or rearm errors. No scan summary or first RX latency. Alternate-channel replies remain unknown.
+
+Radio back in RX at original frequency, capture unavailable. A hard reset via esptool read_mac restored the recorder without flashing. Two-second passive checks at 869.85, 868.25 and 868.95 MHz saved 286, 278 and 290 blocks respectively without drops or rearm errors. Both boards finished idle in RX at their original tuning. Private evidence under `captures/local/hw021/` includes incomplete 1-c3.jsonl, empty results.jsonl, independent 1-devkit.jsonl and separately decoded frames, post-scan.jsonl and post-8*.jsonl. Sibling hw021-pre.jsonl and hw021-post.jsonl preserve state checks.
+
+## SW-012 — Scan recorder recovery
+
+2026-12-11, offline after HW-021. In firmware/main/main.c, scan_replies initialized the recorder but bench_discover tried to initialize it again on restoration. Reuse the allocated stopped channel. The 5 ms idle dwell also ended before typical 120-word callbacks (median spacing 6.97, 6.96 and 6.87 ms in recovery order). This likely explains zero blocks. Rotating scans now use 48 words. ESP-IDF v5.5.6 components/esp_driver_rmt/src/rmt_rx.c delivers partial data when the next half-bank exceeds remaining space. Summing the first 144 pulse durations of each nonfinal 120-word recovery block at 2 MHz estimates time to the 72-word interrupt. 842 of 850 were below 5 ms. This excludes scheduling latency and cannot establish actual coverage. The host stops retries on zero C3 blocks.
+
+All three profiles built and passed tests/check_firmware.py. Five native and 26 host tests passed, including simulated retry suppression. Bench ELF SHA-256 `0a155550b64b9a701f25ddfce25bdf0f6726d3183deb05149e0d6053730e3e3f`. Unflashed. Next exercise the rotating path without TX, check saved blocks per channel and verify ordinary capture restart.
+
+## HW-022 — Passive rotating capture and restart
+
+2026-12-11 13:57:58 UTC. Flashed COM4 C3 SuperMini (ESP-IDF v5.5.6, supermini-bench, 4c5f691 plus SW-012 and passive scan changes). Flash hashes verified and USB info matched local ELF SHA-256 `02266de4339b7959b19d715ba2f1bff97c47b8a24470aad28ea471ad8d171f64`. All three builds and profile checks passed, along with five native and 26 host tests. DevKit untouched. Motors powered. No TX command or deliberate RF stimulus.
+
+Starting at 868950104 Hz with HW-021 PHY settings, issued `capture scan` three times, checking RX, stopped capture and readiness after each. Each two-second run visited 869849884 and 868249878 Hz alternately 143 times each. First RX delays from passive start were 4417, 4491 and 4512 us. Saved blocks in channel order were 153/149, 152/154 and 148/149. All 905 blocks matched the expected channel by config ID. Each run saved data on visits 1 through 285. Visit 286 had no completed block, consistent with the two-second cutoff. The coverage count measures visits with data, not continuous listening time.
+
+Three seconds of ordinary capture immediately afterward saved 440 blocks including 438 full 120-word blocks. All 1345 sequence numbers contiguous, zero wire fragments, drops, rearm errors or decoded frames. Final config 862, RX 0x0d at 868950104 Hz, capture stopped and ready. Originals and flash log in `captures/local/hw022/`. This verifies switching and recorder reuse with background RF. TX adapter release, turnaround and motor reply detection remain unverified on this image. Any live discovery needs separate authorization.
+
+## HW-023 — Corrected rotating discovery
+
+2026-12-11 14:01:03.860 UTC. Operator reported all motors powered. Repeated HW-021 once with the HW-022 C3 and unchanged HW-017 DevKit. Verified both ELF hashes, RX state and PHY settings against the originals. Eight preflight samples each, carrier clear, peak -101 and -97 dBm respectively. COM4 `bench scan 0x50 32 other`, one 0x28 at 868950104 Hz, 32 preamble bytes, nominal 0 dBm (unmeasured). Direct CP210x monitor at 921600, corrected 868994934 Hz. No retries, enrollment or movement commands. The operator reported no movement or sound from any blind.
+
+DevKit recorded only one burst (203 words in two blocks), CRC-valid `c80000003b2d213c283021` identical to HW-021. C3 reported 4529 us from probe function return to first RX arm, not a measured on-air interval. In two seconds it visited 869.85 then 868.25 MHz 143 times each, saving 155 and 150 blocks respectively. Config IDs matched the expected channel for all blocks. Only the last visit lacked a completed block, as in HW-022. No C3 frame candidates, peak sampled RSSI -96 dBm, carrier low on all block samples. No detected loss or rearm errors on either board. Both returned to idle RX with capture ready at the original frequencies, C3 config 1149.
+
+No reply captured. Early replies, activity between visits or incomplete frames can still escape detection. Motor discovery readiness remains unknown. Preserve private originals, frame files and results under `captures/local/hw023/` and sibling hw023-pre.jsonl and hw023-post.jsonl. Review discoverability requirements and fixed-channel coverage before considering a separately authorized follow-up.
+
 ## HW-024 — Upstairs Situo RF with silent LEDs
 
 2026-12-11 19:06:38.955 UTC. Original upstairs Situo, requested distance about 1 m. Requested three short presses each of UP, MY/STOP and DOWN in separate batches, then three wheel detents and one brief front group-selector press. Exact press times and movement unreported. The operator said the LEDs basically stopped blinking after the first UP press. They tentatively associate R8 with the MY button and C1 with wheel filtering. Connections and component functions remain unverified.
