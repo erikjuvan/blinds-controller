@@ -13,7 +13,7 @@ esp_err_t host_transport_init(void)
 {
 #if CONFIG_IDF_TARGET_ESP32
     const uart_config_t config = {
-        .baud_rate = 115200, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
+        .baud_rate = 921600, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
         .source_clk = UART_SCLK_DEFAULT,
     };
@@ -22,7 +22,7 @@ esp_err_t host_transport_init(void)
         return result;
     }
     result = uart_set_pin(UART_NUM_0, 1, 3, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    return result == ESP_OK ? uart_driver_install(UART_NUM_0, 256, 4096, 0, NULL, 0) : result;
+    return result == ESP_OK ? uart_driver_install(UART_NUM_0, 256, 16384, 0, NULL, 0) : result;
 #elif CONFIG_IDF_TARGET_ESP32C3
     usb_serial_jtag_driver_config_t config = {.rx_buffer_size = 256, .tx_buffer_size = 4096};
     return usb_serial_jtag_driver_install(&config);

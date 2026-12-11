@@ -10,6 +10,8 @@ The firmware reads the radio's identity and registers, configures RX, samples RS
 2. Select a [firmware profile](docs/BUILD.md#firmware-profiles), flash the bare board and confirm `iohc ports` and `iohc info PORT`. Disconnect USB before wiring the [SuperMini](docs/HARDWARE.md#wiring) or [DevKit V1](docs/HARDWARE.md#second-receiver--esp32-devkit-v1).
 3. Reconnect USB, check `iohc status PORT`, `iohc registers PORT` and `iohc rssi PORT --watch`, then follow the [passive diagnostic procedure](docs/DIAGNOSTICS.md).
 
+For the DevKit V1, put `--baud 921600` before each serial subcommand, as in `iohc --baud 921600 info PORT`.
+
 With the host environment active, try the offline example without the board.
 
 ```text

@@ -235,12 +235,19 @@ class FakeSerial:
 
 class SerialTests(unittest.TestCase):
     @patch("iohc_toolkit.cli.SerialLink")
+    def test_devkit_uart_rate(self, serial_link):
+        serial_link.return_value.__enter__.return_value.request.return_value = {"ok": True}
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["--baud", "921600", "info", "DEVKIT"]), 0)
+        serial_link.assert_called_once_with("DEVKIT", baudrate=921600)
+
+    @patch("iohc_toolkit.cli.SerialLink")
     def test_bench_discovery_sends_one_explicit_command(self, serial_link):
         serial_link.return_value.__enter__.return_value.request.return_value = {"result": "timeout"}
         with redirect_stdout(io.StringIO()) as stdout:
             result = main(["bench-discover", "COM_TEST", "--pa-byte", "0x0A"])
         self.assertEqual(result, 0)
-        serial_link.assert_called_once_with("COM_TEST")
+        serial_link.assert_called_once_with("COM_TEST", baudrate=115200)
         serial_link.return_value.__enter__.return_value.request.assert_called_once_with("bench discover 0x0a")
         self.assertEqual(json.loads(stdout.getvalue()), {"result": "timeout"})
 

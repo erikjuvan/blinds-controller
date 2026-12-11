@@ -37,7 +37,7 @@ python tests/check_firmware.py
 |---|---|---|---|
 | supermini-rx | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
 | supermini-bench | ESP32-C3 SuperMini | Native USB | RX with explicit discovery command |
-| devkit-rx | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 115200 8N1 | Carrier-triggered receive diagnostics |
+| devkit-rx | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 921600 8N1 | Carrier-triggered receive diagnostics |
 
 For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT below and run from `build/devkit-rx` in the SDK environment. Use the complete flash manifest because the bootloader offsets differ between chips.
 
@@ -45,7 +45,7 @@ For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT
 python -m esptool --chip esp32 -p PORT write_flash "@flash_args"
 ~~~
 
-After boot use the existing host CLI. Check `iohc info PORT`, `iohc status PORT` and a short capture with a known remote. The [DevKit wiring](HARDWARE.md#second-receiver--esp32-devkit-v1) uses different pins from the SuperMini. The receiver can return an empty recording if carrier sense never asserts.
+After boot use `iohc --baud 921600 info PORT`, `iohc --baud 921600 status PORT` and `iohc --baud 921600 capture PORT captures/local/devkit.jsonl --label working_remote --seconds 60` with a known remote. Place the baud option before the subcommand. The default 115200 still applies to the C3 and older DevKit builds. The [DevKit wiring](HARDWARE.md#second-receiver--esp32-devkit-v1) uses different pins from the SuperMini. The receiver can return an empty recording if carrier sense never asserts.
 
 ### Single SuperMini build and flash
 

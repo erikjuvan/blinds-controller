@@ -106,11 +106,18 @@ static void send_status(void)
 static void send_statistics(void)
 {
     rf_statistics_t s = rf_capture_statistics();
+    char extra[192] = "";
+#if CONFIG_IDF_TARGET_ESP32
+    snprintf(extra, sizeof(extra),
+             ",\"gdo0_edges\":%" PRIu32 ",\"gdo2_edges\":%" PRIu32
+             ",\"idle_ends\":%" PRIu32 ",\"carrier_ends\":%" PRIu32 ",\"window_ends\":%" PRIu32,
+             s.data_edges, s.carrier_edges, s.idle_ends, s.carrier_ends, s.window_ends);
+#endif
     reply("{\"type\":\"response\",\"ok\":true,\"active\":%s,\"blocks\":%" PRIu32
           ",\"dropped\":%" PRIu32 ",\"bursts\":%" PRIu32 ",\"rearm_errors\":%" PRIu32
-          ",\"stopped_arms\":%" PRIu32 ",\"full_buffers\":%" PRIu32 "}\n",
+          ",\"stopped_arms\":%" PRIu32 ",\"full_buffers\":%" PRIu32 "%s}\n",
           rf_capture_active() ? "true" : "false", s.blocks, s.dropped, s.bursts,
-          s.rearm_errors, s.stopped_arms, s.full_buffers);
+          s.rearm_errors, s.stopped_arms, s.full_buffers, extra);
 }
 
 static void send_block(const rf_block_t *block)
@@ -134,14 +141,21 @@ static void send_block(const rf_block_t *block)
     if (cc1101_rssi(&radio, &rssi)) {
         snprintf(rssi_text, sizeof(rssi_text), "%d", rssi);
     }
+    char extra[160] = "";
+#if CONFIG_IDF_TARGET_ESP32
+    snprintf(extra, sizeof(extra),
+             ",\"arm_us\":%" PRId64 ",\"gdo0_edges\":%" PRIu32 ",\"gdo2_edges\":%" PRIu32
+             ",\"end_reason\":\"%s\"", block->arm_us, block->data_edges,
+             block->carrier_edges, block->end_reason);
+#endif
     reply("{\"type\":\"capture\",\"mode\":\"rmt-runs-v1\",\"callback_us\":%" PRId64
           ",\"rssi_sample_us\":%" PRId64 ",\"rssi_half_dbm\":%s,\"carrier\":%u"
           ",\"frequency_hz\":%" PRIu32 ",\"config_id\":%" PRIu32 ",\"seq\":%" PRIu32
           ",\"burst\":%" PRIu32 ",\"dropped\":%" PRIu32 ",\"tick_hz\":%u"
-          ",\"symbol_count\":%u,\"final\":%s,\"hex\":\"%s\"}\n",
+          ",\"symbol_count\":%u,\"final\":%s%s,\"hex\":\"%s\"}\n",
           block->callback_us, sample_us, rssi_text, (unsigned)gpio_get_level(CONFIG_IOHC_GPIO_CARRIER),
           tuned.actual.frequency_hz, config_id, block->sequence, block->burst, block->dropped,
-          RF_TICKS_HZ, block->count, block->final ? "true" : "false", hex);
+          RF_TICKS_HZ, block->count, block->final ? "true" : "false", extra, hex);
 }
 
 static void change_setting(const char *command)

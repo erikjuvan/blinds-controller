@@ -31,8 +31,8 @@ def record_from_line(line: bytes) -> dict | None:
 
 
 class SerialLink:
-    def __init__(self, port: str):
-        self.port = serial.Serial(baudrate=115200, timeout=0.1, write_timeout=2)
+    def __init__(self, port: str, baudrate: int = 115200):
+        self.port = serial.Serial(baudrate=baudrate, timeout=0.1, write_timeout=2)
         self.port.dtr = False
         self.port.rts = False
         self.port.port = port

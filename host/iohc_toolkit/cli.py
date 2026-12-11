@@ -105,6 +105,8 @@ def add_decode_options(parser) -> None:
 
 def make_parser():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baud", type=int, choices=(115200, 921600), default=115200,
+                        help="serial rate (921600 for the instrumented DevKit receiver)")
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("ports", help="list USB serial devices")
     bench = commands.add_parser("bench-discover", help="send one discovery probe on isolated bench equipment")
@@ -156,7 +158,7 @@ def main(argv=None) -> int:
                 for frame in decode_records(load_records(args.source), args.bitrate, args.invert):
                     file.write(json_line(frame))
         else:
-            with SerialLink(args.port) as link:
+            with SerialLink(args.port, baudrate=args.baud) as link:
                 if args.action in requests:
                     print_json(link.request(requests[args.action]))
                 elif args.action == "configure":

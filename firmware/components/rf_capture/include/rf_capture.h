@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "esp_err.h"
 #include "hal/rmt_types.h"
+#include "sdkconfig.h"
 
 enum { RF_TICKS_HZ = 2000000, RF_BLOCK_SYMBOLS = 120 };
 
@@ -13,11 +14,20 @@ typedef struct {
     uint32_t sequence, burst, dropped;
     unsigned count;
     bool final;
+#if CONFIG_IDF_TARGET_ESP32
+    int64_t arm_us;
+    uint32_t data_edges, carrier_edges;
+    const char *end_reason;
+#endif
     rmt_symbol_word_t symbols[RF_BLOCK_SYMBOLS];
 } rf_block_t;
 
 typedef struct {
     uint32_t blocks, dropped, bursts, rearm_errors, stopped_arms, full_buffers;
+#if CONFIG_IDF_TARGET_ESP32
+    uint32_t data_edges, carrier_edges;
+    uint32_t idle_ends, carrier_ends, window_ends;
+#endif
 } rf_statistics_t;
 
 /* Init/start/stop/service/pop run from a single task. Callback owns capture production. */
