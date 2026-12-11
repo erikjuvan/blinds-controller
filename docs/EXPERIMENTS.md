@@ -36,6 +36,12 @@ The script selects decoder 189, enables its byte dump with `189:vv`, and uses `-
 
 The default and opt-in ESP-IDF builds passed. The initial opt-in declaration inside the main component was skipped by ESP-IDF's early dependency scan. Selecting the controller explicitly in the top-level component list compiled its frame, exchange, AES and NVS sources. The receiver application has no controller entry point.
 
+## SW-006 — CC1101 transmit and reply simulation
+
+**Date:** 2026-12-10. **Environment:** Windows, MSVC 19.31, ESP-IDF v5.5.6 and Python 3.10.7. **Method:** Build the native project and run CTest, plus the existing Python suite. The fake SPI bus simulated RX, TX, CCA rejection and IDLE failure. The harness recovered outgoing commands from the generated RMT waveforms and generated reply captures with valid, corrupted and unrelated frames. **Result:** 3/3 CTests and 11/11 Python tests passed. The transport sent only discovery in the discovery-only case, completed directed enrollment in simulation, authenticated a movement exchange, retuned once before receiving a reply and attempted reset after simulated IDLE failure. No ESP32 was flashed and no hardware was operated.
+
+The default and opt-in ESP-IDF builds passed. The opt-in archive contains both `radio.c` and `radio_esp.c`. Neither receiver ELF links the controller radio entry points.
+
 ## HW-001 — Board bring-up and local Situo receive
 
 **Date:** 2026-12-10, 16:10–16:15 UTC. Windows detected native USB Serial/JTAG on COM4 (VID 0x303a, PID 0x1001). The connected Tenstar K93 ESP32-C3 reported chip revision v0.4 and 4 MB embedded flash. The 26 MHz CC1101 module was wired by the operator according to [HARDWARE.md](HARDWARE.md#wiring). esptool 4.14.0 flashed and verified the app, bootloader and partition table. Firmware v0.1.0, firmware source `5ab614c`, running ELF SHA-256 `ee21ef7cdcb4a17f144ee157c9392904aae07d80d7e89b27a72499856ec2d4da`. App image checksum matches SW-003. The initial `info` request timed out before flashing. After flashing, the firmware reported both capture and radio ready.

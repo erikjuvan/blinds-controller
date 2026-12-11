@@ -66,3 +66,5 @@ Use `info` with the bare board first. It should report firmware information even
 | Edge interrupt or timer input capture | A porting option on STM32. A GPIO ISR per transition increases load. An input capture with DMA or sampled GPIO can give an independent timing reference. |
 
 GDO2 is polled in the initial firmware. It is an activity indicator, not a gate for GDO0, so weak or malformed activity is still recorded where RMT can measure it. An in-burst interrupt or a sampling ring can improve RSSI timing once the bench trials establish what is needed.
+
+The experimental controller adapter uses the same wiring with different pin roles. GPIO3 drives CC1101 GDO0 during waveform generation, and GPIO10 receives demodulated data from GDO2. The diagnostic receiver uses the roles in the wiring table. The first controller bench test should verify pin directions, continuous waveform output, PA setting and TX-to-RX timing with the installation isolated. [TI CC1101 datasheet, §27.1](https://www.ti.com/lit/ds/symlink/cc1101.pdf)

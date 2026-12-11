@@ -1,0 +1,284 @@
+#include "iohc_cc1101.h"
+
+#include <assert.h>
+#include <string.h>
+
+enum { RX = 0x0d, TX = 0x13, IDLE = 0x01 };
+static const uint8_t own[] = {0x31, 0xba, 0xf7};
+static const uint8_t target[] = {0x7f, 0x59, 0x58};
+static const uint8_t other_motor[] = {0x84, 0x12, 0x13};
+static const uint8_t key[16] = {0};
+static const uint8_t challenge[] = {1, 2, 3, 4, 5, 6};
+
+typedef struct {
+    uint64_t now;
+    uint8_t state, registers[64];
+    uint8_t first_tx_freq[3], last_tx_freq[3];
+    uint8_t tx_commands[5];
+    size_t tx_preambles[5];
+    unsigned strobes_tx, waveforms, arms, cancels, resets, releases;
+    bool busy, waveform_fails, idle_fails, armed;
+    size_t queued, consumed;
+    iohc_wire_frame_t incoming[5];
+    uint32_t samples[256];
+} fake_t;
+
+static bool fake_transfer(void *context, const uint8_t *out, uint8_t *in, size_t length)
+{
+    fake_t *f = context;
+    const uint8_t address = out[0] & 0x3f;
+    if (length == 1) {
+        switch (address) {
+        case 0x30:
+            assert(f->resets == 0 || f->releases == 1);
+            ++f->resets;
+            f->state = IDLE;
+            return true;
+        case 0x34:
+            assert(f->state == IDLE);
+            f->state = RX;
+            return true;
+        case 0x35:
+            assert(f->state == RX && f->registers[0x17] == 0x30 && !f->armed);
+            if (!f->strobes_tx) {
+                memcpy(f->first_tx_freq, f->registers + 0x0d, 3);
+            }
+            memcpy(f->last_tx_freq, f->registers + 0x0d, 3);
+            ++f->strobes_tx;
+            if (!f->busy) {
+                f->state = TX;
+            }
+            return true;
+        case 0x36:
+            if (f->idle_fails) {
+                return false;
+            }
+            f->state = IDLE;
+            return true;
+        default: assert(false); return false;
+        }
+    }
+    assert(length == 2);
+    if (out[0] & 0x80) {
+        in[0] = 0;
+        if (out[0] == 0xf0) {
+            in[1] = 0;
+        } else if (out[0] == 0xf1) {
+            in[1] = 0x14;
+        } else if (out[0] == 0xf5) {
+            in[1] = f->state;
+        } else {
+            in[1] = f->registers[address];
+        }
+    } else {
+        assert(f->state == IDLE);
+        f->registers[address] = out[1];
+    }
+    return true;
+}
+
+static bool fake_prepare_reset(void *context)
+{
+    fake_t *f = context;
+    assert(!f->strobes_tx);
+    return true;
+}
+
+static void fake_delay(void *context, unsigned delay)
+{
+    ((fake_t *)context)->now += delay;
+}
+
+static uint64_t fake_now(void *context)
+{
+    return ((fake_t *)context)->now;
+}
+
+static bool fake_waveform(void *context, const uint32_t *words, size_t size, uint64_t deadline)
+{
+    fake_t *f = context;
+    assert(!f->armed && f->state == TX && size > 1 && deadline > f->now);
+    assert((words[0] & 0x80008000u) == 0x80000000u);
+    uint8_t packed[64] = {0};
+    size_t bits = 0;
+    for (size_t i = 0; i < size; ++i) {
+        uint32_t word = words[i];
+        for (unsigned half = 0; half < 2; ++half, word >>= 16) {
+            unsigned run = ((word & 0x7fffu) * 38400u + 500000u) / 1000000u;
+            while (run--) {
+                assert(bits < sizeof(packed) * 8);
+                if (word & 0x8000u) {
+                    packed[bits / 8] |= (uint8_t)(0x80u >> (bits % 8));
+                }
+                ++bits;
+            }
+        }
+    }
+    iohc_wire_frame_t frame;
+    assert(iohc_find_frame(packed, bits, 0, &frame) == bits);
+    assert(!memcmp(frame.bytes + 5, own, 3));
+    assert(frame.bytes[8] == 0x28 || !memcmp(frame.bytes + 2, target, 3));
+    assert(f->waveforms < sizeof(f->tx_commands));
+    f->tx_preambles[f->waveforms] = (bits - (frame.size + 2) * 10) / 8;
+    f->tx_commands[f->waveforms++] = frame.bytes[8];
+    f->now += 5000;
+    return !f->waveform_fails;
+}
+
+static bool fake_arm(void *context)
+{
+    fake_t *f = context;
+    assert(!f->armed && f->state != TX);
+    if (!f->arms) {
+        assert(f->state == IDLE);
+    }
+    f->armed = true;
+    ++f->arms;
+    return true;
+}
+
+static iohc_capture_result_t fake_capture(void *context, uint64_t deadline, const void **words,
+                                          size_t *count)
+{
+    fake_t *f = context;
+    assert(f->armed && f->state == RX);
+    if (f->consumed == f->queued) {
+        f->now = deadline;
+        return IOHC_CAPTURE_TIMEOUT;
+    }
+    f->armed = false;
+    f->now += 500;
+    uint8_t packed[64];
+    const size_t bits = iohc_pack_symbols(&f->incoming[f->consumed], 6, packed, sizeof(packed));
+    assert(bits);
+    if (!f->consumed) {
+        packed[9] ^= 0x20; /* Corrupt a data symbol while preserving its on-air CRC. */
+    }
+    *count = iohc_prepare_rmt(packed, bits, IOHC_RADIO_TICK_HZ, 38400, f->samples,
+                               sizeof(f->samples) / sizeof(*f->samples));
+    assert(*count);
+    /* Merge a long idle high into the final stop symbol. */
+    uint32_t *last = &f->samples[*count - 1];
+    if (*last >> 16) {
+        assert(*last & 0x80000000u);
+        *last = (*last & 0xffffu) | 0x81200000u;
+    } else {
+        assert(*last & 0x8000u);
+        *last = 0x8120u;
+    }
+    *words = f->samples;
+    ++f->consumed;
+    return IOHC_CAPTURE_READY;
+}
+
+static bool fake_cancel(void *context)
+{
+    fake_t *f = context;
+    ++f->cancels;
+    f->armed = false;
+    return true;
+}
+
+static void fake_release(void *context)
+{
+    ++((fake_t *)context)->releases;
+}
+
+static bool fake_encrypt(const uint8_t secret[16], const uint8_t input[16], uint8_t output[16])
+{
+    (void)secret;
+    assert(!memcmp(input + 10, challenge, sizeof(challenge)));
+    memset(output, 0xa5, 16);
+    return true;
+}
+
+static void init(fake_t *f, cc1101_t *chip, const cc1101_tuning_t *tuning, iohc_cc1101_t *radio)
+{
+    *f = (fake_t){0};
+    *chip = (cc1101_t){.bus = {f, fake_transfer, fake_prepare_reset, fake_delay}};
+    radio->io = (iohc_radio_io_t){
+        f, fake_now, fake_waveform, fake_arm, fake_capture, fake_cancel, fake_release,
+    };
+    assert(iohc_cc1101_open(radio, chip, tuning, 0x60));
+    assert(f->state == RX && f->registers[0] == 0x0d && f->registers[2] == 0x2e);
+    assert(f->registers[0x3e] == 0x60 && f->strobes_tx == 0);
+}
+
+static void queue(fake_t *f, const uint8_t source[3], uint8_t command, const uint8_t *data,
+                  size_t length)
+{
+    assert(f->queued < sizeof(f->incoming) / sizeof(*f->incoming));
+    assert(iohc_frame_build(&f->incoming[f->queued++], 0x80, 0, own, source, command, data, length));
+}
+
+int main(void)
+{
+    cc1101_settings_t settings = {868950000, 38400, 19200, 270833, CC1101_2FSK};
+    cc1101_tuning_t request_tune, reply_tune;
+    assert(cc1101_tune(26000000, &settings, &request_tune));
+    settings.frequency_hz = 869850000;
+    assert(cc1101_tune(26000000, &settings, &reply_tune));
+    iohc_radio_exchange_t plan = {&reply_tune, 16, 8, 200000};
+    fake_t fake;
+    iohc_cc1101_t radio;
+    cc1101_t chip;
+    iohc_controller_t controller;
+    iohc_wire_frame_t out, reply = {0};
+    const uint8_t done[] = {0x04, 0x80, 0x0a};
+    init(&fake, &chip, &request_tune, &radio);
+    assert(iohc_controller_init(&controller, own, target, key, true, false, fake_encrypt));
+    assert(iohc_execute_position(&controller, 5, &out));
+    queue(&fake, target, 0x04, done, sizeof(done)); /* CRC corrupted during capture. */
+    queue(&fake, other_motor, 0x04, done, sizeof(done));
+    queue(&fake, target, 0x3c, challenge, sizeof(challenge));
+    queue(&fake, target, 0x04, done, sizeof(done));
+    assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_EXECUTE_REPLY);
+    assert(reply.bytes[8] == 0x04 && !memcmp(reply.bytes + 9, done, sizeof(done)));
+    assert(fake.strobes_tx == 2 && fake.waveforms == 2 && fake.arms == 4 && fake.consumed == 4);
+    assert(fake.tx_commands[0] == 0x00 && fake.tx_commands[1] == 0x3d);
+    assert(fake.tx_preambles[0] == 16 && fake.tx_preambles[1] == 8);
+    assert(!memcmp(fake.first_tx_freq, request_tune.freq, 3) && !memcmp(fake.last_tx_freq, reply_tune.freq, 3));
+    assert(fake.state == RX && !fake.armed && controller.phase == IOHC_EXCHANGE_IDLE);
+
+    init(&fake, &chip, &request_tune, &radio);
+    plan.reply_tuning = NULL;
+    const uint8_t discovered[] = {0x08, 0x80, 0x7f, 0x59, 0x58, 2, 0xdc, 0, 0x0e};
+    queue(&fake, target, 0x29, discovered, sizeof(discovered));
+    queue(&fake, target, 0x29, discovered, sizeof(discovered));
+    assert(iohc_cc1101_discover(&radio, own, &plan, &reply) == IOHC_RADIO_DISCOVERY_REPLY);
+    assert(fake.strobes_tx == 1 && fake.waveforms == 1 && reply.bytes[8] == 0x29);
+    assert(iohc_controller_init(&controller, own, target, key, false, false, fake_encrypt));
+    assert(iohc_pair_discovered(&controller, false, reply.bytes, reply.size, &out) == IOHC_NEXT_FRAME);
+    queue(&fake, target, 0x3c, challenge, sizeof(challenge));
+    queue(&fake, target, 0x33, NULL, 0);
+    assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_ENROLLED);
+    assert(fake.strobes_tx == 3 && fake.waveforms == 3 && reply.bytes[8] == 0x33 && controller.enrolled);
+    assert(fake.tx_commands[0] == 0x28 && fake.tx_commands[1] == 0x31 && fake.tx_commands[2] == 0x32);
+    assert(fake.tx_preambles[0] == 16 && fake.tx_preambles[1] == 16 && fake.tx_preambles[2] == 8);
+
+    init(&fake, &chip, &request_tune, &radio);
+    assert(iohc_execute_stop(&controller, &out));
+    assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_TIMEOUT);
+    assert(fake.waveforms == 1 && fake.cancels == 1 && !fake.armed && radio.ready);
+    assert(iohc_execute_stop(&controller, &out));
+    assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_TIMEOUT);
+    assert(fake.strobes_tx == 1);
+
+    init(&fake, &chip, &request_tune, &radio);
+    fake.busy = true;
+    assert(iohc_execute_stop(&controller, &out));
+    assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_TX_DENIED);
+    assert(fake.strobes_tx == 1 && !fake.waveforms && fake.state == RX && radio.ready);
+
+    init(&fake, &chip, &request_tune, &radio);
+    fake.waveform_fails = true;
+    fake.idle_fails = true;
+    assert(iohc_execute_stop(&controller, &out));
+    assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_IO_ERROR);
+    assert(fake.waveforms == 1 && fake.state == IDLE && fake.resets == 2 && fake.releases == 1);
+    assert(!radio.ready && controller.phase == IOHC_EXCHANGE_IDLE);
+    assert(iohc_execute_stop(&controller, &out));
+    assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_INVALID);
+    assert(fake.strobes_tx == 1);
+    return 0;
+}

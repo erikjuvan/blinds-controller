@@ -10,7 +10,11 @@ target_include_directories(test_cc1101 PRIVATE "${cc1101_dir}/include")
 add_executable(test_controller test_controller.c "${controller_dir}/frame.c"
                "${controller_dir}/exchange.c")
 target_include_directories(test_controller PRIVATE "${controller_dir}/include")
-foreach(test_target IN ITEMS test_cc1101 test_controller)
+add_executable(test_radio_exchange test_radio_exchange.c "${controller_dir}/frame.c"
+               "${controller_dir}/exchange.c" "${controller_dir}/radio.c"
+               "${cc1101_dir}/cc1101.c" "${cc1101_dir}/tuning.c")
+target_include_directories(test_radio_exchange PRIVATE "${controller_dir}/include" "${cc1101_dir}/include")
+foreach(test_target IN ITEMS test_cc1101 test_controller test_radio_exchange)
     if(MSVC)
         target_compile_options(${test_target} PRIVATE /W4 /WX /UNDEBUG)
     else()
@@ -19,3 +23,4 @@ foreach(test_target IN ITEMS test_cc1101 test_controller)
 endforeach()
 add_test(NAME cc1101 COMMAND test_cc1101)
 add_test(NAME controller COMMAND test_controller)
+add_test(NAME controller_radio_exchange COMMAND test_radio_exchange)
