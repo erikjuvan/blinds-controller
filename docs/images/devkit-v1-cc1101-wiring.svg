@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1280" viewBox="0 0 1920 1280"><title>ESP32 DevKit V1 to CC1101 receiver wiring</title>
+<rect x="0" y="0" width="1920" height="1280" rx="0" fill="#f6f8fc" stroke="none" stroke-width="2"/>
+<text x="74" y="84.04" font-family="Arial" font-size="56" font-weight="700" text-anchor="start" fill="#16243d">ESP32 DevKit V1 to CC1101</text>
+<text x="75" y="136.54" font-family="Arial" font-size="31" font-weight="400" text-anchor="start" fill="#52617d">Component sides up. Disconnect USB before wiring. Use 3V3 only.</text>
+<path d="M74 165H1846" stroke="#d7e0ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="322" y="219.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="#52617d">ESP32 DEVKIT V1   /   30 PIN</text>
+<rect x="95" y="252" width="455" height="790" rx="22" fill="#183239" stroke="none" stroke-width="2"/>
+<rect x="211" y="261" width="223" height="76" rx="8" fill="#112329" stroke="none" stroke-width="2"/>
+<path d="M232 322V280H261V311H290V280H319V311H348V280H377V311H408V280" stroke="#b59e6c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="210" y="340" width="225" height="314" rx="9" fill="#b9c6cb" stroke="#849da7" stroke-width="2"/>
+<text x="322" y="485.82" font-family="Arial" font-size="23" font-weight="700" text-anchor="middle" fill="#16243d">ESP-WROOM-32</text>
+<text x="322" y="521.78" font-family="Arial" font-size="17" font-weight="700" text-anchor="middle" fill="#52617d">ESPRESSIF</text>
+<rect x="273" y="699" width="99" height="87" rx="6" fill="#202b34" stroke="#68808b" stroke-width="2"/>
+<rect x="245" y="706" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="377" y="706" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="245" y="723" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="377" y="723" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="245" y="740" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="377" y="740" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="245" y="757" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="377" y="757" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="245" y="774" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="377" y="774" width="22" height="6" rx="1" fill="#aec1c3" stroke="none" stroke-width="2"/>
+<rect x="207" y="866" width="66" height="50" rx="7" fill="#455c64" stroke="#8097a0" stroke-width="2"/>
+<circle cx="240" cy="891" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="240" cy="891" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="240" y="945.78" font-family="Arial" font-size="17" font-weight="700" text-anchor="middle" fill="#cee1e4">EN</text>
+<rect x="371" y="866" width="66" height="50" rx="7" fill="#455c64" stroke="#8097a0" stroke-width="2"/>
+<circle cx="404" cy="891" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="404" cy="891" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="404" y="945.78" font-family="Arial" font-size="17" font-weight="700" text-anchor="middle" fill="#cee1e4">BOOT</text>
+<rect x="260" y="975" width="125" height="89" rx="10" fill="#b9c6cf" stroke="#69808f" stroke-width="2"/>
+<text x="322" y="1022.5" font-family="Arial" font-size="25" font-weight="700" text-anchor="middle" fill="#16243d">USB</text>
+<rect x="1400" y="322" width="354" height="656" rx="16" fill="#185449" stroke="#227362" stroke-width="2"/>
+<text x="1577" y="277.88" font-family="Arial" font-size="32" font-weight="700" text-anchor="middle" fill="#16243d">CC1101 868 MHz</text>
+<rect x="1545" y="553" width="99" height="110" rx="8" fill="#202d35" stroke="#7f9891" stroke-width="2"/>
+<text x="1595" y="614.46" font-family="Arial" font-size="19" font-weight="400" text-anchor="middle" fill="#fffdf3">CC1101</text>
+<rect x="1611" y="787" width="94" height="66" rx="6" fill="#b7bbaa" stroke="#d7e1ca" stroke-width="2"/>
+<text x="1658" y="826.12" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#16243d">26 MHz</text>
+<rect x="1624" y="400" width="21" height="8" rx="2" fill="#9cc1ae" stroke="none" stroke-width="2"/>
+<rect x="1654" y="418" width="21" height="8" rx="2" fill="#9cc1ae" stroke="none" stroke-width="2"/>
+<rect x="1624" y="436" width="21" height="8" rx="2" fill="#9cc1ae" stroke="none" stroke-width="2"/>
+<rect x="1654" y="454" width="21" height="8" rx="2" fill="#9cc1ae" stroke="none" stroke-width="2"/>
+<rect x="1624" y="472" width="21" height="8" rx="2" fill="#9cc1ae" stroke="none" stroke-width="2"/>
+<rect x="1654" y="490" width="21" height="8" rx="2" fill="#9cc1ae" stroke="none" stroke-width="2"/>
+<path d="M1754 650H1835V557" stroke="#16243d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1827" y="528.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="middle" fill="#16243d">Antenna</text>
+<circle cx="1754" cy="590" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1754" cy="590" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="1729" y="596.8" font-family="Arial" font-size="20" font-weight="700" text-anchor="end" fill="#b6d5ca">GND</text>
+<circle cx="1754" cy="650" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1754" cy="650" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="1729" y="656.8" font-family="Arial" font-size="20" font-weight="700" text-anchor="end" fill="#fffdf3">ANT</text>
+<circle cx="1754" cy="710" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1754" cy="710" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="1729" y="716.8" font-family="Arial" font-size="20" font-weight="700" text-anchor="end" fill="#b6d5ca">GND</text>
+<g id="wire-CSN"><title>D5 to pad 8 CSN</title>
+<path d="M550 647H586C658 647 664 770 750 770H826C862 770 866 850 902 850C938 850 942 930 978 930H1054H1130H1206H1282H1358H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 647H586C658 647 664 770 750 770H826C862 770 866 850 902 850C938 850 942 930 978 930H1054H1130H1206H1282H1358H1400" stroke="#bb5a16" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="930" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="930" r="7" fill="#bb5a16" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="938.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">8  CSN</text>
+<rect x="74" y="1098" width="1772" height="148" rx="14" fill="#ffffff" stroke="#d4dfed" stroke-width="2"/>
+<path d="M1439 1204h34" stroke="#bb5a16" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1490" y="1213.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">8  CSN  /  D5</text>
+<g id="wire-GDO0"><title>D21 to pad 7 GDO0</title>
+<path d="M550 500H586C658 500 664 530 750 530C786 530 790 610 826 610C862 610 866 690 902 690C938 690 942 770 978 770C1014 770 1018 850 1054 850H1130H1206H1282H1358H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 500H586C658 500 664 530 750 530C786 530 790 610 826 610C862 610 866 690 902 690C938 690 942 770 978 770C1014 770 1018 850 1054 850H1130H1206H1282H1358H1400" stroke="#158a94" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="850" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="850" r="7" fill="#158a94" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="858.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">7  GDO0</text>
+<path d="M995 1204h34" stroke="#158a94" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1046" y="1213.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">7  GDO0  /  D21</text>
+<g id="wire-GDO2"><title>D22 to pad 6 GDO2</title>
+<path d="M550 353H586C658 353 664 450 750 450H826C862 450 866 530 902 530C938 530 942 610 978 610C1014 610 1018 690 1054 690C1090 690 1094 770 1130 770H1206H1282H1358H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 353H586C658 353 664 450 750 450H826C862 450 866 530 902 530C938 530 942 610 978 610C1014 610 1018 690 1054 690C1090 690 1094 770 1130 770H1206H1282H1358H1400" stroke="#754bb9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="770" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="770" r="7" fill="#754bb9" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="778.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">6  GDO2</text>
+<path d="M551 1204h34" stroke="#754bb9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="602" y="1213.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">6  GDO2  /  D22</text>
+<g id="wire-MISO"><title>D19 to pad 5 MISO</title>
+<path d="M550 549H586C658 549 664 610 750 610C786 610 790 530 826 530C862 530 866 450 902 450H978C1014 450 1018 530 1054 530C1090 530 1094 610 1130 610C1166 610 1170 690 1206 690H1282H1358H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 549H586C658 549 664 610 750 610C786 610 790 530 826 530C862 530 866 450 902 450H978C1014 450 1018 530 1054 530C1090 530 1094 610 1130 610C1166 610 1170 690 1206 690H1282H1358H1400" stroke="#d69e00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="690" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="690" r="7" fill="#d69e00" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="698.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">5  MISO</text>
+<path d="M107 1204h34" stroke="#d69e00" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="158" y="1213.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">5  MISO  /  D19</text>
+<g id="wire-SCLK"><title>D18 to pad 4 SCLK</title>
+<path d="M550 598H586C658 598 664 690 750 690H826C862 690 866 610 902 610C938 610 942 530 978 530C1014 530 1018 450 1054 450H1130C1166 450 1170 530 1206 530C1242 530 1246 610 1282 610H1358H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 598H586C658 598 664 690 750 690H826C862 690 866 610 902 610C938 610 942 530 978 530C1014 530 1018 450 1054 450H1130C1166 450 1170 530 1206 530C1242 530 1246 610 1282 610H1358H1400" stroke="#207d4d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="610" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="610" r="7" fill="#207d4d" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="618.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">4  SCLK</text>
+<path d="M1439 1136h34" stroke="#207d4d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1490" y="1145.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">4  SCLK  /  D18</text>
+<g id="wire-MOSI"><title>D23 to pad 3 MOSI</title>
+<path d="M550 304H586C658 304 664 370 750 370H826H902H978H1054H1130H1206C1242 370 1246 450 1282 450C1318 450 1322 530 1358 530H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 304H586C658 304 664 370 750 370H826H902H978H1054H1130H1206C1242 370 1246 450 1282 450C1318 450 1322 530 1358 530H1400" stroke="#2064bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="530" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="530" r="7" fill="#2064bd" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="538.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">3  MOSI</text>
+<path d="M995 1136h34" stroke="#2064bd" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1046" y="1145.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">3  MOSI  /  D23</text>
+<g id="wire-GND"><title>GND to pad 2 GND</title>
+<path d="M550 941H586C658 941 664 850 750 850C786 850 790 930 826 930H902C938 930 942 850 978 850C1014 850 1018 770 1054 770C1090 770 1094 690 1130 690C1166 690 1170 610 1206 610C1242 610 1246 530 1282 530C1318 530 1322 450 1358 450H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 941H586C658 941 664 850 750 850C786 850 790 930 826 930H902C938 930 942 850 978 850C1014 850 1018 770 1054 770C1090 770 1094 690 1130 690C1166 690 1170 610 1206 610C1242 610 1246 530 1282 530C1318 530 1322 450 1358 450H1400" stroke="#273447" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="450" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="450" r="7" fill="#273447" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="458.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">2  GND</text>
+<path d="M551 1136h34" stroke="#273447" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="602" y="1145.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">2  GND  /  GND</text>
+<g id="wire-VCC"><title>3V3 to pad 1 VCC</title>
+<path d="M550 990H586C658 990 664 930 750 930C786 930 790 850 826 850C862 850 866 770 902 770C938 770 942 690 978 690C1014 690 1018 610 1054 610C1090 610 1094 530 1130 530C1166 530 1170 450 1206 450C1242 450 1246 370 1282 370H1358H1400" stroke="#f6f8fc" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M550 990H586C658 990 664 930 750 930C786 930 790 850 826 850C862 850 866 770 902 770C938 770 942 690 978 690C1014 690 1018 610 1054 610C1090 610 1094 530 1130 530C1166 530 1170 450 1206 450C1242 450 1246 370 1282 370H1358H1400" stroke="#cd354b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<circle cx="1400" cy="370" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="1400" cy="370" r="7" fill="#cd354b" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="1425" y="378.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="start" fill="#fffdf3">1  VCC</text>
+<path d="M107 1136h34" stroke="#cd354b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="158" y="1145.52" font-family="Arial" font-size="28" font-weight="700" text-anchor="start" fill="#16243d">1  VCC  /  3V3</text>
+<circle cx="95" cy="304" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="304" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="311.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">EN</text>
+<circle cx="550" cy="304" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="304" r="7" fill="#2064bd" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="312.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">D23</text>
+<circle cx="95" cy="353" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="353" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="360.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">VP</text>
+<circle cx="550" cy="353" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="353" r="7" fill="#754bb9" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="361.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">D22</text>
+<circle cx="95" cy="402" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="402" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="409.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">VN</text>
+<circle cx="550" cy="402" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="402" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="525" y="410.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="end" fill="#adc4c9">TX0</text>
+<circle cx="95" cy="451" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="451" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="458.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D34</text>
+<circle cx="550" cy="451" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="451" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="525" y="459.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="end" fill="#adc4c9">RX0</text>
+<circle cx="95" cy="500" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="500" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="507.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D35</text>
+<circle cx="550" cy="500" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="500" r="7" fill="#158a94" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="508.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">D21</text>
+<circle cx="95" cy="549" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="549" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="556.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D32</text>
+<circle cx="550" cy="549" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="549" r="7" fill="#d69e00" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="557.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">D19</text>
+<circle cx="95" cy="598" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="598" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="605.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D33</text>
+<circle cx="550" cy="598" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="598" r="7" fill="#207d4d" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="606.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">D18</text>
+<circle cx="95" cy="647" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="647" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="654.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D25</text>
+<circle cx="550" cy="647" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="647" r="7" fill="#bb5a16" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="655.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">D5</text>
+<circle cx="95" cy="696" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="696" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="703.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D26</text>
+<circle cx="550" cy="696" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="696" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="525" y="704.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="end" fill="#adc4c9">TX2</text>
+<circle cx="95" cy="745" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="745" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="752.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D27</text>
+<circle cx="550" cy="745" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="745" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="525" y="753.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="end" fill="#adc4c9">RX2</text>
+<circle cx="95" cy="794" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="794" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="801.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D14</text>
+<circle cx="550" cy="794" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="794" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="525" y="802.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="end" fill="#adc4c9">D4</text>
+<circle cx="95" cy="843" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="843" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="850.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D12</text>
+<circle cx="550" cy="843" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="843" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="525" y="851.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="end" fill="#adc4c9">D2</text>
+<circle cx="95" cy="892" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="892" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="899.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">D13</text>
+<circle cx="550" cy="892" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="892" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="525" y="900.16" font-family="Arial" font-size="24" font-weight="400" text-anchor="end" fill="#adc4c9">D15</text>
+<circle cx="95" cy="941" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="941" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="948.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">GND</text>
+<circle cx="550" cy="941" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="941" r="7" fill="#273447" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="949.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">GND</text>
+<circle cx="95" cy="990" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="95" cy="990" r="7" fill="#183239" stroke="#183239" stroke-width="1.7"/>
+<text x="119" y="997.48" font-family="Arial" font-size="22" font-weight="400" text-anchor="start" fill="#adc4c9">VIN</text>
+<circle cx="550" cy="990" r="13" fill="#f6d591" stroke="#996f3e" stroke-width="1.7"/>
+<circle cx="550" cy="990" r="7" fill="#cd354b" stroke="#fffdf3" stroke-width="1.7"/>
+<text x="525" y="998.16" font-family="Arial" font-size="24" font-weight="700" text-anchor="end" fill="#fffdf3">3V3</text>
+</svg>

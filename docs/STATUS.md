@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-11.** Owner reported no movement or sound from any blind in HW-010. [Second receiver wiring](HARDWARE.md#second-receiver--esp32-devkit-v1) is planned for a 30-pin ESP-WROOM-32 DevKit V1. Next prepare a classic ESP32 receive-only build and verify SPI and capture before use.
+
 **2026-12-11.** [HW-010](EXPERIMENTS.md#hw-010--sequential-upstairs-power-restoration) captured five minutes of sequential upstairs power restoration at 868.95 MHz with no decoded frames or sampled carrier assertions. Assume multiple motors are powered. Recording stopped in RX. Verify the outgoing waveform independently before further active motor trials.
 
 **2026-12-11.** [HW-009](EXPERIMENTS.md#hw-009--passive-upstairs-power-restoration) recorded one reported off/on cycle with no movement, sound or decoded frames during 120 seconds at 868.95 MHz. Motor supply and identity remain unverified. Recording stopped and RX was confirmed.
