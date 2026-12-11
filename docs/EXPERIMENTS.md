@@ -204,6 +204,32 @@ Carrier clear before each command. No source or frame returned. Verified RX stat
 
 42,671 blocks spanning 299.989 s, no sequence gaps, drops or rearm errors. No carrier assertions sampled. RSSI ranged from −112.5 to −96 dBm. Both normal and inverted summaries found zero frame candidates. Recording stopped with the radio in RX (0x0d). No motor address identified. Other channels were unobserved. These results cannot establish motor power or health. Check a discovery transmission with an independent receiver before further motor trials.
 
+## HW-011 — DevKit V1 flash and passive bring-up
+
+2026-12-11, feature branch at 2af7f94. Windows reported a CP210x (10C4:EA60) as COM5, but QueryDosDevice resolved COM5 to the com0com emulator. Used the physical CP210x serial interface path from `pnputil /enum-interfaces /enabled` (class 86e0d1e0-8089-11d0-9ce4-08003e301f73) for esptool and the CLI. No Windows settings changed. COM4 was left untouched.
+
+Confirmed ESP32-D0WDQ6 rev 1.0, 40 MHz MCU crystal and 4 MB flash. Wrote the SW-008 devkit-rx manifest (2 MB layout, DIO 40 MHz) with esptool 4.14.0 at 460800. All three hashes verified. UART0 115200 reported the expected profile and ELF SHA-256 `8d4e86d107b6c3a2728479e24a125aec2073dcf2a6497aa0f3e5210de504d3d0`. Standard [DevKit pin map](HARDWARE.md#second-receiver--esp32-devkit-v1). CC1101 PARTNUM 0, VERSION 0x04 (first board 0x14), MARCSTATE 0x0d before and after radio reset. Configured radio crystal 26 MHz, 868950104 Hz programmed, 38383 baud, 19043 Hz deviation, 270833 Hz bandwidth, 2-FSK. Twenty idle RSSI samples ranged from −101.5 to −95.5 dBm.
+
+Two six-second passive sessions with no intentional stimulus. First quiet, second 15 RMT arms, 17 blocks and 965 symbols over about 92 ms of callback activity. Peak sampled RSSI −81.5 dBm. No sequence gaps, drops, full buffers, rearm errors or decoded frames. Source unknown. Capture stopped, RX confirmed. Private records under `captures/local/` with prefix `hw011-devkit-` (flash.log, usb.log, bg1.jsonl, bg2.jsonl). Next check reception of a known remote before relying on this monitor for discovery analysis.
+
+## HW-012 — Simultaneous downstairs remote comparison
+
+2026-12-11 12:20:11 UTC, 120 s per receiver, same radio settings as HW-011. Original files `captures/local/hw012-c3.jsonl` (COM4 config 8, HW-007 image) and `captures/local/hw012-devkit.jsonl` (direct CP210x path, config 2, HW-011 image), with derived sibling `.frames.jsonl` files. Requested group 1 at about 1 m, three short DOWN presses per remote. Operator reported a fourth UP on each. Movement and exact distance unconfirmed. Both boards only listened.
+
+The C3 recorded 17611 blocks without drops and 23 CRC-valid frames including repeats, 10 from reference A and 13 from B (sources matched HW-002). Grouping samples above −70 dBm with gaps over one second gave four clusters for A and five for B. Last cluster of each has command 0x00 payload `01 43 00 00 00 00` consistent with the reported UP. Earlier decoded 0x00 payloads were `01 43 c8 00 00 00`. The extra B cluster is unexplained. Do not equate clusters to physical presses.
+
+DevKit sampled nine corresponding activity clusters with peak −42.5 dBm (C3 −43.5). 267 blocks attempted, 225 saved, 42 queue drops, no full buffers or rearm errors. No frame candidates with either polarity. Strong RSSI confirms activity but does not validate GDO0 timing. Check carrier gating and the raw data path, including D21/D22 mapping, and address serial backpressure before using this receiver to assess discovery. Repeat with a single known remote. Neither recording can establish motor response.
+
+## SW-009 — HW-012 pulse comparison and capacity replay
+
+2026-12-11. Run `python scripts/compare_hw012.py` in the host environment with the HW-012 originals. SHA-256 C3 `11784f3195375b079f4fc5af37b0c7f9976ecc64acabd67bd5199921b6fcd3b9`, DevKit `bc855d731c7ccc21bcb72f5cd3b17fa42b3138faca5e3b37615e9f4ec8cdfc6d`. Group RSSI samples above −70 dBm with gaps over one second. Inspect callback records within ±520 ms of each group's first strong sample on that device. Device clocks are independent. Durations sum the nonzero stored runs, excluding unrecorded time. The registers matched except FSCAL2/1 at 0x24/25.
+
+All 23 decoded C3 frames were in individual RMT arms of 309–321 words (20.546–21.307 ms). Repacking the first 448 words per reference arm into records of at most 120 words preserved all 23 frames by burst and exact bytes. Skipping 20 or 40 words first gave the same result. This tests capacity and record splitting only. The much longer initial preamble can exceed the classic ESP32 buffer.
+
+Across all nine remote windows, the longest saved DevKit arm was 31 words by count or 1.166 ms rounded up by duration. In the first four windows there were no drops and callback-to-RSSI delay stayed below 0.1 ms. During B the delay peaked at 314 ms and 42 blocks were lost. The 12-block queue and UART backlog explain some loss but cannot explain A. At 38383 baud, a 25-byte frame alone needs about 6.51 ms with 8N1 framing.
+
+The leading firmware suspect is the carrier gate in `rf_capture_service` (firmware/components/rf_capture/rf_capture.c). The task polls GDO2 and disables the GDO0 input on the first sampled low while armed. This can end a capture early. No gate timestamps or independent edge counts were saved, so premature gating, missing demodulated edges and RMT truncation remain distinguishable only with further measurements. Next log carrier transitions, GDO0 edge counts, arm times and end reasons independently of UART. Compare normal gating against a bounded receive window through brief carrier dips on a single known remote. No hardware commands during this analysis.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

@@ -1,8 +1,12 @@
 # Current project status
 
+**2026-12-11.** [SW-009](EXPERIMENTS.md#sw-009--hw-012-pulse-comparison-and-capacity-replay) preserved all 23 C3 frames at DevKit buffer capacity. The DevKit saved only short fragments during the remote trials, including four windows without queue loss. Measure carrier gating and GDO0 edges before changing wiring or relying on this monitor.
+
+**2026-12-11.** [HW-012](EXPERIMENTS.md#hw-012--simultaneous-downstairs-remote-comparison) found 23 CRC-valid frames on the C3 and none on the DevKit despite corresponding RF activity. DevKit dropped 42 blocks. Next diagnose the DevKit capture and UART paths and validate against one known remote before relying on it as an independent monitor.
+
 The [firmware target checks](ARCHITECTURE.md#firmware-and-host) now name both the classic ESP32 and ESP32-C3 explicitly. The wiring and profile names are unchanged.
 
-**2026-12-11.** The [DevKit V1 receiver](HARDWARE.md#second-receiver--esp32-devkit-v1) has a separate [devkit-rx profile](BUILD.md#firmware-profiles) with UART0 transport and carrier-triggered RMT capture. The Xtensa image passed offline checks. Next verify wiring, flash the intended DevKit with authorization, then check SPI, carrier detection, a known remote and capture restart. The DevKit has not been tested on hardware.
+**2026-12-11.** [HW-011](EXPERIMENTS.md#hw-011--devkit-v1-flash-and-passive-bring-up) verified the DevKit flash, UART0, SPI, radio reset, RX and passive capture restart. Use the CP210x device interface path because COM5 collides with com0com. The [DevKit receiver](HARDWARE.md#second-receiver--esp32-devkit-v1) captured unidentified activity. Next verify a CRC-valid frame from a known remote.
 
 **2026-12-11.** [HW-010](EXPERIMENTS.md#hw-010--sequential-upstairs-power-restoration) captured five minutes of sequential upstairs power restoration at 868.95 MHz with no decoded frames or sampled carrier assertions. Assume multiple motors are powered. Recording stopped in RX. Verify the outgoing waveform independently before further active motor trials.
 
