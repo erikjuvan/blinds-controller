@@ -1,6 +1,6 @@
 # Current project status
 
-**2026-12-11.** [Discovery source review](PROTOCOL.md#j406-discovery-evidence-after-hw-018) found same-channel-only listening leaves two likely reply channels unobserved, with no confirmed pairing window. Next develop offline checks and split-channel reception before considering another authorized trial. [STM8 readout](STM8L_REVERSE_ENGINEERING.md) is a separate optional investigation. No hardware accessed.
+**2026-12-11.** [Discovery source review](PROTOCOL.md#j406-discovery-evidence-after-hw-018) found same-channel-only listening leaves two likely reply channels unobserved, with no confirmed pairing window. Next develop offline checks and split-channel reception before considering another authorized trial. The separate [Situo photo review](STM8L_REVERSE_ENGINEERING.md#photo-evidence-and-pad-map) identifies STM8L151C8U6 and a labeled SWIM1 pad. Next verify continuity with the cell removed. No programmer connected, protection unknown.
 
 **2026-12-11.** [SW-010](EXPERIMENTS.md#sw-010--offline-waveform-comparison-for-test-2) found valid discovery framing and comparable bit timing. The operator observed no reaction. The working 1W remotes show much longer initial activity than the single 2W probe. Verify 2W discovery timing and motor discoverability before changing the probe. No RF commands were issued for Test 2.
 

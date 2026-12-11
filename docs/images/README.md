@@ -15,3 +15,16 @@ The photos show the project boards and packaging supplied on 2026-12-10. The Sup
 | [Annotated CC1101 pinout](cc1101-868mhz-module-pinout.png) | Supplied reference for this breakout layout. The [hardware guide](../HARDWARE.md#cc1101-868-mhz-breakout-reference) records the source comparison. Original publisher unconfirmed. |
 
 The board photos were rotated for this folder. The supplied packaging photo and reference diagrams retain their original orientation.
+
+## Situo remote
+
+The owner supplied these photos on 2026-12-11. Repository copies retain the original filenames, orientation and image pixels. GPS and other camera metadata were removed. See the [SWIM pad map](../STM8L_REVERSE_ENGINEERING.md#photo-evidence-and-pad-map) before probing.
+
+| Photo | Detail |
+|---|---|
+| [U1 marking](situo/20261211_142953.jpg) | STM8L151 C8U6 and pin 1 dot |
+| [U1 surroundings](situo/20261211_143017.jpg) | Switch, wheel and suspect footprints near R25 and C1 |
+| [Test pads](situo/20261211_143041.jpg) | SWIM1 column, adjacent TP41 and TP40, RF and button labels |
+| [Antenna end](situo/20261211_143046.jpg) | U2, XT1 marked 26.000, RF network and SW5–SW7 |
+| [Battery end](situo/20261211_143051.jpg) | Coin cell installed, pad order and MODULIX IO marking |
+| [Board identification](situo/20261211_143101.jpg) | PCB number, revision sticker, SW9 and indicator row |
