@@ -14,6 +14,12 @@
 #include "rf_capture.h"
 #include "sdkconfig.h"
 
+#ifdef IOHC_ENABLE_BENCH
+#include "bench_command.h"
+#include "esp_mac.h"
+#include "iohc_radio_esp.h"
+#endif
+
 static cc1101_t radio;
 static const cc1101_settings_t default_settings = {868950000, 38400, 19200, 270833, CC1101_2FSK};
 static cc1101_settings_t requested;
@@ -178,6 +184,79 @@ static void change_setting(const char *command)
     send_status();
 }
 
+#ifdef IOHC_ENABLE_BENCH
+static void bench_discover(const char *command)
+{
+    uint8_t pa;
+    if (!bench_discover_parse(command, &pa)) {
+        error_reply("usage: bench discover 0xNN");
+        return;
+    }
+    if (rf_capture_active() || rf_capture_pending() || stop_pending) {
+        error_reply("stop capture first");
+        return;
+    }
+    if (requested.frequency_hz != 868250000 && requested.frequency_hz != 868950000 &&
+        requested.frequency_hz != 869850000) {
+        error_reply("choose an io-homecontrol channel first");
+        return;
+    }
+    uint8_t mac[6];
+    if (esp_efuse_mac_get_default(mac) != ESP_OK) {
+        error_reply("cannot read device identity");
+        return;
+    }
+    uint8_t own[IOHC_NODE_SIZE] = {mac[3], mac[4], mac[5]};
+    if ((!own[0] && !own[1]) || (own[0] == 0xff && own[1] == 0xff && own[2] == 0xff)) {
+        own[0] = 0x02;
+    }
+
+    if (rf_capture_deinit() != ESP_OK) {
+        error_reply("could not release receive capture");
+        return;
+    }
+    capture_ok = false;
+    iohc_cc1101_t *adapter;
+    const esp_err_t opened = iohc_esp_radio_open(&radio, &tuned, pa, CONFIG_IOHC_GPIO_DATA,
+                                                CONFIG_IOHC_GPIO_CARRIER, &adapter);
+    iohc_radio_result_t outcome = IOHC_RADIO_IO_ERROR;
+    iohc_wire_frame_t frame;
+    if (opened == ESP_OK) {
+        const iohc_radio_exchange_t plan = {
+            .initial_preamble_bytes = 32,
+            .deadline_us = (uint64_t)esp_timer_get_time() + 2000000,
+        };
+        outcome = iohc_cc1101_discover(adapter, own, &plan, &frame);
+    }
+
+    const bool released = iohc_esp_radio_close() == ESP_OK;
+    radio_ok = released && cc1101_start(&radio, &tuned);
+    if (radio_ok) {
+        ++config_id;
+        capture_ok = rf_capture_init(CONFIG_IOHC_GPIO_DATA) == ESP_OK;
+    }
+    if (!radio_ok || !capture_ok) {
+        error_reply("could not restore diagnostic receive mode. Use radio reset");
+        return;
+    }
+    if (opened != ESP_OK || outcome == IOHC_RADIO_IO_ERROR || outcome == IOHC_RADIO_INVALID) {
+        error_reply("bench discovery radio error");
+        return;
+    }
+
+    const char *result = outcome == IOHC_RADIO_DISCOVERY_REPLY ? "reply" :
+                         outcome == IOHC_RADIO_TX_DENIED ? "channel_busy" : "timeout";
+    char source[2 * IOHC_NODE_SIZE + 1] = {0};
+    char hex[2 * IOHC_MAX_FRAME + 1] = {0};
+    if (outcome == IOHC_RADIO_DISCOVERY_REPLY) {
+        encode_hex(source, frame.bytes + 5, IOHC_NODE_SIZE);
+        encode_hex(hex, frame.bytes, frame.size);
+    }
+    reply("{\"type\":\"response\",\"ok\":true,\"result\":\"%s\",\"frequency_hz\":%" PRIu32
+          ",\"source\":\"%s\",\"hex\":\"%s\"}\n", result, tuned.actual.frequency_hz, source, hex);
+}
+#endif
+
 static void handle_command(const char *command)
 {
     if (strcmp(command, "info") == 0) {
@@ -199,14 +278,28 @@ static void handle_command(const char *command)
     } else if (strcmp(command, "radio reset") == 0) {
         if (rf_capture_active() || rf_capture_pending()) {
             error_reply("stop capture first");
+#ifdef IOHC_ENABLE_BENCH
+        } else if (iohc_esp_radio_close() != ESP_OK) {
+            radio_ok = false;
+            error_reply("could not release bench radio. Reboot the board");
+#endif
         } else if (pins_ok && (radio_ok = cc1101_start(&radio, &tuned))) {
             ++config_id;
+#ifdef IOHC_ENABLE_BENCH
+            if (!capture_ok) {
+                capture_ok = rf_capture_init(CONFIG_IOHC_GPIO_DATA) == ESP_OK;
+            }
+#endif
             send_status();
         } else {
             error_reply("CC1101 reset or identification failed");
         }
     } else if (!radio_ok) {
         error_reply("radio unavailable. Check wiring and use radio reset");
+#ifdef IOHC_ENABLE_BENCH
+    } else if (strcmp(command, "bench") == 0 || strncmp(command, "bench ", 6) == 0) {
+        bench_discover(command);
+#endif
     } else if (strcmp(command, "capture start") == 0) {
         if (capture_ok && !rf_capture_active() && !rf_capture_pending() &&
             rf_capture_start() == ESP_OK) {

@@ -22,6 +22,8 @@ typedef struct {
 
 /* Init/start/stop/service/pop run from a single task. Callback owns capture production. */
 esp_err_t rf_capture_init(int pin);
+/* Release an inactive capture channel after its queue is drained. */
+esp_err_t rf_capture_deinit(void);
 esp_err_t rf_capture_start(void);
 esp_err_t rf_capture_stop(void);
 void rf_capture_service(void);

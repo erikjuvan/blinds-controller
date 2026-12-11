@@ -16,3 +16,9 @@ Effort estimates are engineering time. Hardware availability, regulator review a
 | M9 · Blind control | M8 and successful isolated safety tests. Implement individual and group controls, movement, stop, tilt, position, feedback, status and logs. | Matched trials preserve limits and safety functions, position/tilt are repeatable, and status is accurate where exposed. | Travel/tilt scaling, mixed device behavior and group coordination. | 3–8 days |
 
 Current state and next actions are tracked in [STATUS.md](STATUS.md). Exact validation procedures are in [TEST_PLAN.md](TEST_PLAN.md) and [DIAGNOSTICS.md](DIAGNOSTICS.md).
+
+## First active trial upstairs
+
+Select one upstairs J406 io Protect. Have an installer verify its supply and confirm which isolators control each motor. For initial enrollment and motion testing, arrange for the selected motor to be the only blind motor powered within radio range, including the downstairs installation. Somfy calls for powering only one drive at a time when identifying existing settings. If downstairs must stay operational or individual isolation cannot be confirmed, keep the on-site work passive. [Somfy J4 io Protect guide, §§1.1 and 5.1](https://manuals.plus/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316)
+
+An installer should establish the selected motor's state and the supported enrollment route, preserving its existing limits and associations. Use the new controller's own identity and target only that motor. Confirm a short DOWN movement and STOP with the motor in view. End the test and disable transmission before restoring power to the other motors. Keep the downstairs remotes out of programming and verify their usual operation after power is restored. A factory reset requires a separate decision because it can change the stored lower limit. [Somfy J4 io Protect reset procedure, §7.1](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=43)

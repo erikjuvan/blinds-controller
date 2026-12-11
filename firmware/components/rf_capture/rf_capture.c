@@ -59,9 +59,14 @@ static bool receive_done(rmt_channel_handle_t rx, const rmt_rx_done_event_data_t
 
 esp_err_t rf_capture_init(int pin)
 {
+    if (channel) {
+        return ESP_ERR_INVALID_STATE;
+    }
     owner = xTaskGetCurrentTaskHandle();
-    queue = xQueueCreateStatic(QUEUE_BLOCKS, sizeof(rf_block_t),
-                               (uint8_t *)queue_storage, &queue_state);
+    if (!queue) {
+        queue = xQueueCreateStatic(QUEUE_BLOCKS, sizeof(rf_block_t),
+                                   (uint8_t *)queue_storage, &queue_state);
+    }
     const rmt_rx_channel_config_t config = {
         .gpio_num = pin,
         .clk_src = RMT_CLK_SRC_XTAL,
@@ -77,6 +82,21 @@ esp_err_t rf_capture_init(int pin)
     result = rmt_rx_register_event_callbacks(channel, &callbacks, NULL);
     if (result != ESP_OK) {
         rmt_del_channel(channel);
+        channel = NULL;
+    }
+    return result;
+}
+
+esp_err_t rf_capture_deinit(void)
+{
+    if (enabled || active || rf_capture_pending()) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (!channel) {
+        return ESP_OK;
+    }
+    const esp_err_t result = rmt_del_channel(channel);
+    if (result == ESP_OK) {
         channel = NULL;
     }
     return result;

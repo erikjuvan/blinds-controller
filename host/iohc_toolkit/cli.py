@@ -27,6 +27,14 @@ def positive_int(text: str) -> int:
     return value
 
 
+def pa_byte(text: str) -> int:
+    if len(text) != 4 or not text.startswith("0x") or any(
+        char not in "0123456789abcdefABCDEF" for char in text[2:]
+    ):
+        raise argparse.ArgumentTypeError("expected a hexadecimal PA byte in 0xNN form")
+    return int(text, 16)
+
+
 def print_json(message) -> None:
     print(json.dumps(message, indent=2, ensure_ascii=True), flush=True)
 
@@ -99,6 +107,9 @@ def make_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("ports", help="list USB serial devices")
+    bench = commands.add_parser("bench-discover", help="send one discovery probe on isolated bench equipment")
+    bench.add_argument("port")
+    bench.add_argument("--pa-byte", type=pa_byte, required=True, help="verified CC1101 PA setting (0xNN)")
     for action in ("info", "status", "registers", "reset", "stop", "statistics",
                    "configure", "rssi", "capture"):
         command = commands.add_parser(action)
@@ -150,6 +161,8 @@ def main(argv=None) -> int:
                     print_json(link.request(requests[args.action]))
                 elif args.action == "configure":
                     print_json(link.request(f"radio {args.setting} {args.value}"))
+                elif args.action == "bench-discover":
+                    print_json(link.request(f"bench discover 0x{args.pa_byte:02x}"))
                 elif args.action == "capture":
                     record_session(args, link)
                 elif args.action == "rssi":

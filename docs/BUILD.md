@@ -32,6 +32,14 @@ idf.py -C firmware -p COM7 flash
 
 Replace `COM7` with the detected port (for example `/dev/ttyACM0` on Linux). `set-target` regenerates `sdkconfig`, so run it before changing pins with `idf.py -C firmware menuconfig`. Flashing a bare board first makes the USB and radio check independent. The expected images are under `firmware/build/`.
 
+### Opt-in discovery bench
+
+From the repository root, build the bench firmware in a separate build directory with `idf.py -C firmware -B build/bench -DIOHC_BUILD_CONTROLLER=ON build`. Use `-DIOHC_BUILD_CONTROLLER=OFF` to return an existing CMake build directory to the default receive-only configuration.
+
+On isolated bench equipment, with capture stopped, send `bench discover 0xNN` over USB or use `iohc bench-discover PORT --pa-byte 0xNN`. Substitute the serial port and a PA table byte verified for the module, channel and bench setup. The firmware uses the current io-homecontrol channel selected with `configure` (868.25, 868.95 or 869.85 MHz nominal). Each command attempts one discovery broadcast and reports the first eligible reply, `channel_busy` or `timeout`. The current bench profile uses a 32-byte preamble and a two-second transaction deadline. A reply includes the responding address and CRC-checked frame in hex.
+
+The command temporarily uses GDO0 for TX and GDO2 for demodulated RX, then restores diagnostic receive mode and the previous tuning before replying. This is a discovery-only command. Use the [hardware validation plan](TEST_PLAN.md#offline-controller-validation) before operating it near the installation.
+
 ## Python CLI
 
 Use Python 3.10 or later. Host packages pin pySerial 3.5 and setuptools 80.9.0. Create a separate virtual environment from ESP-IDF's.

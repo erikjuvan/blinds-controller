@@ -5,7 +5,7 @@ import json
 import struct
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -221,6 +221,23 @@ class FakeSerial:
 
 
 class SerialTests(unittest.TestCase):
+    @patch("iohc_toolkit.cli.SerialLink")
+    def test_bench_discovery_sends_one_explicit_command(self, serial_link):
+        serial_link.return_value.__enter__.return_value.request.return_value = {"result": "timeout"}
+        with redirect_stdout(io.StringIO()) as stdout:
+            result = main(["bench-discover", "COM_TEST", "--pa-byte", "0x0A"])
+        self.assertEqual(result, 0)
+        serial_link.assert_called_once_with("COM_TEST")
+        serial_link.return_value.__enter__.return_value.request.assert_called_once_with("bench discover 0x0a")
+        self.assertEqual(json.loads(stdout.getvalue()), {"result": "timeout"})
+
+    @patch("iohc_toolkit.cli.SerialLink")
+    def test_bench_discovery_rejects_bad_pa_before_opening_port(self, serial_link):
+        for args in ([], ["--pa-byte", "0x100"], ["--pa-byte", "0x+A"]):
+            with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(["bench-discover", "COM_TEST", *args])
+        serial_link.assert_not_called()
+
     @patch("iohc_toolkit.transport.serial.Serial", FakeSerial)
     def test_interleaved_capture_and_partial_serial_reads(self):
         seen = []

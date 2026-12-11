@@ -42,6 +42,12 @@ The default and opt-in ESP-IDF builds passed. The initial opt-in declaration ins
 
 The default and opt-in ESP-IDF builds passed. The opt-in archive contains both `radio.c` and `radio_esp.c`. Neither receiver ELF links the controller radio entry points.
 
+## SW-007 — USB bench discovery command
+
+**Date:** 2026-12-10. **Method:** Build the native and host tests, and cross-build the default and opt-in firmware with ESP-IDF v5.5.6. **Result:** 4/4 CTests and 13/13 Python tests passed. The native parser rejects malformed commands and missing PA arguments. The mocked host verifies one explicit request and checks that invalid input never opens a serial port. No hardware was connected to the tests. The command's pin handoff, diagnostic RX restoration and response to a physical motor remain unverified. [Bench validation](TEST_PLAN.md#offline-controller-validation)
+
+Both firmware builds passed. ELF symbol inspection confirmed that the parser and discovery adapter are linked only into the opt-in image. The default receive-only image is 204,064 bytes and the opt-in bench image is 220,688 bytes.
+
 ## HW-001 — Board bring-up and local Situo receive
 
 **Date:** 2026-12-10, 16:10–16:15 UTC. Windows detected native USB Serial/JTAG on COM4 (VID 0x303a, PID 0x1001). The connected Tenstar K93 ESP32-C3 reported chip revision v0.4 and 4 MB embedded flash. The 26 MHz CC1101 module was wired by the operator according to [HARDWARE.md](HARDWARE.md#wiring). esptool 4.14.0 flashed and verified the app, bootloader and partition table. Firmware v0.1.0, firmware source `5ab614c`, running ELF SHA-256 `ee21ef7cdcb4a17f144ee157c9392904aae07d80d7e89b27a72499856ec2d4da`. App image checksum matches SW-003. The initial `info` request timed out before flashing. After flashing, the firmware reported both capture and radio ready.

@@ -1,3 +1,9 @@
 idf_component_register(SRCS "main.c"
                        REQUIRES cc1101 radio_port rf_capture host_transport esp_app_format
                                 esp_driver_gpio esp_timer)
+
+if(IOHC_BUILD_CONTROLLER)
+    target_sources(${COMPONENT_LIB} PRIVATE "bench_command.c")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE IOHC_ENABLE_BENCH=1)
+    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::iohc_controller)
+endif()
