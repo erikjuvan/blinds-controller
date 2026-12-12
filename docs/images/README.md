@@ -23,7 +23,7 @@ The owner supplied these photos on 2026-12-11. Repository copies retain the orig
 | Photo | Detail |
 |---|---|
 | [U1 marking](situo/20261211_142953.jpg) | STM8L151 C8U6 and pin 1 dot |
-| [U1 surroundings](situo/20261211_143017.jpg) | Switch, wheel and suspect footprints near R25 and C1 |
+| [U1 surroundings](situo/20261211_143017.jpg) | Switch, wheel and damaged R8 and C1 footprints |
 | [Test pads](situo/20261211_143041.jpg) | SWIM1 column, adjacent TP41 and TP40, RF and button labels |
 | [Antenna end](situo/20261211_143046.jpg) | U2, XT1 marked 26.000, RF network and SW5–SW7 |
 | [Battery end](situo/20261211_143051.jpg) | Coin cell installed, pad order and MODULIX IO marking |
