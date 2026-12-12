@@ -17,6 +17,20 @@ int main(void)
     for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); ++i) {
         assert(!bench_discover_parse(invalid[i], &pa) && pa == 0xff);
     }
+    assert(bench_trace_parse("bench trace 0x50", &pa) && pa == 0x50);
+    assert(!bench_trace_parse("bench trace 0x50 123456", &pa));
+    assert(!bench_discover_parse("bench trace 0x50", &pa));
+    uint8_t node[3] = {0};
+    assert(bench_pair_parse("bench pair 0x50 1234aB", &pa, node));
+    assert(pa == 0x50 && node[0] == 0x12 && node[1] == 0x34 && node[2] == 0xab);
+    const char *bad_pair[] = {"", "bench pair", "bench pair 0x50",
+        "bench pair 0x50 00003b", "bench pair 0x50 ffffff", "bench pair 0xgg 123456",
+        "bench pair 0x50 12345", "bench pair 0x50 12345g", "bench pair 0x50 123456 ",
+        "bench pair 0x50 123456\nbench pair 0x50 123456"};
+    for (size_t i = 0; i < sizeof(bad_pair) / sizeof(*bad_pair); ++i) {
+        assert(!bench_pair_parse(bad_pair[i], &pa, node));
+        assert(pa == 0x50 && node[0] == 0x12 && node[1] == 0x34 && node[2] == 0xab);
+    }
     bench_scan_t scan = {0};
     assert(scan_channels("other", 868950000, &scan) && scan.count == 2);
     assert(scan.channels[0] == 869850000 && scan.channels[1] == 868250000);

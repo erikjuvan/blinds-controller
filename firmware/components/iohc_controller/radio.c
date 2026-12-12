@@ -11,10 +11,6 @@ enum {
     COMMAND_OFFSET = 8, START_FLAG = 0x40,
 };
 
-typedef enum {
-    SEND_OK, SEND_EXPIRED, SEND_DENIED, SEND_FAULT,
-} send_result_t;
-
 static bool strobe(cc1101_t *chip, uint8_t command)
 {
     return chip->bus.transfer(chip->bus.context, &command, NULL, 1);
@@ -96,32 +92,32 @@ static bool prepare(iohc_cc1101_t *radio, const iohc_wire_frame_t *frame, size_t
     return *words != 0;
 }
 
-static send_result_t send(iohc_cc1101_t *radio, const iohc_wire_frame_t *frame,
+static iohc_send_result_t send(iohc_cc1101_t *radio, const iohc_wire_frame_t *frame,
                            size_t preamble, uint64_t deadline)
 {
     size_t words;
     uint8_t state;
     if (!prepare(radio, frame, preamble, &words, deadline) ||
         radio->io.now_us(radio->io.context) >= deadline) {
-        return SEND_EXPIRED;
+        return IOHC_SEND_EXPIRED;
     }
     if (!cc1101_state(radio->chip, &state) || state != STATE_RX) {
-        return SEND_FAULT;
+        return IOHC_SEND_FAULT;
     }
     if (radio->io.now_us(radio->io.context) >= deadline) {
-        return SEND_EXPIRED;
+        return IOHC_SEND_EXPIRED;
     }
     if (!strobe(radio->chip, STX)) {
-        return SEND_FAULT;
+        return IOHC_SEND_FAULT;
     }
     if (!wait_state(radio->chip, STATE_TX, &state)) {
-        return state == STATE_RX ? SEND_DENIED : SEND_FAULT;
+        return state == STATE_RX ? IOHC_SEND_DENIED : IOHC_SEND_FAULT;
     }
     const bool sent = radio->io.waveform(radio->io.context, radio->waveform, words, deadline);
     if (!strobe(radio->chip, SIDLE) || !wait_state(radio->chip, STATE_IDLE, &state) || !sent) {
-        return SEND_FAULT;
+        return IOHC_SEND_FAULT;
     }
-    return SEND_OK;
+    return IOHC_SEND_OK;
 }
 
 iohc_radio_result_t iohc_cc1101_probe(iohc_cc1101_t *radio, const uint8_t own[3],
@@ -132,9 +128,9 @@ iohc_radio_result_t iohc_cc1101_probe(iohc_cc1101_t *radio, const uint8_t own[3]
         preamble < 4 || preamble > IOHC_MAX_PREAMBLE_BYTES || !iohc_discovery_request(own, &request))
         return IOHC_RADIO_INVALID;
     switch (send(radio, &request, preamble, deadline)) {
-    case SEND_OK: return IOHC_RADIO_PROBE_SENT;
-    case SEND_DENIED: return IOHC_RADIO_TX_DENIED;
-    case SEND_EXPIRED: return IOHC_RADIO_TIMEOUT;
+    case IOHC_SEND_OK: return IOHC_RADIO_PROBE_SENT;
+    case IOHC_SEND_DENIED: return IOHC_RADIO_TX_DENIED;
+    case IOHC_SEND_EXPIRED: return IOHC_RADIO_TIMEOUT;
     default: fault(radio); return IOHC_RADIO_IO_ERROR;
     }
 }
@@ -172,19 +168,80 @@ static bool initial_matches(const iohc_controller_t *c, const iohc_wire_frame_t 
              !memcmp(initial->bytes, c->challenged.bytes, initial->size)));
 }
 
-/* Convert direct-mode edges to symbols. A long idle high can complete the last
- * UART cell, but only a CRC-valid frame can make it through the decoder. */
-static bool inspect_capture(iohc_cc1101_t *radio, iohc_controller_t *controller,
-                             const uint8_t *discovery_node, const void *words, size_t count,
-                             iohc_wire_frame_t *next, iohc_wire_frame_t *heard, iohc_reply_t *accepted)
+enum { RX_FRAME_TAIL = 24 + IOHC_MAX_FRAME * 10 };
+
+typedef bool (*rx_inspector_t)(iohc_cc1101_t *radio, size_t bits, size_t boundary, void *context);
+
+typedef struct {
+    iohc_controller_t *controller;
+    const uint8_t *discovery_node;
+    iohc_wire_frame_t *next, *heard;
+    iohc_reply_t *accepted;
+    iohc_exchange_stage_t *stage;
+    uint64_t tx_end_us;
+} exchange_rx_t;
+
+static bool inspect_reply(iohc_cc1101_t *radio, size_t bits, size_t boundary, void *context)
 {
-    const uint32_t bitrate = radio->tuning.actual.bitrate;
-    size_t bits = 0;
-    for (size_t i = 0; i <= count; ++i) {
-        uint32_t item = 0;
-        if (i < count) {
-            memcpy(&item, (const uint8_t *)words + i * sizeof(item), sizeof(item));
+    (void)boundary;
+    exchange_rx_t *rx = context;
+    for (size_t pos = 0; (pos = iohc_find_frame(radio->packed, bits, pos, rx->heard)) != 0;) {
+        if (rx->controller) {
+            if (rx->stage) {
+                ++rx->stage->valid_candidates;
+                rx->stage->addressed_candidates +=
+                    !memcmp(rx->heard->bytes + 2, rx->controller->own, IOHC_NODE_SIZE) &&
+                    !memcmp(rx->heard->bytes + 5, rx->controller->target, IOHC_NODE_SIZE);
+                rx->stage->discovery_candidates += rx->heard->bytes[COMMAND_OFFSET] == 0x29;
+            }
+            *rx->accepted = iohc_accept_reply(rx->controller, rx->heard->bytes, rx->heard->size,
+                                             rx->next);
+            if (*rx->accepted != IOHC_IGNORED) {
+                if (rx->stage) {
+                    rx->stage->accepted_command = rx->heard->bytes[COMMAND_OFFSET];
+                    rx->stage->acceptance = *rx->accepted;
+                    rx->stage->accepted_after_tx_us = radio->io.now_us(radio->io.context) - rx->tx_end_us;
+                }
+                return true;
+            }
+        } else {
+            uint8_t candidate[IOHC_NODE_SIZE];
+            if (iohc_discovery_candidate(rx->discovery_node, rx->heard->bytes, rx->heard->size,
+                                         candidate)) return true;
         }
+    }
+    return false;
+}
+
+static bool inspect_split_frame(iohc_cc1101_t *radio, size_t bits, size_t boundary, void *context)
+{
+    if (!boundary || bits <= boundary) return false;
+    iohc_wire_frame_t *frame = context;
+    for (size_t end = 0; (end = iohc_find_passive_frame(radio->packed, bits, end, frame)) != 0;) {
+        const size_t start = end - (24 + frame->size * 10);
+        if (start < boundary && end > boundary) return true;
+    }
+    return false;
+}
+
+/* Preserve enough bits for a sync marker and maximum frame across chunks. */
+static size_t keep_rx_tail(iohc_cc1101_t *radio, size_t *bits)
+{
+    if (*bits <= RX_FRAME_TAIL) return 0;
+    const size_t discard = (*bits - RX_FRAME_TAIL) / 8;
+    *bits -= discard * 8;
+    memmove(radio->packed, radio->packed + discard, (*bits + 7) / 8);
+    return discard * 8;
+}
+
+static bool inspect_capture(iohc_cc1101_t *radio, const void *words, size_t count,
+                            bool final, size_t *bits, rx_inspector_t inspect, void *context)
+{
+    size_t boundary = *bits;
+    const uint32_t bitrate = radio->tuning.actual.bitrate;
+    for (size_t i = 0; i < count; ++i) {
+        uint32_t item;
+        memcpy(&item, (const uint8_t *)words + i * sizeof(item), sizeof(item));
         for (unsigned half = 0; half < 2; ++half, item >>= 16) {
             const uint32_t ticks = item & 0x7fff;
             const bool high = (item & 0x8000) != 0;
@@ -192,41 +249,43 @@ static bool inspect_capture(iohc_cc1101_t *radio, iohc_controller_t *controller,
             uint32_t run = (scaled + IOHC_RADIO_TICK_HZ / 2) / IOHC_RADIO_TICK_HZ;
             const int32_t error = (int32_t)scaled - (int32_t)(run * IOHC_RADIO_TICK_HZ);
             const bool long_mark = high && run > 9;
-            if (long_mark) {
-                run = 10;
-            }
-            if (run && bits + run <= IOHC_RADIO_MAX_SYMBOLS &&
-                (long_mark || (run <= 9 && error >= -400000 && error <= 400000))) {
+            if (long_mark) run = 10;
+            if (run && (long_mark || (run <= 9 && error >= -400000 && error <= 400000))) {
+                if (*bits + run > IOHC_RADIO_MAX_SYMBOLS) {
+                    if (inspect(radio, *bits, boundary, context)) {
+                        return true;
+                    }
+                    const size_t discarded = keep_rx_tail(radio, bits);
+                    boundary = discarded < boundary ? boundary - discarded : 0;
+                }
                 while (run--) {
-                    if (bits % 8 == 0) {
-                        radio->packed[bits / 8] = 0;
-                    }
-                    if (high) {
-                        radio->packed[bits / 8] |= (uint8_t)(0x80u >> (bits % 8));
-                    }
-                    ++bits;
+                    uint8_t *byte = &radio->packed[*bits / 8];
+                    const uint8_t mask = (uint8_t)(0x80u >> (*bits % 8));
+                    if (*bits % 8 == 0) *byte = 0;
+                    if (high) *byte |= mask;
+                    ++*bits;
                 }
-                if (!long_mark) {
-                    continue;
-                }
+                if (!long_mark) continue;
             }
-            for (size_t pos = 0; (pos = iohc_find_frame(radio->packed, bits, pos, heard)) != 0;) {
-                if (controller) {
-                    *accepted = iohc_accept_reply(controller, heard->bytes, heard->size, next);
-                    if (*accepted != IOHC_IGNORED) {
-                        return true;
-                    }
-                } else {
-                    uint8_t candidate[IOHC_NODE_SIZE];
-                    if (iohc_discovery_candidate(discovery_node, heard->bytes, heard->size, candidate)) {
-                        return true;
-                    }
-                }
-            }
-            bits = 0;
+            if (inspect(radio, *bits, boundary, context)) return true;
+            *bits = 0;
+            boundary = 0;
         }
     }
+    if (inspect(radio, *bits, boundary, context)) return true;
+    if (final) *bits = 0;
+    else keep_rx_tail(radio, bits);
     return false;
+}
+
+bool iohc_cc1101_passive_split(iohc_cc1101_t *radio, const void *words, size_t count,
+                               bool final, bool discontinuity, size_t *bits,
+                               iohc_wire_frame_t *frame)
+{
+    if (discontinuity) *bits = 0;
+    if (!inspect_capture(radio, words, count, final, bits, inspect_split_frame, frame)) return false;
+    *bits = 0;
+    return true;
 }
 
 static bool valid_plan(const iohc_cc1101_t *radio, const iohc_radio_exchange_t *plan)
@@ -235,6 +294,22 @@ static bool valid_plan(const iohc_cc1101_t *radio, const iohc_radio_exchange_t *
            radio->io.capture && radio->io.cancel_rx && radio->io.release_tx &&
            plan->initial_preamble_bytes && plan->initial_preamble_bytes <= IOHC_MAX_PREAMBLE_BYTES &&
            (!plan->reply_tuning || supported_tuning(plan->reply_tuning));
+}
+
+static iohc_exchange_stage_t *start_stage(iohc_exchange_diagnostics_t *diagnostics,
+                                             const iohc_controller_t *controller, uint8_t command)
+{
+    if (!diagnostics) return NULL;
+    if (diagnostics->count == IOHC_EXCHANGE_DIAG_STAGES) {
+        ++diagnostics->omitted;
+        return NULL;
+    }
+    iohc_exchange_stage_t *stage = &diagnostics->stages[diagnostics->count++];
+    *stage = (iohc_exchange_stage_t){
+        .tx_command = command,
+        .phase = controller ? controller->phase : IOHC_EXCHANGE_IDLE,
+    };
+    return stage;
 }
 
 static iohc_radio_result_t run(iohc_cc1101_t *radio, iohc_controller_t *controller,
@@ -246,18 +321,28 @@ static iohc_radio_result_t run(iohc_cc1101_t *radio, iohc_controller_t *controll
     const cc1101_tuning_t *reply_tuning = plan->reply_tuning;
     iohc_radio_result_t result;
     for (;;) {
-        const send_result_t sent = send(radio, &next, preamble, plan->deadline_us);
-        if (sent != SEND_OK) {
-            result = sent == SEND_EXPIRED ? IOHC_RADIO_TIMEOUT :
-                     sent == SEND_DENIED ? IOHC_RADIO_TX_DENIED : IOHC_RADIO_IO_ERROR;
+        iohc_exchange_stage_t *stage = start_stage(controller ? plan->diagnostics : NULL,
+                                                     controller, next.bytes[COMMAND_OFFSET]);
+        const iohc_send_result_t sent = send(radio, &next, preamble, plan->deadline_us);
+        if (stage) stage->tx_result = sent;
+        if (sent != IOHC_SEND_OK) {
+            result = sent == IOHC_SEND_EXPIRED ? IOHC_RADIO_TIMEOUT :
+                     sent == IOHC_SEND_DENIED ? IOHC_RADIO_TX_DENIED : IOHC_RADIO_IO_ERROR;
             break;
         }
+        const uint64_t tx_end_us = stage ? radio->io.now_us(radio->io.context) : 0;
         if (!resume_rx(radio, reply_tuning)) {
             result = IOHC_RADIO_IO_ERROR;
             break;
         }
+        if (stage) {
+            stage->rx_armed = true;
+            stage->rx_after_tx_us = radio->io.now_us(radio->io.context) - tx_end_us;
+        }
         reply_tuning = NULL;
         iohc_reply_t accepted = IOHC_IGNORED;
+        exchange_rx_t rx = {controller, discovery_node, &next, &heard, &accepted, stage, tx_end_us};
+        size_t bits = 0;
         for (;;) {
             if (radio->io.now_us(radio->io.context) >= plan->deadline_us) {
                 result = IOHC_RADIO_TIMEOUT;
@@ -265,9 +350,11 @@ static iohc_radio_result_t run(iohc_cc1101_t *radio, iohc_controller_t *controll
             }
             const void *words;
             size_t count;
+            bool discontinuity;
             const iohc_capture_result_t capture =
-                radio->io.capture(radio->io.context, plan->deadline_us, &words, &count);
-            if (capture != IOHC_CAPTURE_READY) {
+                radio->io.capture(radio->io.context, plan->deadline_us, &words, &count, &discontinuity);
+            const bool final = capture == IOHC_CAPTURE_READY;
+            if (!final && capture != IOHC_CAPTURE_MORE) {
                 result = capture == IOHC_CAPTURE_TIMEOUT ? IOHC_RADIO_TIMEOUT : IOHC_RADIO_IO_ERROR;
                 goto finish;
             }
@@ -279,10 +366,21 @@ static iohc_radio_result_t run(iohc_cc1101_t *radio, iohc_controller_t *controll
                 result = IOHC_RADIO_TIMEOUT;
                 goto finish;
             }
-            if (inspect_capture(radio, controller, discovery_node, words, count, &next, &heard, &accepted)) {
+            if (stage) {
+                ++stage->chunks;
+                stage->partial += !final;
+                stage->empty += count == 0;
+                stage->gaps += discontinuity;
+            }
+            if (discontinuity) bits = 0;
+            if (inspect_capture(radio, words, count, final, &bits, inspect_reply, &rx)) {
+                if (!final && accepted == IOHC_NEXT_FRAME && !radio->io.cancel_rx(radio->io.context)) {
+                    result = IOHC_RADIO_IO_ERROR;
+                    goto finish;
+                }
                 break;
             }
-            if (!radio->io.arm_rx(radio->io.context)) {
+            if (final && !radio->io.arm_rx(radio->io.context)) {
                 result = IOHC_RADIO_IO_ERROR;
                 goto finish;
             }
@@ -336,6 +434,7 @@ iohc_radio_result_t iohc_cc1101_exchange(iohc_cc1101_t *radio, iohc_controller_t
                                          const iohc_radio_exchange_t *plan,
                                          iohc_wire_frame_t *reply)
 {
+    if (plan->diagnostics) *plan->diagnostics = (iohc_exchange_diagnostics_t){0};
     if (!valid_plan(radio, plan) || !initial_matches(controller, initial) ||
         !plan->continuation_preamble_bytes || plan->continuation_preamble_bytes > IOHC_MAX_PREAMBLE_BYTES) {
         return IOHC_RADIO_INVALID;

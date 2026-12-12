@@ -16,10 +16,9 @@ static int hex_value(char c)
     return -1;
 }
 
-bool bench_discover_parse(const char *command, uint8_t *pa_byte)
+static bool parse_pa(const char *command, const char *prefix, uint8_t *pa_byte)
 {
-    static const char prefix[] = "bench discover 0x";
-    const size_t offset = sizeof(prefix) - 1;
+    const size_t offset = strlen(prefix);
     if (strlen(command) != offset + 2 || memcmp(command, prefix, offset)) {
         return false;
     }
@@ -29,6 +28,39 @@ bool bench_discover_parse(const char *command, uint8_t *pa_byte)
         return false;
     }
     *pa_byte = (uint8_t)(high * 16 + low);
+    return true;
+}
+
+bool bench_discover_parse(const char *command, uint8_t *pa_byte)
+{
+    return parse_pa(command, "bench discover 0x", pa_byte);
+}
+
+bool bench_trace_parse(const char *command, uint8_t *pa_byte)
+{
+    return parse_pa(command, "bench trace 0x", pa_byte);
+}
+
+bool bench_pair_parse(const char *command, uint8_t *pa_byte, uint8_t target[3])
+{
+    static const char prefix[] = "bench pair 0x";
+    const size_t offset = sizeof(prefix) - 1;
+    if (strlen(command) != offset + 9 || memcmp(command, prefix, offset)) return false;
+    const char *p = command + offset;
+    if (p[2] != ' ') return false;
+    const int high = hex_value(p[0]), low = hex_value(p[1]);
+    if (high < 0 || low < 0) return false;
+    uint8_t node[3];
+    for (unsigned i = 0; i < 3; ++i) {
+        const int hi = hex_value(p[3 + i * 2]), lo = hex_value(p[4 + i * 2]);
+        if (hi < 0 || lo < 0) return false;
+        node[i] = (uint8_t)(hi * 16 + lo);
+    }
+    if ((!node[0] && !node[1]) || (node[0] == 255 && node[1] == 255 && node[2] == 255)) {
+        return false;
+    }
+    *pa_byte = (uint8_t)(high * 16 + low);
+    memcpy(target, node, sizeof(node));
     return true;
 }
 

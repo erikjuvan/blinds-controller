@@ -33,6 +33,10 @@ size_t iohc_pack_symbols(const iohc_wire_frame_t *frame, size_t preamble_bytes,
 size_t iohc_find_frame(const uint8_t *symbols, size_t symbol_count, size_t start,
                         iohc_wire_frame_t *out);
 
+/* Passive framing also accepts nominal-length one-way frames. */
+size_t iohc_find_passive_frame(const uint8_t *symbols, size_t symbol_count, size_t start,
+                               iohc_wire_frame_t *out);
+
 /* Prepare an RMT waveform in memory. Each word contains two level/duration
  * halves, with the level in bit 15. A zero high half ends an odd run count. */
 size_t iohc_prepare_rmt(const uint8_t *symbols, size_t symbol_count, uint32_t tick_hz,

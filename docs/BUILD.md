@@ -93,6 +93,30 @@ For complementary reception with C3 TX on channel 2, hold C3 RX on 3 and the mon
 
 Each attempt has raw JSONL per board, sibling `.frames.jsonl` files for all decoder candidates and a line in `results.jsonl` for completed analysis. A CRC-valid 2W 0x29 addressed to the probe from another individual node counts as a candidate, without authenticating the sender. Review other commands, bad CRCs, channel visits and loss reports too. Retries stop on a candidate from either receiver, busy channel, error, zero C3 blocks, detected loss or an unconfirmed attempt. An interrupted recording may be incomplete. Never infer silence from a missing file or a gap.
 
+### Passive pairing receiver check
+
+The C3 bench build accepts `capture direct` with ordinary capture stopped. It opens the pairing receiver on GDO2 using the same 1 MHz RMT configuration as the live exchange and leaves out the TX channel. Start collecting USB records before issuing the command. The `capture_ready` event marks the first arm. For 75 seconds it reports raw pulse blocks with local sequence and burst counters. The records use the ordinary capture format with `tick_hz` set to 1000000. The carrier field is zero because GDO2 carries data in this mode. The final response reports receive arms, chunk and empty-chunk counts, block drops, detected receive gaps and the largest chunk. Its counts are separate from regular capture statistics. Ordinary RX is restored before the response.
+
+Capture an ordinary button tap with an independent receiver at the same time. Compare raw activity and decoded frames, allowing for rearm gaps while direct capture reports its blocks. Decoding a handset frame in this diagnostic establishes the receive route and pulse data. The live handoff from TX and decoding of a motor reply remain separate checks.
+
+### Passive split-frame check
+
+With ordinary capture stopped, send `capture split` on the C3 bench build. The command listens for 75 seconds using 48-word RMT buffers and reports CRC-valid frames only when their sync or data spans a callback boundary. It uses the exchange decoder's pulse stream and accepts nominal-length one-way frames for this diagnostic. The USB records contain frame bytes, burst and chunk numbers. Record raw RF on a second receiver for independent comparison. No RF is transmitted. The normal direct capture and discovery receivers still use 240-word buffers.
+
+### Traced discovery on the pairing receiver
+
+The C3 bench build accepts `bench trace 0xNN` with ordinary capture stopped. This uses the same fixed-channel TX and GDO2 receive sequence as bench discovery, with one request and no key exchange. The receiver delivers partial RMT chunks while the same capture is armed. The exchange decoder retains a bounded tail of bits across chunks and clears it when a chunk is lost or the capture ends. The C3 saves evidence during the reply wait and emits it after returning to ordinary RX. The `rx_trace` record contains the TX-end and first-arm timestamps, total chunks, empty chunks, partial chunks and detected gaps. The `rx_chunk` records describe up to 32 chunks, including their capture group and whether they start after a gap or end an arm. The trace retains up to 4096 RMT words as 1 MHz capture blocks. Timestamps on those blocks belong to the receive callback. RSSI is unavailable for saved words. Compare the trace to an independent DevKit recording of the same exchange.
+
+### Single-motor pairing
+
+The C3 bench build exposes the USB command `bench pair 0xNN TARGET`. Use a PA byte appropriate to the bench setup and an explicit six-digit node address. This operation changes motor enrollment. Run it only on the chosen motor with the required authorization and with capture stopped. Use the channel where that motor's discovery reply was observed. For blind 5 that was nominal 868.95 MHz.
+
+One command starts with discovery and continues only after a CRC-valid reply from the selected target addressed to this C3. It listens on the selected channel throughout. The exchange has one eight-second deadline and creates no movement commands. A completed key confirmation yields `confirmed`. The firmware reports `enrolled` only after saving the record in NVS. A storage failure after confirmation is reported separately. A timeout does not establish that the motor rejected the key.
+
+After restoring RX, the C3 emits one `pair_stage` record per send attempt, up to eight, followed by the normal USB result. These records report the attempted command and send outcome, RX arm status, callback counts and gaps, CRC-valid candidates, candidates addressed between the selected motor and C3, and the accepted command if present. Inspections can see an ignored candidate more than once as buffered bits are retained. The candidate counters count inspections. The RX arm and acceptance times are relative to the completion of the send routine. Numeric phase and acceptance fields use the enums in `iohc_controller.h`. The result indicates whether diagnostics were drained and whether any stages exceeded the log limit. These records contain no raw frame data or credentials.
+
+The C3 saves its own randomly generated key as pending before transmitting and reuses it on a later explicitly requested attempt for that same identity and motor. Existing confirmed enrollment blocks another pairing command. A pending attempt for a different motor is rejected. Keep flash and raw pairing captures private. This profile does not configure NVS encryption.
+
 ## Python CLI
 
 Use Python 3.10 or later. Host packages pin pySerial 3.5 and setuptools 80.9.0. Create a separate virtual environment from ESP-IDF's.

@@ -1,5 +1,7 @@
 # Current project status
 
+**2026-12-12.** The C3 bench build supports explicit single-motor pairing with persistent local credentials and continuous reply decoding. Pairing-stage diagnostics record send outcomes, RX arming and gaps, CRC-valid candidates, and protocol acceptance. All three profiles built and passed symbol checks. Five native and 26 host tests passed, including a split reply, a lost chunk, a blocked follow-up, and confirmed enrollment in the radio mock. Bench ELF SHA-256 `895fa4b135b7fba634aeb5933484be3ce404a1e20dd38b0e39b0dd9f8119093f`. Flash and live validation of the new diagnostics are pending because the C3 USB interface was absent. Live enrollment has yet to be verified. See the [experiment log](EXPERIMENTS.md) and [pairing instructions](BUILD.md#single-motor-pairing).
+
 **2026-12-12.** [HW-049](EXPERIMENTS.md#hw-049--addressed-pairing-timed-out-after-blind-5-replied) timed out after an independently verified discovery reply from isolated blind 5. C3 reported no pairing confirmation or saved enrollment. The pairing feature branch has offline-tested stage diagnostics awaiting a C3 flash and live verification.
 
 **2026-12-12.** [HW-048](EXPERIMENTS.md#hw-048--verified-discovery-only-request-and-reply-from-blind-5) verified the C3 discovery request on the DevKit. Both receivers decoded the identical CRC-valid reply from blind 5 (A38F05). The C3 processed 56 partial callbacks with zero gaps. The discovery-only criterion for considering an isolated blind 5 pairing trial is met. No pairing was attempted.
