@@ -36,6 +36,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 | [host/](host/) | Python CLI, original capture handling, decoder and Python tests |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
+| [Linux bench handoff](docs/HANDOFF.md) | Current hardware state, passive preflight and the next isolated blind 5 test |
 | [STM8L handoff](docs/STM8L_REVERSE_ENGINEERING.md) | Situo PCB photos, candidate SWIM connections and read-only Flash procedure |
 | [docs/](docs/) | [Status](docs/STATUS.md), [plan](docs/DEVELOPMENT_PLAN.md), [protocol](docs/PROTOCOL.md), [sources](docs/RESOURCES.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [test plan](docs/TEST_PLAN.md) and [experiment log](docs/EXPERIMENTS.md) |
 
