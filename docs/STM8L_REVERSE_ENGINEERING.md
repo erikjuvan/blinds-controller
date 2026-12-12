@@ -35,11 +35,11 @@ On 2026-12-11 STVP initially failed to communicate while Windows detected the ST
 
 The owner also reported a **7.365 MHz** signal on **TP40 and TP41**. Waveforms, amplitudes, timing relative to button activity and electrical connections remain unknown. Keep these pads as unidentified signals. For a follow-up, capture both at once and record voltage swing, relative phase and whether activity persists in idle.
 
-## R8 and C1 repair investigation
+## R8 pull-up repair
 
-The owner identified the damage as **R8 and C1** in later close-ups. The earlier reference to R25 described the area. Component values, net connections, and the relationship to the button failures remain unverified. No matching schematic or parts list was found in the initial board-number search.
+The owner identified damaged **R8 and C1** in close-ups. The earlier reference to R25 described the area. No matching schematic or parts list was found in the initial board-number search.
 
-With the battery removed and the debugger disconnected, inspect the four lands and use resistance measurements to map them to accessible ground, supply, vias, and switch contacts. An intact board of the same revision can provide a visual comparison and an in-circuit resistance estimate for R8. Parallel paths can affect resistance and capacitance readings. Leave the working remote intact. Identify both parts and confirm the pad connections before installing replacements. After repair, check ordinary button response with the remote isolated from the installation.
+**Owner-reported bench result.** With the button released, the MCU input measured **0 V** before the R8 repair. Restoring the pull-up brought the input to **2.7 V** and restored normal button operation. This supports a stuck-low input as the cause of the earlier button symptoms. The factory value of R8 and the value and function of C1 remain unknown. This repair result alone does not establish motor response or enrollment state.
 
 ## If readout protection is confirmed
 
