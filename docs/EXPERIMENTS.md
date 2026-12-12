@@ -302,6 +302,203 @@ For each decoded arm average the last 200 alternating runs before the FF start b
 
 Separately, all eight HW-016 button clusters began with ten successive carrier-high windows spanning about 250 ms, each with over 900 data transitions. This long initial activity is distinct from the roughly 13 ms alternating suffix on individually decoded remote frames. The single C3 discovery had no comparable lead-in. These are different transaction types. A longer wake-up or repeat requirement for discovery remains unverified. The shared receiver decoded all three sources at one setting, which cannot measure absolute carrier, deviation, shaping, radiated power, or the motor's listening state. Compare a verified 2W discovery procedure or trace before changing the on-air sequence. All 15 host and five native tests passed.
 
+## HW-024 — Upstairs Situo RF with silent LEDs
+
+2026-12-11 19:06:38.955 UTC. Original upstairs Situo, requested distance about 1 m. Requested three short presses each of UP, MY/STOP and DOWN in separate batches, then three wheel detents and one brief front group-selector press. Exact press times and movement unreported. The operator said the LEDs basically stopped blinking after the first UP press. They tentatively associate R8 with the MY button and C1 with wheel filtering. Connections and component functions remain unverified.
+
+C3 COM4, HW-022 bench ELF 02266de4339b7959b19d715ba2f1bff97c47b8a24470aad28ea471ad8d171f64, config 1149 at 868950104 Hz, 38383 baud, 19043 Hz deviation and 270833 Hz bandwidth. Passive 120-second capture. 17836 contiguous blocks, zero wire fragments, drops or rearm errors. Final idle RX at original tuning. Original `captures/local/hw024-local-inputs.jsonl`, SHA-256 `5bd5bdd505be2ee859d8534b70a74af6f4c81558e34e35689171d0e8d170e54f`, and sibling .frames.jsonl.
+
+Six RF clusters using carrier-high or RSSI at least -85 dBm, grouped by gaps under 400 ms. Starts at 31.095, 34.163, 46.908, 86.154, 88.994 and 92.792 s from first block. Peak -47 dBm. Twelve CRC-valid one-way frames (ten 00 and two 20, including repeats) from C439C1 and C439C2 to 00003F. Early C439C2 execute at 32.903 s has payload 015BD2000000FF00FF. C439C1 sends an execute at 34.264 s and MY/STOP-associated 20 frames around 44.25 s. Burst at 46.908 s had no decoded frames. Final three clusters each have C439C1 execute payload 0143D20020CCA200 matching the prior wheel-toward-UP signature, with one wheel-associated 20. No definite UP or DOWN frame identified. No 2E observed. LEDs went quiet but RF and valid frames persisted. CRC checks framing, with no evidence of acceptance at a motor. Exact input-to-frame mapping remains open. Next isolate individual controls in separate recordings and compare idle RF before and after each press.
+
+## HW-025 — Single presses on the upstairs Situo
+
+2026-12-11 19:10:32 to 19:13:59 UTC. One short press each of UP, MY/STOP and DOWN in separate captures, original upstairs Situo from the same requested position as HW-024 (about 1 m). The operator reported no LED or movement for UP and confirmed completion for the other two presses without reporting LEDs or motion. Same COM4 firmware, tuning and config as HW-024. No ESP RF transmission.
+
+| Input | Capture length | Blocks | Peak RSSI |
+| --- | ---: | ---: | ---: |
+| UP | 120 s | 17741 | -96.0 dBm |
+| MY/STOP | 38 s | 5605 | -96.0 dBm |
+| DOWN | 28 s | 4103 | -96.5 dBm |
+
+Zero carrier-high block samples, decoded candidates, gaps, fragments, drops or rearm errors in all three sessions. No transmission detected at 868.95 MHz. This does not isolate a specific PCB fault. The previous mixed capture had strong wheel-like bursts. A separate single wheel detent under the same conditions would provide a within-remote comparison. Preserve originals and empty derived frame files under `captures/local/hw025-{up,my,down}*`.
+
+## HW-026 — Situo MY input pull-up repair
+
+2026-12-11. The owner measured 0 V on the released MY input and about 2.7 V on the other button inputs. After adding a 1 MΩ pull-up to the MY input, it measured about 2.7 V and the owner reported that all buttons worked normally. This supports a stuck active-low MY input as the cause of the earlier button symptoms. The firmware response to a held input, the factory value of R8 and the function of C1 remain unverified. No post-repair RF capture was made.
+
+## HW-027 — Repaired Situo front control reference
+
+2026-12-11 20:11:46 to 20:17:01 UTC. Original upstairs Situo after HW-026. One input per recording except two selector taps. Operator observed LED 3 until moving to group 4, then LED 4. No blind movement reported. C3 HW-022 on COM4, 868950104 Hz. Independent HW-017 DevKit via direct CP210x at 921600, corrected 868994934 Hz. Both used 38383 baud, 19043 Hz deviation and 270833 Hz bandwidth. No ESP RF command. Both returned to idle RX. No sequence gaps, wire fragments, reported drops or rearm errors in any paired capture.
+
+| Input | Group | Valid command and payload | C3 / DevKit frames |
+| --- | ---: | --- | ---: |
+| UP | 3 | Carrier on both, no decoded frame | 0 / 0 |
+| MY/STOP | 3 | Carrier on both, no decoded frame | 0 / 0 |
+| DOWN | 3 | 00 0143C8000000 and 20 02FF0143010C0000 | 4 / 4 |
+| Wheel toward UP | 3 | 20 02FF01430E0C0000 | 1 / 1 |
+| Wheel toward DOWN | 3 | 00 0143D20020CD2E00 and 20 02FF01430D0C0000 | 2 / 2 |
+| Group selector, two taps | 3 to 4 | No carrier or decoded frame | 0 / 0 |
+| UP | 4 | 00 014300000000 (C3 only) and 20 02FF0143000C0000 | 2 / 1 |
+| MY/STOP | 4 | 20 02FF0143020C0000 | 2 / 2 |
+
+Counts include repeats. Every DevKit decoded frame was byte-identical to one decoded by C3 in the same capture. All decoded frames were CRC-valid 1W to 00003F. Source C439C0 on group 3 and C439C1 on group 4. MY/STOP association is based on the single recorded press. Its complete transmission sequence remains unknown. Rear settings controls and PROG were outside this test. Original and derived files under captures/local/hw027-*.jsonl. The paused initial hw027-up.jsonl capture was excluded. The test verifies RF output from the repaired handset. Motor enrollment and acceptance are unresolved.
+
+## HW-028 — Repaired Situo five-group control check
+
+2026-12-11 20:21:51 to 20:23:46 UTC. Same two receivers, tuning, and PHY as HW-027. Operator completed the requested sequence of one DOWN tap each on groups 1 through 4 followed by UP on group 5. No movement or sound from any blind. Both boards listened without transmitting. C3 16924 blocks and DevKit 385 blocks with zero gaps, wire fragments, drops or rearm errors. Five strong clusters on both channels as tuned, with C3 onset times 52.337, 62.298, 71.790, 80.570 and 89.948 s relative to first capture block. Peak RSSI -60 dBm C3 and -50 dBm DevKit. Both ended idle in RX.
+
+| Group | Input | Source | Decoded commands | C3 / DevKit frames |
+| --- | --- | --- | --- | ---: |
+| 1 | DOWN | C439BE | 00 DOWN | 3 / 3 |
+| 2 | DOWN | C439BF | 00 DOWN and 20 | 3 / 3 |
+| 3 | DOWN | C439C0 | 00 DOWN | 2 / 2 |
+| 4 | DOWN | C439C1 | 20 with DOWN-associated payload | 1 / 1 |
+| 5 | UP | C439C2 | 20 with UP-associated payloads | 2 / 1 |
+
+All decoded frames CRC-valid 1W. DOWN execute payload 0143C8000000. Companion payloads 02FF0143010C0000 on group 2, 02FF01430105FF00 on group 4, and 02FF0143000C0000 and 02FF01430005FF00 on group 5. No 00 decoded on groups 4 or 5. Device acceptance, range at each motor, and motor supply remain unverified. Next check supply at one upstairs motor and identify its individual isolator before testing association recovery. Private originals and derived frames in captures/local/hw028-groups-*.jsonl.
+
+## HW-029 — Nearby group 3 DOWN check
+
+2026-12-11 20:33:10 to 20:34:22 UTC. Repaired Situo, requested one DOWN tap on group 3 from near an upstairs blind with room to lower. All blinds left powered per operator, with supply assumed normal. No movement or sound reported. Both receivers used the HW-028 configuration, 868950104 and corrected 868994934 Hz. No ESP RF command. C3 10372 blocks at peak -71 dBm, DevKit 89 at peak -48.5 dBm. Both observed carrier, with zero gaps, wire fragments, drops or rearm errors. No decoder candidates with nominal settings or when reprocessing carrier-associated arms at 38000, 38400 and 38800 baud (normal polarity) and 38383 baud (inverted). Both stopped capture normally. HW-028 independently verified group 3 DOWN frames earlier. The press in HW-029 has no packet-level confirmation. Original and derived files under captures/local/hw029-nearby-*.jsonl.
+
+## HW-030 — Situo group 3 PROG hold
+
+2026-12-11 20:42:30 to 20:43:48 UTC. Operator performed one requested roughly two-second rear PROG hold on group 3, saw no definite LED indication and reported no jog, movement or sound. Downstairs remained powered. Upstairs power configuration was not confirmed. No ESP RF command, follow-up PROG press or enrollment action recorded. HW-029 receiver settings unchanged. C3 11427 blocks at peak -80 dBm, DevKit 210 at -60 dBm. One sustained cluster on each, spanning 2.754 and 2.544 s by block timestamps. No gaps, wire fragments, drops or rearm errors. Original and derived files under captures/local/hw030-prog-*.jsonl.
+
+Standard decoder returned zero candidates at nominal and checked alternate bitrates and polarity. Offline prefix comparison groups capture blocks by RMT burst, joins pulse_bits(record, 38383, False), finds SYNC and runs uart_bytes on each following segment. Both recordings produced the same 32 prefixes including repeats (14 distinct). All had 1W CTRL0 and group 3 source C439C0 to 00003F. In observed order the stream included 39, 30, a series of short 20 payloads, 2E, and further 20 frames. The 20 series contains 0203050500 and 2E has candidate payload 00, matching the corresponding external J406 trace payloads. 39 and 30 are enrollment-related labels upstream. Their motor effects here are unverified. Keep sensitive 30 data in ignored original captures.
+
+Every prefix contains all declared bytes and the first CRC byte, which agrees with crc_kermit. Neither receiver delivered a complete final UART byte for full CRC validation. The visible high-CRC bit prefixes for 2E agree with the calculated byte for the first five or six bits, then truncate or diverge. Report this as corroborated partial framing. The gesture produced the suspected RF sequence, while a programming window at the motor remains unconfirmed. Follow-up compared the expected high-CRC UART cell against the independently measured tails on both boards. The 2E copies agree on the first five or six bits and then end or diverge. There is no complete measured cell to validate, and filling it from the calculated CRC would provide no independent check. On both boards the first 2E arm ended about 2.497 s after the first 39 arm. These are receive callback times. Physical press and release times were not measured.
+
+## HW-031 — Close-range Situo PROG repeat
+
+2026-12-11 20:52:46 to 20:53:25 UTC. Requested the repaired Situo on group 3, 0.5 to 1 m from both receivers, one rear PROG hold of about two seconds. Operator confirmed completion and reported no LED indication, movement or sound. Exact distance and hold duration unreported. Both radios kept HW-030 settings. C3 5711 blocks, peak -52.5 dBm. DevKit 136 blocks, peak -47.5 dBm. Zero gaps, fragments, drops or rearm errors. Both recordings ended with capture inactive. No ESP RF command.
+
+Each receiver decoded the same single CRC-valid 1W 39 frame (source C439C0, destination 00003F, payload 00). Offline burst-prefix comparison found matching first CRC bytes on 26 prefixes per receiver, including repeats, comprising four 39, four 30 and eighteen short 20. The 20 series again included 0203050500. No 2E prefix found this time. The carrier spans about 2.19 s on both boards, shorter than HW-030, whose first 2E completed about 2.50 s after the first 39 completion. This is consistent with the shorter RF sequence ending before the 2E portion. Actual button timing and cause are unverified. Keep sensitive data and originals under captures/local/hw031-prog-*.jsonl. No reason to infer a motor programming window from this capture alone.
+
+## HW-032 — Situo PROG across all five groups
+
+2026-12-11 21:02:24 to 21:04:15 UTC. Requested the repaired Situo 0.5 to 1 m from both receivers, one roughly two-second PROG hold per group in order, and five seconds of rest between holds. Operator completed groups 1 through 5. No LED flash during the holds. All front LEDs blinked once after group 5 release. Actual hold times, distance and any blind response unreported. Both receivers used HW-031 tuning. No RF command from the ESPs. C3 16101 blocks, peak -57.5 dBm. DevKit 657 blocks, peak -38.5 dBm. Zero gaps, fragments, drops or rearm errors. Both recordings ended with capture inactive.
+
+Both decoders produced the same two CRC-valid frames, group 1 command 39 and group 5 short command 20 with payload 0203050900. The independent UART prefix comparison from HW-030 found the following per receiver. Counts include repeats and the fully decoded frames. All matched the first CRC byte. Times span the first through last prefix by receive callback.
+
+| Group | Source | RF span | 39 | 30 | 20 | 2E |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | C439BE | 1.841 s | 4 | 4 | 16 | 0 |
+| 2 | C439BF | 1.784 s | 4 | 4 | 14 | 0 |
+| 3 | C439C0 | 1.764 s | 4 | 4 | 14 | 0 |
+| 4 | C439C1 | 1.914 s | 4 | 4 | 16 | 0 |
+| 5 | C439C2 | 2.678 s | 4 | 4 | 20 | 4 |
+
+Group 5's four partial 2E copies ended at relative 2.497, 2.519, 2.543 and 2.567 s on both receivers. First 2E completion relative to the first recorded frame is consistent with the earlier group 3 result in HW-030. The grouped frames and single LED flash support comparing the longer handset sequence across groups. They do not measure actual hold time or show that group 5 has an exclusive behavior. No full 2E CRC. Private originals and derived frames under captures/local/hw032-prog-*.jsonl. In a separate follow-up, the operator reported that holding PROG for about three seconds lights the selected group LED indication on all five groups. The operator later observed that continuing to hold PROG until about seven to eight seconds turns off the LEDs. No synchronized RF recording accompanied these observations. The LED transitions do not establish the RF commands sent at those times or a motor reset. The documented J4 io Protect reset includes a preceding double power interruption.
+
+## HW-033 — Long group 3 PROG hold
+
+2026-12-11 21:19:04 to 21:19:58 UTC. Repaired Situo on requested group 3. Requested one hold until LED 3 extinguished and ten seconds of follow-up. Operator confirmed completion. Actual press duration, LED timing, distance and any motor response unreported. Both receivers used HW-032 tuning. C3 7908 blocks, peak -51 dBm. DevKit 554 blocks, peak -43 dBm. Zero gaps, fragments, drops or rearm errors. Both recordings ended with capture inactive. No ESP RF command.
+
+Both receivers independently decoded the same CRC-valid group 3 2E with payload 00. In the first RF sequence, prefix analysis (HW-030 method) gave 39, 30 and short 20, four 2E copies at 2.496 to 2.571 s (the last fully decoded), then 20 bursts about every 250 ms. From 7 to 8 s after the first packet, the only decoded prefixes were 20 with advancing fourth payload bytes 1B through 1E. The primary sequence ended with two 20 prefixes carrying 020305FF00 around 10.07 to 10.09 s. Times derive from receiver callbacks, independent of physical button and LED timing. Undecodable traffic cannot be excluded.
+
+Both recordings also contain a separate short same-source sequence at 13.95 to 14.24 s with 39, 30 and 20, without 2E. Operator input generating that sequence is unidentified. Across both sequences each board yielded the same 104 prefixes with matching low CRC bytes, including repeats (84 of 20, eight each of 39 and 30, four of 2E). Store originals and derived results under captures/local/hw033-prog-*.jsonl. No separate command identified around the previously reported 7-to-8-second LED change. Motor programming state remains unverified.
+
+## HW-034 — Blind 5 double power cut
+
+2026-12-11 22:24:04 to 22:25:49 UTC. The operator reported blind 5 fully lowered, the only motor powered, with supply confirmed and an individual mains switch. Requested at least 15 s ON, OFF 2 s, ON 7 s, OFF 2 s and leave ON. The operator confirmed that blind 5 gave a brief back-and-forth jog after the final switch to ON. No PROG step requested or ESP RF command issued.
+
+The two receivers used HW-033 tuning. C3 15171 blocks, peak -96.5 dBm. DevKit two blocks, peak -98.5 dBm. Zero carrier-high samples, decoded candidates, gaps, fragments, drops or rearm errors. Both captures stopped normally. No detectable RF on the monitored channel. Observation of motor motion is independent of RF reception. Original and derived files under captures/local/hw034-power-*.jsonl.
+
+## HW-036 — Blind 5 discovery after power-cut jog
+
+2026-12-11 22:39:49 UTC. Operator reported blind 5 was the only motor powered and confirmed its jog after the final ON. DevKit RX started before the power sequence. Triggered one C3 command \`bench scan 0x50 32 other\` on receipt of the chat cue. Physical jog to TX interval unmeasured. Same hardware hashes and PHY as HW-023, 868950104 Hz transmit and corrected 868994934 Hz DevKit receive. PA byte 0x50 and 32-byte preamble. No PROG, retries or enrollment follow-up.
+
+DevKit independently decoded CRC-valid 2W 28 from 2D213C to 00003B, then CRC-valid 2W 29 from A38F05 addressed to 2D213C with payload 0440A38F0502DC036E. End callbacks differ by about 1.194 s. This is the first local discovery response. The operator also confirmed that blind 5 made one additional up/down jog after the discovery request, distinct from the jog on the final power restoration. With only blind 5 powered per operator, A38F05 is attributed to that motor. Physical jog timing relative to the reply was not measured. Response was recorded by the independent same-channel receiver. C3 armed alternate RX 4540 us after probe return and completed 143 visits per alternate channel. Saved 150 blocks on 869849884 and 157 on 868249878, spanning 285 visits. No decoded C3 candidates. No gaps, drops, fragments or rearm errors on either board. Both verified idle RX at original tuning.
+
+Preserve captures/local/hw036-discovery-c3.jsonl and hw036-armed-devkit.jsonl and their derived frame files. The trial shows discovery succeeds after the specific power sequence. It does not establish duration of the discoverable state, motor key or enrollment, stored travel limits, or whether the existing Situo is accepted.
+
+## HW-037 — Same-channel discovery repeat
+
+2026-12-11 22:45:05 UTC. Operator reported the blind 5 power-cut jog. DevKit RX running before the cue. Single authorized C3 `bench scan 0x50 32 same` at 868950104 Hz. Jog-to-transmit latency unmeasured. C3 armed RX 4544 us after probe return and recorded 288 blocks in one two-second window on the transmit channel. DevKit at 868994934 Hz recorded three blocks. Neither capture had gaps, fragments, reported drops or rearm errors. Both boards verified idle in RX afterward.
+
+Nominal decoding returned no candidates. Reprocessing the DevKit recording with a 37600-baud decoder override recovered the exact CRC-valid 28 from 2D213C to 00003B seen in HW-036. This override only changes offline run rounding and is not a measured baud rate. No reply decoded on either board. C3 peak -98.5 dBm and no carrier-high samples. No retries, PROG, pairing or movement commands. Operator reported two jogs in the trial, one after the power sequence and another after the probe. The physical response was observable even though neither receiver decoded a reply. The repeat verifies that the C3 stayed on the requested channel, without a reply available for comparing the two receivers. Originals and derived files under captures/local/hw037-*.jsonl.
+
+## HW-038 — Operator-observed short PROG response
+
+Following HW-037 the operator repeated the blind 5 power sequence without ESP discovery. Blind 5 jogged once after the power sequence. About 30 seconds later the operator briefly pressed PROG on the Situo and blind 5 jogged again. The operator confirmed group 5. A subsequent ordinary UP press on group 5 caused no movement, so MY/STOP was not tested. No synchronized RF recording for either press. The short PROG produced a motor-side response, while ordinary operation is still unverified. Capture a repeat UP press before inferring an enrollment change.
+
+## HW-039 — Verified group 5 UP after short PROG
+
+2026-12-11 22:52:05 to 22:52:43 UTC. Requested one ordinary UP tap on Situo group 5 following HW-038, with only blind 5 powered. Operator confirmed the press caused no movement or sound. Both ESPs received at HW-038 nominal channel settings (same as HW-037). C3 5448 blocks, peak -55.5 dBm. DevKit 75 blocks, peak -54 dBm. No gaps, fragments, drops or rearm errors. Both captured CRC-valid 1W frames from C439C2, one 00 with UP payload 014300000000 and two companion 20 packets with payloads 02FF0143000C0000 and 02FF01430005FF00. No ESP RF command. Original and derived files under captures/local/hw039-up-*.jsonl. A valid UP packet reached both receivers, with no motor response reported.
+
+## HW-040 — Recorded short PROG repeat on blind 5
+
+2026-12-11 22:55:21 to 22:57:23 UTC. Blind 5 isolated. Operator reports same response as HW-038, with a jog after short group 5 PROG and no reaction to subsequent UP, simultaneous UP+DOWN, and UP. Approximate requested delay from final ON to PROG was 30 s. Actual switch and jog times were not measured. No ESP RF command. Both receivers used HW-039 configuration and stopped successfully. C3 17387 blocks, peak -64.5 dBm. DevKit 265 blocks, peak -49.5 dBm. Zero gaps, fragments, drops or rearm errors.
+
+There were four RF clusters in the reported input order. Relative to the first cluster the C3 onsets were 0, 5.984, 14.111 and 15.860 s. All recovered frames were 1W from C439C2 to 00003F. Both receivers fully decoded 39 and 30 during short PROG. UART prefix extraction with matching low CRC bytes showed four copies each of 39 and 30, and four short 20 including the FF-ending payload. No 2E in the short tap. The first UP cluster had four 00 prefixes carrying 014300000000 on each receiver and a complete companion 20 on both. In the UP+DOWN cluster, both recovered only 20 prefixes with 02FF0143040C0000 and 02FF01430405FF00. The final UP cluster included a complete CRC-valid 00 with the expected UP payload on both receivers. The capture demonstrates a valid UP transmission and no observed movement after the short PROG jog. It does not identify whether or how motor enrollment changed. Keep captured 30 data private. Original and derived files under captures/local/hw040-sequence-*.jsonl.
+
+## HW-041 — Pairing firmware passive bring-up
+
+2026-12-12. C3 COM4 app-only flash from feature/single-motor-pairing (based on bdab810 plus working-tree pairing changes), ELF SHA-256 a0dc0b96601f4c45e8dc8b0f9aabc47502a3fe7bafc6a8be9f57873ad9c45cfc. esptool verified the application hash. The partition table matched the previous build and was left in place, along with bootloader and NVS. USB info reported bench_pair true. Three seconds of background capture at 868950104 Hz saved 429 blocks with no dropped blocks, wire fragments or rearm errors. C3 idle RX after capture. DevKit unchanged, idle RX at 868994934 Hz. No RF command or pairing trial. Recording in captures/local/hw041-pairing-build-passive.jsonl. All three builds and their profile checks passed, five native tests and 26 host tests passed. Temporary host NVS mock passed for key reuse, target mismatch, failed commit and confirmed save.
+
+### Offline check of Situo rolling counters
+
+2026-12-12. CRC-valid ordinary 1W group 5 frames from C439C2 showed candidate sequence counter 42207 in HW-024, 42260 and 42261 in HW-028, 42507 to 42509 in HW-039, and 42516 and 42521 in HW-040. The observed progression contains no backward jump or wrap. Earlier counters when the motor last accepted a command and the motor's stored counters remain unavailable. Local chronology cannot exclude pre-existing desynchronization or a changed association. [Home IO Control ADR 0120](https://github.com/laberning/home_io_control/blob/b6a4bf76cb7edeea0d6580c344ec0574b432d469/docs/adr/0120-a-one-way-counter-that-wraps-is-lost-to-a-somfy-receiver.md) reports acceptance of forward jumps up to 32000 and rejection across wrap on an Izymo dimmer. This is not a measured J406 window. Separate local input fault confirmed before the repair in HW-026. No RF or memory writes for this check.
+
+## HW-042 — First isolated pairing attempt
+
+2026-12-11 23:33:06 UTC (2026-12-12 local). Operator confirmed blind 5 as the sole powered drive and reported its jog after the cut. One C3 `bench pair 0x50 A38F05` using HW-041 firmware. Same corrected DevKit monitoring as HW-036. DevKit decoded outgoing 28 from 2D213C to 00003B and CRC-valid 29 from A38F05 to 2D213C. Reply callback followed request callback by 29.578 ms. No 31, 32 or 33 observed. The C3 timed out after eight seconds and reported confirmed false, saved false. Pairing did not reach confirmation. The firmware should already have prepared a pending local key before discovery. Neither runtime NVS contents nor motor storage read back. Both boards returned to idle RX. No movement command or retry. The operator later confirmed there was no second jog after the discovery request.
+
+The C3 status target text had extra characters. The result encoder passed seven input bytes instead of the three-byte node size, causing an out-of-bounds read and write confined to response formatting after the exchange. Corrected in the pairing worktree, unflashed. The outbound discovery and inbound reply addresses are established from the independent capture. Reprocessing the captured DevKit reply runs at the C3 pairing adapter's 1 MHz tick rounding and 38383 baud recovered 29 with either floor or ceiling conversion. That comparison does not measure what the C3 received. Pairing uses GDO2 and transaction capture, while the verified diagnostic path uses GDO0 and partial RMT capture. The cause of the C3 reply miss is unresolved. Inspect the pairing receiver offline or passively before repeating. Originals and derived recordings in captures/local/hw042-*.jsonl.
+
+## HW-043 — Passive C3 pairing receive path
+
+2026-12-11 23:38:13 to 23:39:28 UTC (2026-12-12 local). App-only C3 flash from feature/single-motor-pairing with target output fix and new passive receive command, ELF SHA-256 4be695819a0ebe586474519d666e8b58b9a296d8065540aec4c38b97c2194322. All three builds, profile checks and 31 tests passed. C3 GDO2 used the live pairing adapter native 1 MHz RMT receiver, with TX channel omitted. DevKit RX unchanged. Requested two group 5 UP taps about five seconds apart. Operator confirmed completion. No ESP RF command and no motor response reported for this test.
+
+Both receivers decoded four identical CRC-valid frames from C439C2, two UP execute frames and two accompanying 20 frames. The two UP command timestamps on each receiver were about 5.28 s apart. C3 266 blocks over 147 completed arms with 98 zero-word arms, largest nonempty arm 2179 words. Zero words may reflect overflow or an empty capture. The adapter does not distinguish them yet. DevKit 327 blocks. Neither capture had gaps, dropped records or wire fragments. Sampled peaks -70 dBm C3 and -50 dBm DevKit. Both stopped and returned to their original idle RX.
+
+GDO2 and the RMT topology can receive normal Situo traffic with the radio already listening. This passive test leaves the immediate TX-to-RX transition, buffer saturation, and live motor reply decoding unresolved. Instrument the discovery-only path to examine capture results after TX before another pairing attempt. Keep originals and derived files under captures/local/hw043-*.jsonl.
+
+## HW-044 — Traced fixed-channel discovery after TX
+
+2026-12-11 23:51:42 UTC (2026-12-12 local). Tracing build on C3 COM4, ELF SHA-256 1652a3f07347fd86d7fbf9b39f0ff9e4c8167c3c04bde662a7b63459a36dfb4a. All firmware profiles and 31 tests passed. App-only flash, matching startup tuning. Initial monitor timed out before the operator returned, without triggering RF. Rearmed as hw044b. Operator confirmed power-cut jog on isolated blind 5. One `bench trace 0x50` (32-byte preamble, 868950104 Hz) with chat-trigger delay unmeasured. No pairing or movement command.
+
+C3 reported CRC-valid 29 from A38F05 addressed to 2D213C, byte-identical to the DevKit's decoded reply (payload 0440A38F0502DC046C). DevKit used corrected 868994934 Hz. Its capture did not yield a complete CRC-valid 28 this time, even over multiple offline decoder bitrates. Both boards returned to idle RX. No wire gaps or fragments. The operator later confirmed there was no second jog after the discovery request.
+
+C3 RMT armed 124 us after TX completion as measured by host timer calls on the C3. First two completed arms both reported 2229 words, one over the software limit, and the live receive adapter discarded each whole capture. The third reported 323 words, completed 691813 us after TX and produced the valid reply. The debug raw budget of 4096 words saved the first arm and part of the second, so no raw third arm was saved. The final C3 result still contains the fully decoded third-arm packet. This establishes that receive at this channel works after the TX handoff and that long noisy arms can fill the buffer. It does not show whether the earlier HW-042 motor reply fell in a discarded C3 arm. Next preserve decoding across saturated buffers, preferably with bounded partial reception and a regression test spanning a buffer boundary. Private originals and derived files under captures/local/hw044b-*.jsonl.
+
+## HW-045 — Continuous C3 receiver discovery trial preflight
+
+2026-12-12 local. Flashed the C3 app on COM4, bench ELF SHA-256 8ee89a6766665b282424946ef7cbeb103183978649fabd10fdc55e68dfe09ee3. DevKit stayed at 868994934 Hz. The operator reported one unexpected jog before performing the double power cut. The C3 trigger was absent and the discovery command had not run. The available DevKit recording had 11 raw blocks and yielded zero frames at 38.4 ksym/s. The moving blind and cause were unconfirmed. Keep this observation separate from the deliberate power-cut discovery trial. Raw passive capture under captures/local/hw045-armed-devkit.jsonl.
+
+After rearming as hw045b, the operator reported blind 5's jog following the deliberate double power cut. At 00:04:07 UTC the host triggered one traced discovery-only request at 868950104 Hz. The C3 armed GDO2 RX 126 us after TX completion and processed 143 callbacks, of which 139 were partial, with zero detected queue gaps. The trace saved its first 4096 RMT words. The C3 timed out without a discovery reply. The DevKit's nine saved blocks yielded no independently decoded request or reply at nominal settings or 38.4 ksym/s. Both captures closed normally and the C3 reported restored ordinary RX. This verifies chunk delivery on hardware. Successful hardware decoding of a reply across chunks remains to be verified. No pairing was tried. Originals are under captures/local/hw045b-*.jsonl.
+
+## HW-046 — Passive comparison with continuous C3 RMT reception
+
+2026-12-12 00:05:54 to 00:07:17 UTC. C3 COM4 at 868950104 Hz, ELF SHA-256 8ee89a6766665b282424946ef7cbeb103183978649fabd10fdc55e68dfe09ee3. DevKit stayed at 868994934 Hz. The operator tapped group 5 UP twice about five seconds apart on the repaired original Situo. No ESP transmission, power cut or PROG command.
+
+Host decoding found three byte-identical CRC-valid frames from C439C2 on both boards (counters 42539, 42540 and 42542). The DevKit also decoded counter 42538. The C3 delivered 10666 blocks across 5382 callbacks, with no gaps or dropped blocks reported. Each matching C3 burst delivered a partial callback before its final callback. Each frame decoded from its final callback alone, so the trial verified preservation of real RF after a full receive chunk. It did not demonstrate a frame split across callbacks or a valid 2W reply accepted by the live firmware decoder.
+
+The C3 restored the original idle RX settings. The host timed out because the capture summary omitted a comma between the dropped and chunks fields. The malformed response is retained as a wire fragment. Both boards' original captures and derived frames are under captures/local/hw046-*.jsonl.
+
+Follow-up hw046b fixed the missing comma, rebuilt all profiles, passed symbol checks and 31 tests, and flashed the C3 app on COM4. Installed ELF SHA-256 71cf3afc48411250d4b523451849744c6e50717c9e4976c6ff9dfdeb7ebf5cd9. A 75-second passive capture with no requested remote input completed normally with a parseable summary, 10697 blocks, 5375 callbacks, zero dropped blocks and zero detected RX gaps. The C3 restored idle RX. No TX. Raw data under captures/local/hw046b-direct-c3.jsonl.
+
+## HW-047 — On-device decoding across partial callbacks
+
+2026-12-12 00:15:13 to 00:16:28 UTC. C3 COM4 at 868950104 Hz with 48-word passive diagnostic callbacks, ELF SHA-256 943c804aacfd2ba2f8869cab1c203a7db0e82ee5a2ca86644c3a152daaf8d88b. DevKit stayed at 868994934 Hz. The operator tapped group 5 UP twice about five seconds apart. No ESP TX, power cut or PROG command.
+
+C3 processed 26807 callbacks across 169 arms with zero detected RX gaps. It counted five CRC-valid split frames. The USB diagnostic only preserved the last because pending reports could overwrite each other in the single USB output buffer. The surviving frame was captured in burst 82, callback 10258, and matched the independent DevKit decode byte for byte (source C439C2, command 20, counter 42548). DevKit decoded five CRC-valid frames. Both receivers completed and restored idle RX. Raw DevKit and C3 diagnostic records are under captures/local/hw047-*.jsonl.
+
+The C3 now drains pending output during split capture and counts a report dropped if the USB buffer is still occupied. Rebuilt, passed profile checks, flashed app-only and confirmed idle RX on ELF SHA-256 4335d731e38957a44e9a0a13abf742f3be8ff99ee08af5d8c156efd76f9ae395. Streaming several reports was not rechecked with the remote. The next controlled test is discovery only on isolated blind 5, with the DevKit capturing the outgoing request and the C3 listening for the reply.
+
+## HW-048 — Verified discovery-only request and reply from blind 5
+
+2026-12-12 00:18:35 UTC (01:18:35 local). The operator reported the deliberate double-power-cut jog with only blind 5 powered. The C3 bench build on COM4, ELF SHA-256 4335d731e38957a44e9a0a13abf742f3be8ff99ee08af5d8c156efd76f9ae395, ran one traced discovery-only request at 868950104 Hz. The independent DevKit captured a CRC-valid request 28 from 2D213C to 00003B and a CRC-valid reply 29 about 806 ms later by callback timestamps, using 868994934 Hz. The reply hex d1002d213ca38f05290440a38f0502dc0abe6495 from A38F05 to 2D213C matched the live C3 result byte for byte.
+
+The C3 armed GDO2 RX 126 us after TX completion. It processed 58 callbacks, 56 partial, with zero detected RX gaps. The raw trace retained the first 4096 words, before the reply, so the exact callback boundary for the reply cannot be reconstructed. Both boards completed capture. This meets the discovery-only verification criterion after HW-047. No pairing command was issued. Originals under captures/local/hw048-*.jsonl.
+
+## HW-049 — Addressed pairing timed out after blind 5 replied
+
+2026-12-12 00:20:47 UTC (01:20:47 local). Only blind 5 powered per test setup, operator reported the deliberate double-power-cut jog. One addressed pairing attempt from C3 COM4 with ELF SHA-256 4335d731e38957a44e9a0a13abf742f3be8ff99ee08af5d8c156efd76f9ae395 at 868950104 Hz. DevKit monitor at 868994934 Hz decoded a CRC-valid outgoing request 28 identical to HW-048, followed about 494 ms later by a CRC-valid reply 29 from A38F05 to 2D213C. No valid follow-up, challenge or key confirmation was observed. The C3 timed out after eight seconds, with confirmed and saved both false. No retry or movement request.
+
+The reply's source, destination, command and CRC satisfy the static checks in iohc_accept_reply in firmware/components/iohc_controller/exchange.c for IOHC_WAIT_DISCOVERY. The bench pairing path currently exposes only the final result, so HW-049 cannot distinguish a missed decode from failure after an accepted reply. Next instrument callback counts and gaps, valid frame and acceptance events, and follow-up TX outcome for the pairing path. Keep frame payloads private during any key exchange. Raw originals under captures/local/hw049-*.jsonl.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

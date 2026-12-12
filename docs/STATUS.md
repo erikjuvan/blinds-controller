@@ -1,5 +1,61 @@
 # Current project status
 
+**2026-12-12.** [HW-049](EXPERIMENTS.md#hw-049--addressed-pairing-timed-out-after-blind-5-replied) timed out after an independently verified discovery reply from isolated blind 5. C3 reported no pairing confirmation or saved enrollment. The pairing feature branch has offline-tested stage diagnostics awaiting a C3 flash and live verification.
+
+**2026-12-12.** [HW-048](EXPERIMENTS.md#hw-048--verified-discovery-only-request-and-reply-from-blind-5) verified the C3 discovery request on the DevKit. Both receivers decoded the identical CRC-valid reply from blind 5 (A38F05). The C3 processed 56 partial callbacks with zero gaps. The discovery-only criterion for considering an isolated blind 5 pairing trial is met. No pairing was attempted.
+
+**2026-12-12.** [HW-047](EXPERIMENTS.md#hw-047--on-device-decoding-across-partial-callbacks) verified on-device CRC decoding of a split Situo frame against independent DevKit bytes. The passive C3 counted five split frames with zero detected RX gaps. One report survived because the USB output buffer was overwritten. Fixed and flashed report draining and verified idle RX. Next run discovery only on isolated blind 5 with both boards recording.
+
+**2026-12-12.** [HW-046](EXPERIMENTS.md#hw-046--passive-comparison-with-continuous-c3-rmt-reception) captured three byte-identical Situo frames on both boards. Real frames arrived after partial C3 callbacks without a gap. All three decoded from the final callback alone. A malformed status response caused a host timeout even though C3 idle RX was restored. Fixed and flashed the status response. A 75-second passive smoke test completed cleanly and restored idle RX. Cross-callback framing remains an offline-tested case.
+
+**2026-12-12.** [HW-045](EXPERIMENTS.md#hw-045--continuous-c3-receiver-discovery-trial-preflight) verified continuous RMT chunk delivery on the C3 after one discovery-only request to isolated blind 5. The C3 processed 139 partial chunks with no detected gaps. Neither receiver decoded a reply and DevKit did not independently verify the request. Next use a known RF source to verify on-device decoding during partial reception before attempting enrollment.
+
+**2026-12-12.** [HW-044](EXPERIMENTS.md#hw-044--traced-fixed-channel-discovery-after-tx) verified blind 5's same-channel discovery reply on both receivers. The C3 discarded two saturated RMT captures before decoding the reply in the third. The operator confirmed no second jog despite the decoded reply. Next retain decoding across saturated captures and verify with discovery before retrying enrollment.
+
+**2026-12-12.** [HW-043](EXPERIMENTS.md#hw-043--passive-c3-pairing-receive-path) decoded two Situo UP presses using the C3 pairing GDO2 input. Both boards agreed on four frames. C3 had 98 zero-word arms of 147. Direct receive works while already listening. Investigate capture saturation and the post-TX receive handoff with discovery only before repeating pairing.
+
+**2026-12-12.** [HW-042](EXPERIMENTS.md#hw-042--first-isolated-pairing-attempt) obtained a valid DevKit discovery reply about 30 ms after the request, while the C3 pairing receiver timed out before sending key initiation. No confirmation, saved enrollment or second jog reported. Fixed the USB result encoder length in the pairing worktree. Next verify the C3 pairing receive path before repeating.
+
+**2026-12-12.** [HW-041](EXPERIMENTS.md#hw-041--pairing-firmware-passive-bring-up) flashed the C3 with the offline-validated single-motor pairing build on feature/single-motor-pairing. Passive reception passed. DevKit unchanged. Live pairing of isolated blind 5 (A38F05) remains pending.
+
+**2026-12-11.** Offline replay of the saved HW-036 29 reply through the native controller accepted A38F05, rejected the same reply when a different target was selected, and generated a directed 31 in memory. All five existing native tests passed. The bench command remains discovery-only. Next develop offline checks for explicit single-motor enrollment. No pairing or motor movement verified.
+
+**2026-12-11.** [HW-040](EXPERIMENTS.md#hw-040--recorded-short-prog-repeat-on-blind-5) reproduced the short group 5 PROG jog. Both receivers decoded 39 and 30 during the tap and a valid UP execute during the final control press. No blind response to either UP or UP+DOWN. Motor association remains unresolved.
+
+**2026-12-11.** [HW-039](EXPERIMENTS.md#hw-039--verified-group-5-up-after-short-prog) decoded the group 5 UP execute and two companion frames on both boards. No motor movement or sound during the recorded press or earlier HW-038 UP trial.
+
+**2026-12-11.** [HW-038](EXPERIMENTS.md#hw-038--operator-observed-short-prog-response) records an operator-only trial. Blind 5 jogged at final power-on, then again after a short Situo PROG press about 30 s later. No ESP discovery. A subsequent group 5 UP press caused no movement. Verify that UP sends a valid execute frame before any further programming.
+
+**2026-12-11.** [HW-037](EXPERIMENTS.md#hw-037--same-channel-discovery-repeat) held both radios on the request channel after the blind 5 power-cut jog. An offline decoder override recovered the one CRC-valid request. Neither radio recorded a decoded reply. Both returned to RX. Operator reported a second jog after discovery despite no decoded motor reply.
+
+**2026-12-11.** [HW-036](EXPERIMENTS.md#hw-036--blind-5-discovery-after-power-cut-jog) obtained the first CRC-valid motor discovery response. Isolated blind 5 jogged after the double cut, then node A38F05 replied with 29 to one C3 28. Operator confirmed one additional up/down jog after the discovery request. DevKit captured both packets on 868.95 MHz nominal. Both radios back in RX. Pairing and settings unchanged by the test.
+
+**2026-12-11.** [HW-034](EXPERIMENTS.md#hw-034--blind-5-double-power-cut) recorded the isolated blind 5 double power cut. Operator confirmed a back-and-forth jog after the final switch to ON. Both ESPs detected background only. No reset command sent.
+
+**2026-12-11.** [HW-033](EXPERIMENTS.md#hw-033--long-group-3-prog-hold) validated the same group 3 2E on both ESPs at 2.57 s into the RF sequence. Only repeating short 20 packets decoded around 7 to 8 s, with no measured LED timestamp. A later short RF sequence remains unattributed. Motor response unreported.
+
+**2026-12-11.** [HW-032](EXPERIMENTS.md#hw-032--situo-prog-across-all-five-groups) observed 39, 30 and short 20 from all five group addresses on both boards. Only group 5 sent 2E in this run, about 2.50 s into its longer RF sequence. Earlier group 3 did the same. Operator reported one all-LED flash after group 5 release, then confirmed that an approximately three-second PROG hold lights the group indication on all five groups. A continued hold to approximately seven to eight seconds turns the LEDs off. Follow-up RF and motor response unverified.
+
+**2026-12-11.** [Lost-remote review](DIAGNOSTICS.md#replacing-the-only-remote) confirmed a documented J4 io Protect reset and first-control commissioning path using a compatible handset. A settings-preserving replacement procedure exists in other Somfy guides. Exact applicability to 1210686B with a replacement Situo remains unverified. The German Protect guide specifies an already enrolled individual handset for full reset. The upstairs Situo association is unknown. The downstairs handset is unavailable and never operated an upstairs blind in prior tests. No hardware test.
+
+**2026-12-11.** [HW-031](EXPERIMENTS.md#hw-031--close-range-situo-prog-repeat) produced a stronger signal and one byte-identical CRC-valid 39 on both boards. Partial 30 and 20 frames repeat the previous pattern. No 2E observed in this shorter burst. No LED indication, movement or sound reported.
+
+**2026-12-11.** [HW-030](EXPERIMENTS.md#hw-030--situo-group-3-prog-hold) observed matching partial group 3 frames on both receivers after one PROG hold, including the short 20 and 2E payloads seen in the external J406 trace. Measured tails did not establish the final CRC byte. No jog reported, so the motor programming window remains unconfirmed.
+
+**2026-12-11.** [PROG procedure review](DIAGNOSTICS.md#capturing-a-situo-prog-press) confirmed the separate opening and enrollment gestures in the Somfy guides. An upstairs-only jog test with downstairs powered requires a confirmed exclusive Situo group. Local associations remain unknown. No new RF test.
+
+**2026-12-11.** [HW-029](EXPERIMENTS.md#hw-029--nearby-group-3-down-check) captured nearby RF on both receivers but no decoded DOWN packet. No blind moved or made a sound. HW-028 already established valid DOWN RF for group 3. Further ordinary repeats have limited diagnostic value. The next distinct check is to establish one motor's existing remote association or confirm a supported programming window.
+
+**2026-12-11.** [HW-028](EXPERIMENTS.md#hw-028--repaired-situo-five-group-control-check) recorded five distinct Situo group sources. Groups 1 through 3 decoded DOWN execute frames, and groups 4 and 5 yielded only companion frames. The operator reported no movement or sound. Next verify one upstairs motor's supply and identify its individual isolator.
+
+**2026-12-11.** [HW-027](EXPERIMENTS.md#hw-027--repaired-situo-front-control-reference) mapped valid one-way RF to UP, DOWN, MY/STOP and both wheel directions after the pull-up repair. The selector switched group locally without detected RF. The two measured groups use distinct source addresses. Blind response and PROG behavior remain unresolved.
+
+**2026-12-11.** [HW-026](EXPERIMENTS.md#hw-026--situo-my-input-pull-up-repair) records the owner's repair of the original upstairs remote. A 1 MΩ pull-up brought the released MY input from 0 V to 2.7 V, matching the other inputs. The owner reports normal button operation. HW-027 subsequently confirmed RF output.
+
+**2026-12-11.** [HW-025](EXPERIMENTS.md#hw-025--single-presses-on-the-upstairs-situo) detected no carrier or frames at 868.95 MHz from single UP, MY/STOP and DOWN presses in separate loss-free recordings. The earlier mixed test captured wheel-like traffic. Both tests preceded the pull-up repair.
+
+**2026-12-11.** [HW-024](EXPERIMENTS.md#hw-024--upstairs-situo-rf-with-silent-leds) recorded 12 CRC-valid one-way frames from the original upstairs remote despite the LEDs going quiet after the first UP press. Late bursts match earlier wheel captures. No definite UP or DOWN frame identified. Next record one control per capture.
+
 **2026-12-11.** [Discovery source review](PROTOCOL.md#j406-discovery-evidence-after-hw-018) found same-channel-only listening leaves two likely reply channels unobserved, with no confirmed pairing window. Next develop offline checks and split-channel reception before considering another authorized trial. The separate [Situo photo review](STM8L_REVERSE_ENGINEERING.md#photo-evidence-and-pad-map) identifies STM8L151C8U6 and a labeled SWIM1 pad. The [STVP read attempt](STM8L_REVERSE_ENGINEERING.md#first-swim-connection-result) reached the chip after the isolation board was removed and reported readout protection. No dump was obtained. The [R8 pull-up repair](STM8L_REVERSE_ENGINEERING.md#r8-pull-up-repair) restored the released MCU input from 0 V to 2.7 V and the owner reports normal button operation. C1's role remains unknown. [Published bypass research](STM8L_REVERSE_ENGINEERING.md#if-readout-protection-is-confirmed) covers a different STM8L part.
 
 **2026-12-11.** [SW-010](EXPERIMENTS.md#sw-010--offline-waveform-comparison-for-test-2) found valid discovery framing and comparable bit timing. The operator observed no reaction. The working 1W remotes show much longer initial activity than the single 2W probe. Verify 2W discovery timing and motor discoverability before changing the probe. No RF commands were issued for Test 2.
