@@ -43,9 +43,9 @@ The remote's battery ran out and was then removed for approximately two weeks. A
 
 An identical working installation and remote are available downstairs for authorized comparative testing.
 
-At one point, after a power interruption, all five motors moved briefly. Later, four of the five apparently responded to operation of the downstairs installation. All five are currently fully raised and unresponsive. The cause of this behaviour is unknown.
+At one point, after a power interruption, all five motors moved briefly. Later, four of the five apparently responded to operation of the downstairs installation. At the start of the investigation all five were reported raised and unresponsive. The cause of this behaviour is unknown.
 
-Repeated double power interruption attempts have not produced the expected motor jog.
+Several early double power interruption attempts produced no observed jog. Later recovery trials restored normal Situo operation on all five matching groups.
 
 The diagnostic system must help investigate these observations without altering existing motor configuration.
 

@@ -1,5 +1,33 @@
 # Current project status
 
+**2026-12-13.** [HW-084](EXPERIMENTS.md#hw-084--blind-5-recovered-on-situo-group-4-and-transferred-to-group-5) records blind 5's recovery on temporary group 4 and transfer to group 5. The operator confirmed that group 5 works and group 4 no longer moves blind 5. This completed recovery of ordinary Situo control.
+
+**2026-12-13.** [HW-083](EXPERIMENTS.md#hw-083--blind-1-recovered-on-situo-group-5-and-transferred-to-group-1) records the operator-reported recovery of blind 1 on group 5 and transfer to group 1. Both receivers decoded ordinary group 1 commands. The latest reported handset mappings are blinds 1–4 on their matching groups.
+
+**2026-12-13.** [HW-082](EXPERIMENTS.md#hw-082--blind-2-recovered-on-situo-group-5-and-transferred-to-group-2) records blind 2's confirmed normal control on group 5 after the double cut and the operator-reported completion of the transfer to group 2. Both receivers decoded ordinary group 2 traffic and a later group 5 programming frame. The latest reported handset mappings are blind 2 to group 2, blind 3 to group 3, and blind 4 to group 4.
+
+**2026-12-13.** [HW-081](EXPERIMENTS.md#hw-081--blind-3-moved-from-situo-group-5-to-group-3) records the successful transfer of blind 3 to Situo group 3 and removal from group 5, as confirmed by the operator. Both receivers decoded a group 3 programming frame and later ordinary commands. The current confirmed mappings are blind 3 to group 3 and blind 4 to group 4.
+
+**2026-12-13.** [HW-080](EXPERIMENTS.md#hw-080--situo-group-5-restored-ordinary-control-of-blind-3) records the initial recovery of ordinary control of blind 3 on Situo group 5, as confirmed by the operator. Both receivers decoded ordinary group 5 traffic. The programming exchange was unresolved in the capture.
+
+**2026-12-13.** [HW-079](EXPERIMENTS.md#hw-079--situo-group-3-captured-without-recovery-of-blind-3-control) recorded normal group 3 traffic on both receivers and one `0x30` programming frame in the first window. The operator reported a jog but no response to ordinary group 3 buttons. The timing of the jog and the reported PROG press relative to the captured frames remains unresolved. Blind 3's individual radio address remains unknown.
+
+**2026-12-13.** [HW-078](EXPERIMENTS.md#hw-078--blind-4-moved-from-situo-group-5-to-group-4) records the operator's successful transfer of blind 4 to group 4 on the original Situo and removal from group 5.
+
+**2026-12-13.** [HW-077](EXPERIMENTS.md#hw-077--ordinary-group-5-commands-verified-with-blind-4-moving) captured CRC-valid commands from Situo group 5 while the operator confirmed blind 4 moved down, stopped, moved up and stopped. The captured source was the handset's group address `C439C2`. No frame sourced from the motor decoded on 868.95 MHz. This provides a working one-way reference.
+
+**2026-12-13.** [HW-076](EXPERIMENTS.md#hw-076--original-situo-group-5-recovered-ordinary-control-of-blind-4) is the first reported recovery of ordinary operation. The operator double-cut blind 4, saw it jog, selected group 5 on the original Situo and pressed PROG. The blind jogged again and then responded to normal commands on group 5. No RF capture accompanied the operation. Other group assignments and blind 4's radio address remain unknown.
+
+**2026-12-13.** [HW-075](EXPERIMENTS.md#hw-075--observed-position-repeat-of-blind-4-double-cut-discovery) repeated the isolated blind 4 double interruption and five-second discovery timing. The operator watched the blind descend about 30 cm after final ON, ending about 60–70 cm below the top. The C3 timed out on 868.95 MHz and the DevKit saved no blocks on 869.85 MHz. Both boards returned to idle RX, and the relay reported ON.
+
+**2026-12-13.** [HW-074](EXPERIMENTS.md#hw-074--blind-4-discovery-after-the-full-double-interruption) followed the full blind 4 double interruption with one discovery probe 5 seconds after final ON. Neither receiver decoded a reply on 868.95 or 869.85 MHz. The operator observed that the blind was farther down afterward, with the movement timing unknown. Blind 4's address remains unknown. Both boards returned to idle RX, and the relay reported ON.
+
+**2026-12-13.** [HW-073](EXPERIMENTS.md#hw-073--blind-4-jogged-after-the-full-double-interruption) records the operator's blind 4 double interruption. Starting fully raised, the blind descended about 20–30 cm and then jogged. HW-072's ordinary off/on produced no reported movement. There was no bench RF probe during HW-073. The relay reported ON afterward.
+
+**2026-12-13.** [HW-072](EXPERIMENTS.md#hw-072--blind-4-discovery-after-a-measured-ordinary-offon) completed one ordinary blind 4 relay cut, with OFF and ON acknowledged 2.136 s apart. The discovery probe followed 5 seconds later. Neither receiver decoded a reply. Both boards returned to idle RX, and the relay reported ON.
+
+**2026-12-13.** [HW-071](EXPERIMENTS.md#hw-071--blind-4-discovery-after-an-ordinary-power-restoration) restored power to isolated blind 4 using the relay, already OFF at preflight, and issued one discovery probe 5 seconds after ON acknowledgment. Neither board decoded a reply. Both boards returned to idle RX, and the relay reported ON. The operator confirmed the relay served blind 4 only for this run.
+
 **2026-12-13.** The [blind 5 review](DIAGNOSTICS.md#reassessing-blind-5-after-hw-070) counted six key initiations across 16 Linux pairing attempts with stage logs, with no accepted key challenge. The recommended next step is to establish blind 5's commissioning state with Somfy equipment, then compare the prototype with a reference controller if the independent-controller work continues.
 
 **2026-12-13.** [HW-070](EXPERIMENTS.md#hw-070--directed-discovery-confirmation-verified-on-air) independently verified the directed `0x2C` on 869.85 MHz. The C3 sent `0x31` after the 1.5-second confirmation timeout. Neither receiver decoded `0x2D` or `0x3C` on that channel. No enrollment was confirmed or saved. The series stopped after the first attempt met the `0x2C` criterion.
