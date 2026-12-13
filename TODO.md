@@ -2,9 +2,9 @@
 
 ## Multiple blind channels
 
-- [ ] Replace the single identity record with versioned per-channel storage. Migrate the current blind 5 identity into channel 1 with its key and last reserved counter intact. Keep the migration repeatable after interruption.
-- [ ] Support up to five individually enrolled blind channels. Keep channel numbers separate from blind names and handset groups. Verify one additional blind first, then confirm independent control with both blinds powered before expanding.
-- [ ] Add channel 6 as an All blinds target that sends an action through each configured individual identity and reports per-blind transmit results. Measure group timing and STOP latency. Consider a separate shared RF identity only if a single group transmission is needed. It would occupy another control-point slot on each drive. The J406 guide specifies nine total control points and associated sensors per drive. [Somfy specifications](https://device.report/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316.pdf#page=19)
+- [ ] Replace the single identity record with versioned per-channel storage. Migrate the current blind 5 identity into CH5 with its ID, key and last reserved counter intact. Keep the migration repeatable after interruption.
+- [ ] Match CH1–CH5 to physical blinds 1–5. Verify the migrated CH5, then enroll blind 1 on CH1 and confirm independent control with both blinds powered before expanding.
+- [ ] Add CH6 as an All blinds target that sends an action through each configured individual identity and reports per-blind transmit results. Measure group timing and STOP latency. Consider a separate shared RF identity only if a single group transmission is needed. It would occupy another control-point slot on each drive. The J406 guide specifies nine total control points and associated sensors per drive. [Somfy specifications](https://device.report/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316.pdf#page=19)
 
 ## Situo controls in Python
 
