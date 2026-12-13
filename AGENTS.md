@@ -14,6 +14,47 @@ Read `PROJECT_SPEC.md` for the complete project requirements.
 - Review existing code, tests and Git history.
 - Do not repeat research or experiments that have already been documented unless verification is necessary.
 
+## Prompt classification
+User prompts may contain the following prefixes:
+
+TLDR:
+Q: "How does this work?" - Explain.
+T: "Do this." - Execute.
+P: "Would this approach work? - Evaluate a specific idea.
+D: "What should we do?" - Explore options.
+
+### Q: Question
+- Answer directly.
+- Add the question and response to a Q&A document if explicitly requested by the user or if you think the question and answer are of high value to keep as part of the repository.
+- Do not add every question and answer to the Q&A document to not pollute the repo.
+
+### T: Task
+- Implement the requested task.
+- Follow the established implementation workflow.
+- If implementation is deffered add it to TODO.md.
+
+### P: Proposal
+- Investigate feasibility.
+- Evaluate complexity, risks, and architectural impact.
+- Explain trade offs and provide recommendation.
+- If clearly feasible, beneficial and low risk add it to TODO.md,
+- otherwise request user approval or discussion before proceeding.
+- Never implement a proposal without explicit approval.
+
+### D: Design
+- Analyze the existing implementation and requirements.
+- Identify possible design approaches.
+- Compare alternatives.
+- Recommend the most suitable approach.
+- Identify potential risks and trade-offs.
+- Do not modify code or add tasks to TODO.md unless explicitly requested.
+- Ask clarifying questions when neccessary.
+
+### General rules
+- Prompts may contain multiple Q, T, P and D items.
+- If a prompt has no prefix infer intent from context.
+- Ask for clarification when intent is ambigous.
+
 ## Knowledge preservation
 
 The repository is the persistent source of project knowledge. Do not rely on conversation history or agent memory.
