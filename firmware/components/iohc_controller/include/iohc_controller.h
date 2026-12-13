@@ -52,6 +52,8 @@ typedef enum {
     IOHC_1W_UP,
     IOHC_1W_DOWN,
     IOHC_1W_STOP,
+    IOHC_1W_TILT_OPEN,
+    IOHC_1W_TILT_CLOSE,
     IOHC_1W_ADD,
     IOHC_1W_REMOVE,
 } iohc_oneway_action_t;

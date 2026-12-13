@@ -145,12 +145,24 @@ bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
         return iohc_frame_build_oneway(out, own, 0x30, payload, sizeof(payload));
     }
 
-    uint8_t signed_data[7] = {EXECUTE, 1, 0x43, 0, 0, 0, 0};
-    size_t signed_size = sizeof(signed_data);
+    uint8_t signed_data[9] = {EXECUTE, 1, 0x43, 0, 0, 0, 0, 0, 0};
+    size_t signed_size = 7; /* Execute opcode and six plain parameters. */
     switch (action) {
     case IOHC_1W_UP: break;
     case IOHC_1W_DOWN: signed_data[3] = 0xc8; break;
     case IOHC_1W_STOP: signed_data[3] = 0xd2; break;
+    case IOHC_1W_TILT_OPEN:
+    case IOHC_1W_TILT_CLOSE: {
+        /* Situo Venetian wheel frames from the Home IO Control corpus.
+         * Keep current travel position (D200) and apply one relative FP3 step. */
+        const uint16_t tilt_step = action == IOHC_1W_TILT_OPEN ? 0xcca2 : 0xcd2e;
+        signed_data[3] = 0xd2;
+        signed_data[5] = 0x20; /* FP3 present. */
+        signed_data[6] = (uint8_t)(tilt_step >> 8);
+        signed_data[7] = (uint8_t)tilt_step;
+        signed_size = sizeof(signed_data);
+        break;
+    }
     case IOHC_1W_REMOVE:
         signed_data[0] = 0x39;
         signed_data[1] = 0;
@@ -162,7 +174,7 @@ bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
                              0x55, 0x55, 0x55, 0x55};
     challenge_iv(signed_data, signed_size, tail, iv);
     if (!encrypt(key, iv, block)) return false;
-    uint8_t payload[14];
+    uint8_t payload[sizeof(signed_data) - 1 + 2 + CHALLENGE_SIZE];
     const size_t parameter_size = signed_size - 1;
     memcpy(payload, signed_data + 1, parameter_size);
     memcpy(payload + parameter_size, tail, 2);
