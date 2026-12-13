@@ -23,7 +23,8 @@ bool iohc_frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
                       const uint8_t *payload, size_t payload_size);
 bool iohc_frame_valid(const uint8_t *bytes, size_t size);
 bool iohc_frame_build_oneway(iohc_wire_frame_t *frame, const uint8_t src[3],
-                             uint8_t command, const uint8_t *payload, size_t payload_size);
+                             uint8_t control, uint8_t command,
+                             const uint8_t *payload, size_t payload_size);
 
 /* Pack alternating preamble, sync and 8N1 cells into MSB-first bytes.
  * Returns the exact symbol count. Unused low bits in the last byte are idle high. */
@@ -62,6 +63,7 @@ typedef enum {
     IOHC_1W_TILT_CLOSE,
     IOHC_1W_ADD,
     IOHC_1W_REMOVE,
+    IOHC_1W_OPEN_WINDOW,
 } iohc_oneway_action_t;
 
 bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,

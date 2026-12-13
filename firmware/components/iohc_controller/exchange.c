@@ -142,10 +142,11 @@ bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
         payload[17] = 1;
         payload[18] = (uint8_t)(sequence >> 8);
         payload[19] = (uint8_t)sequence;
-        return iohc_frame_build_oneway(out, own, 0x30, payload, sizeof(payload));
+        return iohc_frame_build_oneway(out, own, 0, 0x30, payload, sizeof(payload));
     }
 
     uint8_t signed_data[9] = {EXECUTE, 1, 0x43, 0, 0, 0, 0, 0, 0};
+    uint8_t control = 0;
     size_t signed_size = 7; /* Execute opcode and six plain parameters. */
     switch (action) {
     case IOHC_1W_UP: break;
@@ -168,6 +169,13 @@ bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
         signed_data[1] = 0;
         signed_size = 2;
         break;
+    case IOHC_1W_OPEN_WINDOW:
+        /* HW-088 and HW-094 show this authenticated 1W frame during the hold. */
+        control = LOW_POWER;
+        signed_data[0] = 0x2e;
+        signed_data[1] = 0;
+        signed_size = 2;
+        break;
     default: return false;
     }
     const uint8_t tail[6] = {(uint8_t)(sequence >> 8), (uint8_t)sequence,
@@ -179,7 +187,7 @@ bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
     memcpy(payload, signed_data + 1, parameter_size);
     memcpy(payload + parameter_size, tail, 2);
     memcpy(payload + parameter_size + 2, block, CHALLENGE_SIZE);
-    return iohc_frame_build_oneway(out, own, signed_data[0], payload,
+    return iohc_frame_build_oneway(out, own, control, signed_data[0], payload,
                                    parameter_size + 2 + CHALLENGE_SIZE);
 }
 
