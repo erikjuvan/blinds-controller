@@ -7,7 +7,8 @@ from elftools.elf.elffile import ELFFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = ("SCLK", "MISO", "MOSI", "CS", "DATA", "CARRIER")
-BENCH = {"bench_discover_parse", "iohc_cc1101_discover", "iohc_esp_radio_open"}
+BENCH = {"bench_discover_parse", "bench_scan_parse", "iohc_cc1101_probe",
+         "iohc_cc1101_discover", "iohc_esp_radio_open"}
 
 
 def verify(profile, target, pins, bench=False):

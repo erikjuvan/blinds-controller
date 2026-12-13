@@ -99,7 +99,7 @@ static bool fake_waveform(void *context, const uint32_t *words, size_t size, uin
     fake_t *f = context;
     assert(!f->armed && f->state == TX && size > 1 && deadline > f->now);
     assert((words[0] & 0x80008000u) == 0x80000000u);
-    uint8_t packed[64] = {0};
+    uint8_t packed[(IOHC_RADIO_MAX_SYMBOLS + 7) / 8] = {0};
     size_t bits = 0;
     for (size_t i = 0; i < size; ++i) {
         uint32_t word = words[i];
@@ -263,6 +263,17 @@ int main(void)
     assert(iohc_execute_stop(&controller, &out));
     assert(iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply) == IOHC_RADIO_TIMEOUT);
     assert(fake.strobes_tx == 1);
+    init(&fake, &chip, &request_tune, &radio);
+    assert(iohc_cc1101_probe(&radio, own, 513, 200000) == IOHC_RADIO_INVALID);
+    assert(iohc_cc1101_probe(&radio, own, 48, 1) == IOHC_RADIO_TIMEOUT);
+    assert(fake.strobes_tx == 0);
+    assert(iohc_cc1101_probe(&radio, own, 512, 200000) == IOHC_RADIO_PROBE_SENT);
+    assert(fake.waveforms == 1 && fake.tx_commands[0] == 0x28 && fake.tx_preambles[0] == 512);
+    assert(fake.state == IDLE && !fake.armed);
+    init(&fake, &chip, &request_tune, &radio);
+    fake.busy = true;
+    assert(iohc_cc1101_probe(&radio, own, 48, 200000) == IOHC_RADIO_TX_DENIED);
+    assert(fake.waveforms == 0 && fake.strobes_tx == 1);
 
     init(&fake, &chip, &request_tune, &radio);
     fake.busy = true;

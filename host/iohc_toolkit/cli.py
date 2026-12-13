@@ -10,6 +10,7 @@ import serial
 from .analyzer import summarize
 from .capture import Recorder, SCHEMA_VERSION, export, json_line, load_records, utc_now
 from .decoder import decode_records
+from .discovery import run_scan
 from .transport import LinkError, SerialLink, devices, record_from_line
 
 
@@ -39,7 +40,7 @@ def print_json(message) -> None:
     print(json.dumps(message, indent=2, ensure_ascii=True), flush=True)
 
 
-def record_session(args, link: SerialLink) -> None:
+def record_session(args, link: SerialLink, *, ready=None, stop=None) -> None:
     info = link.request("info")
     if info.get("schema") != SCHEMA_VERSION:
         raise LinkError("unsupported firmware schema")
@@ -64,9 +65,11 @@ def record_session(args, link: SerialLink) -> None:
         statistics = None
         try:
             link.request("capture start", observe)
+            if ready is not None:
+                ready.set()
             deadline = time.monotonic() + args.seconds if args.seconds is not None else float("inf")
             health_check = time.monotonic() + 3
-            while time.monotonic() < deadline:
+            while time.monotonic() < deadline and (stop is None or not stop.is_set()):
                 line = link.read_line(min(deadline, health_check))
                 if line is not None:
                     observe(line, record_from_line(line))
@@ -95,7 +98,8 @@ def record_session(args, link: SerialLink) -> None:
 
     if statistics is None:
         raise LinkError("capture recording saved with an unconfirmed stop")
-    print_json(statistics)
+    if ready is None:
+        print_json(statistics)
 
 
 def add_decode_options(parser) -> None:
@@ -112,6 +116,15 @@ def make_parser():
     bench = commands.add_parser("bench-discover", help="send one discovery probe on isolated bench equipment")
     bench.add_argument("port")
     bench.add_argument("--pa-byte", type=pa_byte, required=True, help="verified CC1101 PA setting (0xNN)")
+    scan = commands.add_parser("bench-scan", help="active discovery with recorded reply windows")
+    scan.add_argument("port")
+    scan.add_argument("output", type=Path, help="new directory for raw recordings and decoded frames")
+    scan.add_argument("--pa-byte", type=pa_byte, required=True)
+    scan.add_argument("--listen", choices=("other", "all", "same", "1", "2", "3"), default="other")
+    scan.add_argument("--attempts", type=int, choices=(1, 2, 3), default=1)
+    scan.add_argument("--preamble-bytes", type=positive_int, default=32, metavar="4..512")
+    scan.add_argument("--monitor-port", help="optional receive-only DevKit on a separate port")
+    scan.add_argument("--monitor-hz", type=positive_int, help="absolute DevKit tuning including correction")
     for action in ("info", "status", "registers", "reset", "stop", "statistics",
                    "configure", "rssi", "capture"):
         command = commands.add_parser(action)
@@ -157,6 +170,8 @@ def main(argv=None) -> int:
             with args.output.open("xb") as file:
                 for frame in decode_records(load_records(args.source), args.bitrate, args.invert):
                     file.write(json_line(frame))
+        elif args.action == "bench-scan":
+            print_json(run_scan(args, SerialLink, record_session))
         else:
             with SerialLink(args.port, baudrate=args.baud) as link:
                 if args.action in requests:

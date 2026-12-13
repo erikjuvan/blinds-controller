@@ -180,6 +180,7 @@ def pulse_bits(record: dict, bitrate: int, invert: bool = False) -> str:
 def decode_records(records, bitrate: int | None = None, invert: bool = False):
     """Yield derived frames tagged with their source segment and bit offset."""
     rates = {}
+    fallback = 38400
     stream = BitStreamDecoder()
     last = context = None
     for record in records:
@@ -188,6 +189,8 @@ def decode_records(records, bitrate: int | None = None, invert: bool = False):
                 rates[record["config_id"]] = record["bitrate"]
             elif record["type"] == "session":
                 settings = record.get("radio", {})
+                # The scan changes config_id on every retune, but keeps the original PHY.
+                fallback = settings.get("bitrate", 38400) if record.get("label") == "discovery_scan" else 38400
                 if settings.get("bitrate", 0) > 0:
                     rates[settings["config_id"]] = settings["bitrate"]
             continue
@@ -198,7 +201,7 @@ def decode_records(records, bitrate: int | None = None, invert: bool = False):
             stream = BitStreamDecoder()
             context = {"key": key, "first_seq": record["seq"]}
         last = record["seq"]
-        rate = bitrate or rates.get(record["config_id"], 38400)
+        rate = bitrate or rates.get(record["config_id"], fallback)
         results = stream.feed(pulse_bits(record, rate, invert), record["final"])
         yield from _derived(results, context, last)
         if record["final"]:

@@ -233,6 +233,154 @@ class FakeSerial:
         self.closed = True
 
 
+class ScanLink:
+    def __init__(self, devkit=False):
+        self.devkit = devkit
+        self.hz = 868995000 if devkit else 868950000
+        self.active = False
+        self.buffer = bytearray()
+        self.blocks = self.dropped = 0
+        self.commands = []
+        self.pending = []
+        self.outcome = "recorded"
+        self.supported = True
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def read_line(self, deadline):
+        import time
+        time.sleep(0.001)
+        return None
+
+    def request(self, cmd, observe=None, timeout=4):
+        self.commands.append(cmd)
+        if cmd == "info":
+            return dict(profile="devkit-rx" if self.devkit else "supermini-bench",
+                        schema=1, radio_ready=True, capture_ready=True, bench_scan=self.supported)
+        if cmd.startswith("radio frequency "):
+            assert not self.active
+            self.hz = int(cmd.split()[-1])
+        if cmd == "radio status" or cmd.startswith("radio frequency "):
+            return dict(requested_hz=self.hz, marcstate=13, config_id=1, bitrate=38383)
+        if cmd == "radio registers":
+            return {}
+        if cmd in ("capture start", "capture stop") or cmd.startswith("bench scan "):
+            assert cmd.startswith("bench scan ") != self.devkit
+            self.active = cmd == "capture start"
+            if self.active:
+                return {"ok": True}
+            for record in self.pending:
+                observe((json.dumps(record) + "\n").encode(), record)
+            self.blocks += len(self.pending)
+            if not self.devkit:
+                if self.outcome == "error":
+                    raise LinkError("unconfirmed command")
+                return dict(own="112233", result=self.outcome, dropped=self.dropped,
+                            blocks=len(self.pending))
+        else:
+            assert cmd == "capture statistics", cmd
+        return dict(active=self.active, dropped=self.dropped, blocks=self.blocks, rearm_errors=0)
+
+
+class DiscoveryScanTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.output = Path(temp.name) / "trial"
+        self.c3, self.devkit = ScanLink(), ScanLink(True)
+        self.stdout = io.StringIO()
+
+    def scan(self, *args):
+        def connect(port, baudrate):
+            self.assertIn((port, baudrate), [("C3", 115200), ("DEV", 921600)])
+            return self.c3 if port == "C3" else self.devkit
+        with patch("iohc_toolkit.cli.SerialLink", side_effect=connect), \
+                redirect_stdout(self.stdout), redirect_stderr(io.StringIO()):
+            return main(["bench-scan", "C3", str(self.output), "--pa-byte", "0x50", *args])
+
+    def probes(self):
+        return [s for s in self.c3.commands if s.startswith("bench ")]
+
+    def test_defaults_and_exclusive_output(self):
+        self.assertEqual(self.scan(), 0)
+        self.assertEqual(self.scan(), 1)
+        self.assertEqual(self.probes(), ["bench scan 0x50 32 other"])
+
+    def test_unexpected_and_corrupt_frames_preserved_before_valid_reply(self):
+        good = with_crc(bytes.fromhex("c80011223344556629"))
+        wires = [with_crc(bytes.fromhex("c800112233445566fe")),
+                 with_crc(bytes.fromhex("c80012345644556629")), good[:-1] + bytes([good[-1] ^ 1]), good]
+        self.c3.pending = [dict(at_clock(SYNC + cells(wire), seq=i), burst=i, config_id=i,
+                                frequency_hz=869849823) for i, wire in enumerate(wires, 1)]
+        self.assertEqual(self.scan("--attempts", "3", "--preamble-bytes", "48", "--listen", "3"), 0)
+        self.assertEqual(self.probes(), ["bench scan 0x50 48 3"])
+        frames = [json.loads(line) for line in (self.output / "1-c3.frames.jsonl").read_text().splitlines()]
+        self.assertEqual([f["eligible"] for f in frames], [False, False, False, True])
+        self.assertEqual([f["raw_hex"] for f in frames], [w.hex() for w in wires])
+
+    def test_monitor_reply_stops_attempts_and_restores_frequency(self):
+        self.devkit.pending = [at_clock(SYNC + cells(with_crc(bytes.fromhex("c80011223344556629"))))]
+        self.assertEqual(self.scan("--monitor-port", "DEV", "--monitor-hz", "868295000",
+                                   "--attempts", "3"), 0)
+        self.assertEqual(len(self.probes()), 1)
+        self.assertEqual(self.devkit.hz, 868995000)
+        self.assertFalse(self.devkit.active)
+        self.assertEqual(len(json.loads(self.stdout.getvalue())[0]["recordings"]["1-devkit"]["replies"]), 1)
+
+    def test_monitor_cleanup_on_uncertain_transmission(self):
+        self.c3.outcome = "error"
+        self.assertEqual(self.scan("--monitor-port", "DEV", "--monitor-hz", "869895000",
+                                   "--attempts", "3"), 1)
+        self.assertEqual(len(self.probes()), 1)
+        self.assertFalse(self.devkit.active)
+        self.assertEqual(self.devkit.hz, 868995000)
+
+    def test_no_retry_without_c3_capture_blocks(self):
+        self.assertEqual(self.scan("--attempts", "3"), 0)
+        self.assertEqual(len(self.probes()), 1)
+
+    def test_explicit_retries_on_recorded_noise(self):
+        self.c3.pending = [at_clock("10101010")]
+        self.assertEqual(self.scan("--attempts", "3", "--listen", "all"), 0)
+        self.assertEqual(self.probes(), ["bench scan 0x50 32 all"] * 3)
+
+    def test_no_retry_after_busy(self):
+        self.c3.outcome = "channel_busy"
+        self.assertEqual(self.scan("--attempts", "3"), 0)
+        self.assertEqual(len(self.probes()), 1)
+
+    def test_no_retry_on_loss(self):
+        self.c3.dropped = 1
+        self.assertEqual(self.scan("--attempts", "3"), 0)
+        self.assertEqual(len(self.probes()), 1)
+
+    def test_wrong_profile_or_invalid_options_never_transmit(self):
+        self.assertEqual(self.scan("--preamble-bytes", "513"), 1)
+        self.assertEqual(self.scan("--monitor-port", "c3"), 1)
+        self.assertEqual(self.scan("--monitor-hz", "868295000"), 1)
+        self.c3.devkit = True
+        self.assertEqual(self.scan(), 1)
+        self.assertEqual(self.probes(), [])
+
+    def test_old_firmware_never_probed(self):
+        self.c3.supported = False
+        self.assertEqual(self.scan(), 1)
+        self.assertEqual(self.probes(), [])
+
+    def test_retunes_never_stitch_a_reply_across_channels(self):
+        bits = SYNC + cells(with_crc(bytes.fromhex("c80011223344556629")))
+        first = at_clock(bits[:70], final=False)
+        last = at_clock(bits[70:], seq=2)
+        self.assertEqual(len(list(decode_records([first, last]))), 1)
+        self.c3.pending = [first, dict(last, config_id=2, frequency_hz=868249878)]
+        self.assertEqual(self.scan(), 0)
+        self.assertEqual((self.output / "1-c3.frames.jsonl").read_bytes(), b"")
+
+
 class SerialTests(unittest.TestCase):
     @patch("iohc_toolkit.cli.SerialLink")
     def test_devkit_uart_rate(self, serial_link):

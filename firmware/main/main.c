@@ -212,11 +212,145 @@ static void change_setting(const char *command)
 }
 
 #ifdef IOHC_ENABLE_BENCH
+typedef struct {
+    unsigned dwells, visits[3];
+    int64_t first_rx_us;
+    uint32_t blocks, dropped;
+} scan_stats_t;
+
+static bool drain_scan(void)
+{
+    static rf_block_t block;
+    int64_t limit = esp_timer_get_time() + 100000;
+    while (rf_capture_pending() || !host_transport_ready()) {
+        if (esp_timer_get_time() >= limit) return false;
+        if (host_transport_ready() && rf_capture_pop(&block)) send_block(&block);
+        else vTaskDelay(1);
+    }
+    return true;
+}
+
+/* The adapter has released both pins. Keep the existing partial RX recorder
+ * and its sequence numbers. Never join runs across a retune. */
+static bool scan_replies(const bench_scan_t *plan, const cc1101_tuning_t channels[3],
+                         int64_t sent_us, scan_stats_t *stats)
+{
+    static rf_block_t block;
+    const int64_t deadline = sent_us + 2000000;
+    const rf_statistics_t before = rf_capture_statistics();
+    if (gpio_set_direction(CONFIG_IOHC_GPIO_CARRIER, GPIO_MODE_INPUT) != ESP_OK ||
+        rf_capture_init(CONFIG_IOHC_GPIO_DATA) != ESP_OK) return false;
+    capture_ok = true;
+    while (esp_timer_get_time() < deadline) {
+        const unsigned index = stats->dwells % plan->count;
+        tuned = channels[index];
+        const bool ready = stats->dwells ? cc1101_apply(&radio, &tuned) : cc1101_start(&radio, &tuned);
+        if (!ready) return false;
+        ++config_id;
+        if ((plan->count > 1 ? rf_capture_start_scan() : rf_capture_start()) != ESP_OK) return false;
+        const int64_t start = esp_timer_get_time();
+        if (!stats->dwells) stats->first_rx_us = start - sent_us;
+        ++stats->dwells;
+        ++stats->visits[index];
+        int64_t last = -1;
+        while (esp_timer_get_time() < deadline) {
+            rf_capture_service();
+            if (!rf_capture_active()) return false;
+            const int64_t elapsed = esp_timer_get_time() - start;
+            if (gpio_get_level(CONFIG_IOHC_GPIO_CARRIER)) last = elapsed;
+            if (plan->count > 1 && bench_dwell_done(elapsed, last)) break;
+            if (host_transport_ready() && rf_capture_pop(&block)) send_block(&block);
+            else ulTaskNotifyTake(pdTRUE, 1);
+        }
+        if (rf_capture_stop() != ESP_OK || !drain_scan()) return false;
+    }
+    const rf_statistics_t after = rf_capture_statistics();
+    stats->blocks = after.blocks - before.blocks;
+    stats->dropped = after.dropped - before.dropped;
+    return stats->dwells && stats->first_rx_us < 2000000 && after.rearm_errors == before.rearm_errors;
+}
+
+static bool scan_tuning(const bench_scan_t *plan, cc1101_tuning_t channels[3])
+{
+    for (unsigned i = 0; i < plan->count; ++i) {
+        cc1101_settings_t settings = requested;
+        settings.frequency_hz = plan->channels[i];
+        if (!cc1101_tune(radio.crystal_hz, &settings, &channels[i])) {
+            error_reply("invalid scan channel");
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool restore_receive(bool released, const bench_scan_t *plan,
+                            const cc1101_tuning_t channels[3], int64_t sent_us, scan_stats_t *stats)
+{
+    bool recorded = true;
+    if (released && plan) {
+        const cc1101_tuning_t original = tuned;
+        recorded = scan_replies(plan, channels, sent_us, stats);
+        tuned = original;
+        if (!recorded) {
+            if (rf_capture_stop() != ESP_OK) {
+                radio_ok = false;
+                error_reply("scan stop failed, reboot before use");
+                return false;
+            }
+            static rf_block_t discard;
+            while (rf_capture_pop(&discard)) {}
+        }
+    }
+    radio_ok = released && cc1101_start(&radio, &tuned);
+    if (radio_ok) {
+        ++config_id;
+        // A stopped scan already owns an initialized receive channel.
+        if (!capture_ok) capture_ok = rf_capture_init(CONFIG_IOHC_GPIO_DATA) == ESP_OK;
+    }
+    if (!radio_ok || !capture_ok) {
+        error_reply("could not restore diagnostic receive mode. Use radio reset");
+        return false;
+    }
+    if (!recorded) error_reply("scan recording failed");
+    return recorded;
+}
+
+// Passive entry point. Never acquire the TX adapter or issue a probe.
+static void capture_scan(void)
+{
+    bench_scan_t plan = {0};
+    cc1101_tuning_t channels[3];
+    if (!scan_channels("other", requested.frequency_hz, &plan)) {
+        error_reply("choose an io-homecontrol channel first");
+        return;
+    }
+    if (!scan_tuning(&plan, channels)) return;
+    if (!capture_ok || rf_capture_active() || rf_capture_pending() || stop_pending ||
+        rf_capture_deinit() != ESP_OK) {
+        error_reply("capture unavailable or busy");
+        return;
+    }
+    capture_ok = false;
+    scan_stats_t stats = {0};
+    if (!restore_receive(true, &plan, channels, esp_timer_get_time(), &stats)) return;
+    reply("{\"type\":\"response\",\"ok\":true,\"result\":\"passive\","
+          "\"channels_hz\":[%" PRIu32 ",%" PRIu32 "],\"visits\":[%u,%u],"
+          "\"first_rx_us\":%" PRId64 ",\"blocks\":%" PRIu32 ",\"dropped\":%" PRIu32 "}\n",
+          plan.channels[0], plan.channels[1], stats.visits[0], stats.visits[1],
+          stats.first_rx_us, stats.blocks, stats.dropped);
+}
+
 static void bench_discover(const char *command)
 {
     uint8_t pa;
-    if (!bench_discover_parse(command, &pa)) {
-        error_reply("usage: bench discover 0xNN");
+    bench_scan_t plan_scan;
+    cc1101_tuning_t channels[3];
+    const bool scan = bench_scan_parse(command, requested.frequency_hz, &plan_scan);
+    if (scan) {
+        pa = plan_scan.pa;
+        if (!scan_tuning(&plan_scan, channels)) return;
+    } else if (!bench_discover_parse(command, &pa)) {
+        error_reply("expected bench discover 0xNN or bench scan 0xNN BYTES LISTEN");
         return;
     }
     if (rf_capture_active() || rf_capture_pending() || stop_pending) {
@@ -248,7 +382,9 @@ static void bench_discover(const char *command)
                                                 CONFIG_IOHC_GPIO_CARRIER, &adapter);
     iohc_radio_result_t outcome = IOHC_RADIO_IO_ERROR;
     iohc_wire_frame_t frame;
-    if (opened == ESP_OK) {
+    if (opened == ESP_OK && scan) {
+        outcome = iohc_cc1101_probe(adapter, own, plan_scan.preamble, esp_timer_get_time() + 2000000);
+    } else if (opened == ESP_OK) {
         const iohc_radio_exchange_t plan = {
             .initial_preamble_bytes = 32,
             .deadline_us = (uint64_t)esp_timer_get_time() + 2000000,
@@ -256,21 +392,30 @@ static void bench_discover(const char *command)
         outcome = iohc_cc1101_discover(adapter, own, &plan, &frame);
     }
 
+    const int64_t sent_us = esp_timer_get_time();
     const bool released = iohc_esp_radio_close() == ESP_OK;
-    radio_ok = released && cc1101_start(&radio, &tuned);
-    if (radio_ok) {
-        ++config_id;
-        capture_ok = rf_capture_init(CONFIG_IOHC_GPIO_DATA) == ESP_OK;
-    }
-    if (!radio_ok || !capture_ok) {
-        error_reply("could not restore diagnostic receive mode. Use radio reset");
-        return;
-    }
+    scan_stats_t stats = {0};
+    if (!restore_receive(released, outcome == IOHC_RADIO_PROBE_SENT ? &plan_scan : NULL,
+                         channels, sent_us, &stats)) return;
     if (opened != ESP_OK || outcome == IOHC_RADIO_IO_ERROR || outcome == IOHC_RADIO_INVALID) {
         error_reply("bench discovery radio error");
         return;
     }
 
+    if (scan) {
+        char node[7];
+        encode_hex(node, own, sizeof(own));
+        reply("{\"type\":\"response\",\"ok\":true,\"result\":\"%s\",\"own\":\"%s\","
+              "\"frequency_hz\":%" PRIu32 ",\"first_rx_us\":%" PRId64 ",\"dwells\":%u,"
+              "\"channels_hz\":[%" PRIu32 ",%" PRIu32 ",%" PRIu32 "],"
+              "\"visits\":[%u,%u,%u],\"blocks\":%" PRIu32 ",\"dropped\":%" PRIu32 "}\n",
+              outcome == IOHC_RADIO_PROBE_SENT ? "recorded" :
+              outcome == IOHC_RADIO_TX_DENIED ? "channel_busy" : "expired",
+              node, tuned.actual.frequency_hz, stats.first_rx_us, stats.dwells,
+              plan_scan.channels[0], plan_scan.channels[1], plan_scan.channels[2],
+              stats.visits[0], stats.visits[1], stats.visits[2], stats.blocks, stats.dropped);
+        return;
+    }
     const char *result = outcome == IOHC_RADIO_DISCOVERY_REPLY ? "reply" :
                          outcome == IOHC_RADIO_TX_DENIED ? "channel_busy" : "timeout";
     char source[2 * IOHC_NODE_SIZE + 1] = {0};
@@ -291,6 +436,9 @@ static void handle_command(const char *command)
         char sha[sizeof(app->app_elf_sha256) * 2 + 1];
         encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
         reply("{\"type\":\"response\",\"ok\":true,\"schema\":1,\"firmware\":\"%s\","
+#ifdef IOHC_ENABLE_BENCH
+              "\"bench_scan\":true,"
+#endif
               "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
               "\"pins_valid\":%s}\n", app->version, sha, radio_ok ? "true" : "false",
               capture_ok ? "true" : "false", pins_ok ? "true" : "false");
@@ -324,6 +472,8 @@ static void handle_command(const char *command)
     } else if (!radio_ok) {
         error_reply("radio unavailable. Check wiring and use radio reset");
 #ifdef IOHC_ENABLE_BENCH
+    } else if (strcmp(command, "capture scan") == 0) {
+        capture_scan();
     } else if (strcmp(command, "bench") == 0 || strncmp(command, "bench ", 6) == 0) {
         bench_discover(command);
 #endif
