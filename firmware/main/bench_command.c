@@ -125,3 +125,44 @@ bool bench_dwell_done(int64_t elapsed_us, int64_t last_carrier_us)
     return elapsed_us >= 35000 || (elapsed_us >= 5000 &&
            (last_carrier_us < 0 || elapsed_us - last_carrier_us >= 8000));
 }
+
+bool bench_oneway_channel(const char *suffix, unsigned *channel)
+{
+    if (!*suffix) {
+        *channel = IOHC_ONEWAY_LEGACY_CHANNEL;
+        return true;
+    }
+    if (suffix[0] != ' ' || suffix[1] < '0' + IOHC_ONEWAY_FIRST_CHANNEL ||
+        suffix[1] > '0' + IOHC_ONEWAY_LAST_CHANNEL || suffix[2]) return false;
+    *channel = (unsigned)(suffix[1] - '0');
+    return true;
+}
+
+bool bench_oneway_parse(const char *command, iohc_oneway_action_t *action,
+                        uint8_t *pa_byte, unsigned *channel)
+{
+    static const struct {
+        const char *name;
+        iohc_oneway_action_t action;
+    } actions[] = {
+        {"up", IOHC_1W_UP}, {"down", IOHC_1W_DOWN}, {"stop", IOHC_1W_STOP},
+        {"tilt-open", IOHC_1W_TILT_OPEN}, {"tilt-close", IOHC_1W_TILT_CLOSE},
+        {"prog", IOHC_1W_REMOVE},
+    };
+    const char *power = strchr(command, ' ');
+    if (!power || strlen(power) < 5 || memcmp(power, " 0x", 3)) return false;
+    const int high = hex_value(power[3]);
+    const int low = hex_value(power[4]);
+    unsigned selected;
+    if (high < 0 || low < 0 || !bench_oneway_channel(power + 5, &selected)) return false;
+    const size_t action_length = (size_t)(power - command);
+    for (size_t i = 0; i < sizeof(actions) / sizeof(actions[0]); ++i) {
+        if (strlen(actions[i].name) == action_length && !memcmp(command, actions[i].name, action_length)) {
+            *action = actions[i].action;
+            *pa_byte = (uint8_t)(high * 16 + low);
+            *channel = selected;
+            return true;
+        }
+    }
+    return false;
+}

@@ -72,5 +72,26 @@ int main(void)
     assert(!bench_dwell_done(4999, -1) && bench_dwell_done(5000, -1));
     assert(!bench_dwell_done(6000, 5000) && bench_dwell_done(13000, 5000));
     assert(bench_dwell_done(35000, 35000));
+    iohc_oneway_action_t action;
+    unsigned channel;
+    assert(bench_oneway_parse("up 0x50", &action, &pa, &channel));
+    assert(action == IOHC_1W_UP && pa == 0x50 && channel == 5);
+    assert(bench_oneway_parse("prog 0x50 1", &action, &pa, &channel));
+    assert(action == IOHC_1W_REMOVE && channel == 1);
+    assert(bench_oneway_parse("tilt-close 0xAb 5", &action, &pa, &channel));
+    assert(action == IOHC_1W_TILT_CLOSE && pa == 0xab && channel == 5);
+    const char *invalid_oneway[] = {
+        "", "up", "up0x50", "up 0x50 ", "up 0x50 0", "up 0x50 6",
+        "up 0x50 01", "up 0x50 55", "up 0xgg 1", "up 0x50 1 5",
+        "up 0x50 5 ", "up 0x50  5", "upward 0x50 1", "stop 0x5",
+    };
+    for (size_t i = 0; i < sizeof(invalid_oneway) / sizeof(*invalid_oneway); ++i) {
+        assert(!bench_oneway_parse(invalid_oneway[i], &action, &pa, &channel));
+        assert(action == IOHC_1W_TILT_CLOSE && pa == 0xab && channel == 5);
+    }
+    assert(bench_oneway_channel("", &channel) && channel == 5);
+    assert(bench_oneway_channel(" 1", &channel) && channel == 1);
+    assert(!bench_oneway_channel(" ", &channel));
+    assert(!bench_oneway_channel(" 6", &channel));
     return 0;
 }

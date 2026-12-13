@@ -21,6 +21,8 @@ typedef struct {
     uint16_t sequence;
 } iohc_oneway_identity_t;
 
+/* Read the last reserved counter. An empty channel returns ESP_ERR_NOT_FOUND. */
+esp_err_t iohc_load_oneway(unsigned channel, iohc_oneway_identity_t *identity);
 
 /* Reserve one or two consecutive counters durably before any RF. */
-esp_err_t iohc_reserve_oneway(bool programming, iohc_oneway_identity_t *identity);
+esp_err_t iohc_reserve_oneway(unsigned channel, bool programming, iohc_oneway_identity_t *identity);
