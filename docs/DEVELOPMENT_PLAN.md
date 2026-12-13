@@ -19,9 +19,9 @@ Current state and next actions are tracked in [STATUS.md](STATUS.md). Exact vali
 
 ## Working controller milestone
 
-M8 has a verified one-way result on blind 5. Build on that installation before expanding the controller surface. Keep the existing identity and its saved sequence through a schema upgrade, add one selectable identity per blind, and make target selection explicit for both enrollment and movement. Test migration and failure cases offline, including committing the counter before a send, a failed transmission, reboot and exhaustion. [Working baseline](STATUS.md#verified-baseline) · [One-way architecture](ARCHITECTURE.md#one-way-controller)
+M8 verified separate C3 identities on CH1 and CH5 with all five drives powered. The existing blind 5 identity and counter survived the app upgrade and reboot. CH1 was unpaired, re-enrolled with its saved identity, and verified again after reboot. Start any expansion with the verified channel-aware bench build. [Working baseline](STATUS.md#verified-baseline) · [One-way architecture](ARCHITECTURE.md#one-way-controller)
 
-For M9, first verify DOWN and repeatable STOP on blind 5. Enroll and verify one additional blind at a time, then validate selectivity with all blinds powered. A one-way controller can report that it sent a command. Motor-reported position, tilt and status require separate verification before an integration exposes them as measured state.
+For M9, enroll and verify CH2–CH4 individually through their matching Situo channels with all blinds powered by default. Confirm only the intended blind enters programming. Implement the desktop target selector and test CH6 group movement and STOP timing separately. A one-way controller can report that it sent a command. Motor-reported position, tilt and status require separate verification before an integration exposes them as measured state.
 
 ## First active trial upstairs
 

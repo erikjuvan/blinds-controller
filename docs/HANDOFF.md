@@ -1,10 +1,10 @@
 # Linux bench handoff
 
-**2026-12-13 independent controller update.** Blind 5 accepts the C3 as an additional one-way controller. UP and STOP worked before and after a C3 reboot, and the original Situo still worked. The verified one-way waveform is the 512-bit preamble from [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller). Preserve its existing identity and rolling counter when adding independently selectable identities for the other blinds. Two-way pairing and position feedback remain open.
+**2026-12-13 independent controller update.** Blind 5 accepts the C3 as an additional one-way controller. UP and STOP worked before and after a C3 reboot, and the original Situo still worked. The verified one-way waveform is the 512-bit preamble from [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller). The current bench build keeps that identity in CH5. CH1 and CH5 each controlled only their corresponding blinds with all drives powered. CH1 was removed and re-enrolled with its stored identity and worked again after a reboot. [Channel verification](EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered) · [CH1 lifecycle](EXPERIMENTS.md#hw-095--ch1-unpair-and-re-enroll-with-the-same-c3-identity) Two-way pairing and position feedback remain open.
 
 Ordinary Situo control was restored on all five matching groups before independent C3 enrollment. [Installation baseline and mappings](STATUS.md#verified-baseline)
 
-Continue the firmware and protocol work on `develop`. The desktop panel and its USB diagnostics and tilt controls are tracked separately on `feature/c3-desktop-controls`. Start with [AGENTS.md](../AGENTS.md), [PROJECT_SPEC.md](../PROJECT_SPEC.md), [STATUS.md](STATUS.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The next firmware milestone is to preserve the blind 5 identity through an upgrade and add separately selectable identities for the other blinds.
+Start new firmware features from `develop` on a dedicated branch and validate them before merging. The desktop panel is on `feature/c3-desktop-controls` and the tilt encoder is in the bench firmware. Start with [AGENTS.md](../AGENTS.md), [PROJECT_SPEC.md](../PROJECT_SPEC.md), [STATUS.md](STATUS.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Next use explicit CH2–CH4 slots for the remaining blinds. Leave all drives powered by default. Open programming via the individual Situo channel and confirm only the intended blind jogs before sending a C3 PROG gesture.
 
 ## Two-way bench history
 
@@ -28,7 +28,7 @@ Run Codex from the controller checkout on the Linux laptop. Connect **both RF bo
 
 | Device | Expected setup | Linux identification |
 | --- | --- | --- |
-| ESP32-C3 SuperMini with CC1101 | `supermini-bench`, native USB, 115200 baud, 868950104 Hz programmed. The HW-086 baseline ELF SHA-256 is `ee023e037274e6a5b899656e123e22790ec2a1b6b89aedcca3098fa02fbb113a`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. |
+| ESP32-C3 SuperMini with CC1101 | `supermini-bench`, native USB, 115200 baud, 868950104 Hz programmed. The HW-093 to HW-095 ELF SHA-256 is `1b162574b307e2fd78e7ff4a048875bf9f6d8d00a96c77c8ad94ae89284516a4`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. |
 | ESP32 DevKit V1 with CC1101 | `devkit-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed with the existing +45 kHz trim. Running ELF SHA-256 `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. | Observed on `/dev/ttyUSB0`. Match the profile and tuning with `iohc`. |
 | ESP32 Wi-Fi relay | Used in the recovery and discovery bench work. The Linux sibling checkout contains `../esp32-blind-relay/relay.py`. HW-086 left motor power on throughout. | Use the current LAN address or hostname. [Relay repository](https://github.com/erikjuvan/esp32-blind-relay) |
 
