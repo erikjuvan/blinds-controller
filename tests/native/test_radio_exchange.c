@@ -17,7 +17,7 @@ typedef struct {
     uint8_t tx_commands[5];
     size_t tx_preambles[5];
     unsigned strobes_tx, waveforms, arms, cancels, resets, releases;
-    bool busy, waveform_fails, idle_fails, armed;
+    bool busy, waveform_fails, idle_fails, armed, oneway;
     size_t queued, consumed;
     size_t chunk_words, offset, total, noise_chunks;
     bool clean_first, gap_at_split, deny_followup, silent_confirm;
@@ -117,9 +117,14 @@ static bool fake_waveform(void *context, const uint32_t *words, size_t size, uin
         }
     }
     iohc_wire_frame_t frame;
-    assert(iohc_find_frame(packed, bits, 0, &frame) == bits);
+    if (f->oneway) {
+        assert(iohc_find_passive_frame(packed, bits, 0, &frame) == bits);
+        assert((frame.bytes[0] & 0x20) && !memcmp(frame.bytes + 2, "\0\0\x3f", 3));
+    } else {
+        assert(iohc_find_frame(packed, bits, 0, &frame) == bits);
+        assert(frame.bytes[8] == 0x28 || !memcmp(frame.bytes + 2, target, 3));
+    }
     assert(!memcmp(frame.bytes + 5, own, 3));
-    assert(frame.bytes[8] == 0x28 || !memcmp(frame.bytes + 2, target, 3));
     assert(f->waveforms < sizeof(f->tx_commands));
     f->tx_preambles[f->waveforms] = (bits - (frame.size + 2) * 10) / 8;
     f->tx_commands[f->waveforms++] = frame.bytes[8];
@@ -333,6 +338,22 @@ int main(void)
     fake.busy = true;
     assert(iohc_cc1101_probe(&radio, own, 48, 200000) == IOHC_RADIO_TX_DENIED);
     assert(fake.waveforms == 0 && fake.strobes_tx == 1);
+
+    init(&fake, &chip, &request_tune, &radio);
+    fake.oneway = true;
+    const uint8_t test_data[9] = {0};
+    assert(iohc_frame_build_oneway(&out, own, 0x39, test_data, sizeof(test_data)));
+    assert(iohc_cc1101_send_oneway(&radio, &out, 1) == IOHC_SEND_EXPIRED);
+    assert(!fake.strobes_tx && fake.state == RX);
+    for (unsigned copy = 0; copy < 4; ++copy) {
+        assert(iohc_cc1101_send_oneway(&radio, &out, 200000) == IOHC_SEND_OK);
+        assert(fake.state == RX && !fake.armed);
+        assert(fake.tx_commands[copy] == 0x39 && fake.tx_preambles[copy] == 64);
+    }
+    assert(fake.waveforms == 4 && fake.strobes_tx == 4);
+    fake.busy = true;
+    assert(iohc_cc1101_send_oneway(&radio, &out, 200000) == IOHC_SEND_DENIED);
+    assert(fake.waveforms == 4 && fake.state == RX && radio.ready);
 
     init(&fake, &chip, &request_tune, &radio);
     fake.busy = true;

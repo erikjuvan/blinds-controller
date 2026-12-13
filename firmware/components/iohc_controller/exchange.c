@@ -125,6 +125,52 @@ static void challenge_iv(const uint8_t *transcript, size_t size, const uint8_t c
     memcpy(iv + 10, challenge, CHALLENGE_SIZE);
 }
 
+/* Somfy one-way frame layouts from Home IO Control proto_commands.cpp
+ * (ca3a646e7640f7bb36a4616d2369591559911e54). The caller supplies its own key. */
+bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
+                        const uint8_t own[3], const uint8_t key[16], uint16_t sequence,
+                        iohc_encrypt_block_t encrypt)
+{
+    if (!individual(own) || !encrypt) return false;
+    uint8_t iv[16], block[16];
+    if (action == IOHC_1W_ADD) {
+        for (size_t i = 0; i < sizeof(iv); ++i) iv[i] = own[i % IOHC_NODE_SIZE];
+        if (!encrypt(transfer_key, iv, block)) return false;
+        uint8_t payload[20];
+        for (size_t i = 0; i < sizeof(block); ++i) payload[i] = block[i] ^ key[i];
+        payload[16] = 2;  /* Somfy */
+        payload[17] = 1;
+        payload[18] = (uint8_t)(sequence >> 8);
+        payload[19] = (uint8_t)sequence;
+        return iohc_frame_build_oneway(out, own, 0x30, payload, sizeof(payload));
+    }
+
+    uint8_t signed_data[7] = {EXECUTE, 1, 0x43, 0, 0, 0, 0};
+    size_t signed_size = sizeof(signed_data);
+    switch (action) {
+    case IOHC_1W_UP: break;
+    case IOHC_1W_DOWN: signed_data[3] = 0xc8; break;
+    case IOHC_1W_STOP: signed_data[3] = 0xd2; break;
+    case IOHC_1W_REMOVE:
+        signed_data[0] = 0x39;
+        signed_data[1] = 0;
+        signed_size = 2;
+        break;
+    default: return false;
+    }
+    const uint8_t tail[6] = {(uint8_t)(sequence >> 8), (uint8_t)sequence,
+                             0x55, 0x55, 0x55, 0x55};
+    challenge_iv(signed_data, signed_size, tail, iv);
+    if (!encrypt(key, iv, block)) return false;
+    uint8_t payload[14];
+    const size_t parameter_size = signed_size - 1;
+    memcpy(payload, signed_data + 1, parameter_size);
+    memcpy(payload + parameter_size, tail, 2);
+    memcpy(payload + parameter_size + 2, block, CHALLENGE_SIZE);
+    return iohc_frame_build_oneway(out, own, signed_data[0], payload,
+                                   parameter_size + 2 + CHALLENGE_SIZE);
+}
+
 static iohc_reply_t key_init(iohc_controller_t *controller, iohc_wire_frame_t *out)
 {
     iohc_frame_build(out, START, LOW_POWER, controller->target, controller->own,

@@ -102,6 +102,10 @@ bool iohc_cc1101_passive_split(iohc_cc1101_t *radio, const void *words, size_t c
 iohc_radio_result_t iohc_cc1101_probe(iohc_cc1101_t *radio, const uint8_t own[3],
                                      size_t preamble, uint64_t deadline);
 
+/* Send one prepared 1W frame and return the radio to RX for the next copy. */
+iohc_send_result_t iohc_cc1101_send_oneway(iohc_cc1101_t *radio, const iohc_wire_frame_t *frame,
+                                           uint64_t deadline);
+
 /* Prepare the CC1101 in RX with GDO0 high-impedance and GDO2 carrying data.
  * The MCU's GDO0 pin must be an input until this call succeeds. The caller
  * supplies the PA table setting for the particular module and frequency. */

@@ -21,11 +21,11 @@ static uint16_t crc_kermit(const uint8_t *bytes, size_t size)
     return crc;
 }
 
-bool iohc_frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
+static bool frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
                       const uint8_t dst[3], const uint8_t src[3], uint8_t command,
                       const uint8_t *payload, size_t payload_size)
 {
-    if (payload_size > IOHC_MAX_PAYLOAD || (payload_size && !payload) || (flags & 0x3f)) {
+    if (payload_size > IOHC_MAX_PAYLOAD || (payload_size && !payload)) {
         return false;
     }
     const size_t declared = HEADER_SIZE + payload_size;
@@ -44,19 +44,39 @@ bool iohc_frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
     return true;
 }
 
+bool iohc_frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
+                      const uint8_t dst[3], const uint8_t src[3], uint8_t command,
+                      const uint8_t *payload, size_t payload_size)
+{
+    return !(flags & 0x3f) &&
+           frame_build(frame, flags, control, dst, src, command, payload, payload_size);
+}
+
+bool iohc_frame_build_oneway(iohc_wire_frame_t *frame, const uint8_t src[3],
+                             uint8_t command, const uint8_t *payload, size_t payload_size)
+{
+    static const uint8_t broadcast[] = {0, 0, 0x3f};
+    return frame_build(frame, 0xc0 | ONE_WAY, 0, broadcast, src, command, payload, payload_size);
+}
+
 static bool frame_crc_valid(const uint8_t *bytes, size_t size)
 {
     const uint16_t received = (uint16_t)bytes[size - 1] << 8 | bytes[size - 2];
     return received == crc_kermit(bytes, size - CRC_SIZE);
 }
 
-bool iohc_frame_valid(const uint8_t *bytes, size_t size)
+static bool nominal_frame_valid(const uint8_t *bytes, size_t size)
 {
-    if (size < HEADER_SIZE + CRC_SIZE || size > IOHC_MAX_FRAME || (bytes[0] & ONE_WAY) ||
+    if (size < HEADER_SIZE + CRC_SIZE || size > IOHC_MAX_FRAME ||
         (size_t)(bytes[0] & LENGTH_MASK) + 1 + CRC_SIZE != size) {
         return false;
     }
     return frame_crc_valid(bytes, size);
+}
+
+bool iohc_frame_valid(const uint8_t *bytes, size_t size)
+{
+    return nominal_frame_valid(bytes, size) && !(bytes[0] & ONE_WAY);
 }
 
 static void pack_cell(uint8_t *out, size_t *offset, uint8_t byte)
@@ -75,7 +95,7 @@ size_t iohc_pack_symbols(const iohc_wire_frame_t *frame, size_t preamble_bytes,
                          uint8_t *out, size_t capacity)
 {
     if (preamble_bytes == 0 || preamble_bytes > IOHC_MAX_PREAMBLE_BYTES ||
-        !iohc_frame_valid(frame->bytes, frame->size)) {
+        !nominal_frame_valid(frame->bytes, frame->size)) {
         return 0;
     }
     const size_t symbols = preamble_bytes * 8 + (frame->size + 2) * 10;

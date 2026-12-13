@@ -14,3 +14,13 @@ esp_err_t iohc_save_enrollment(const iohc_controller_t *controller);
  * A pending or confirmed record for a different identity or target is an error. */
 esp_err_t iohc_prepare_enrollment(iohc_controller_t *controller, const uint8_t own[3],
                                   const uint8_t target[3]);
+
+typedef struct {
+    uint8_t own[IOHC_NODE_SIZE];
+    uint8_t key[IOHC_KEY_SIZE];
+    uint16_t sequence;
+} iohc_oneway_identity_t;
+
+
+/* Reserve one or two consecutive counters durably before any RF. */
+esp_err_t iohc_reserve_oneway(bool programming, iohc_oneway_identity_t *identity);
