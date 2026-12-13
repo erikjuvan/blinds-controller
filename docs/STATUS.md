@@ -30,6 +30,8 @@ Offline replay of HW-086 reproduced the saved decode exactly from 670 capture bl
 
 ## Experiment history
 
+**2026-12-13.** [HW-096](EXPERIMENTS.md#hw-096--ch1-opens-j406-programming-for-ch2-add-and-removal) verified that CH1 can open blind 1's programming window with an authenticated `0x2E` burst. CH2 gained and lost control through two CH1-opened windows while all blinds were powered. CH1 and the Situo still worked. CH2's saved identity was retained for future enrollment on blind 2.
+
 **2026-12-13.** [HW-095](EXPERIMENTS.md#hw-095--ch1-unpair-and-re-enroll-with-the-same-c3-identity) verified that the same CH1 PROG gesture removed and re-added the C3 identity in separate Situo-opened windows. The restored C3 controlled blind 1 after reboot, and the Situo still worked.
 
 **2026-12-13.** [HW-094](EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered) independently controlled blinds 1 and 5 on CH1 and CH5 with all blinds powered. [HW-093](EXPERIMENTS.md#hw-093--c3-channel-upgrade-preserves-blind-5-control) confirmed the existing blind 5 identity survived the upgrade and reboot without re-enrollment.
