@@ -749,6 +749,112 @@ C3 diagnostics recorded an accepted `0x29`, followed by a sent `0x2C`. The DevKi
 
 The DevKit recorded ten blocks with zero drops, sequence gaps, wire fragments or rearm errors. Its offline timing and polarity sweep yielded the same three valid frames. C3 stage diagnostics were complete with no gaps or omitted stages. Pairing timed out without confirmation or saved enrollment. Both radios returned to idle RX at their original tuning with capture inactive, and the relay reported ON. Jogs were unrecorded. Private originals and derived decodes are under `captures/local/blind5-2026-12-12T230610.105355+0000/`.
 
+## HW-071 — Blind 4 discovery after an ordinary power restoration
+
+2026-12-13 local, 2026-12-12 23:53 UTC. The operator confirmed only blind 4 was connected to the HTTP relay output and all other drives were disconnected. The relay was already OFF at preflight. With both receivers armed, the host held that state at least two more seconds, then turned the relay ON at 23:53:05.469 UTC. The total prior OFF interval was unmeasured. The host sent one discovery-only `bench trace 0x50` 5.000 s after the ON acknowledgment. This run used an ordinary restoration of power, without the blind 5 double interruption.
+
+The C3 sent and listened at 868950104 Hz. It armed RX 132 µs after TX and processed 144 partial callbacks with zero detected gaps. Its saved trace reached 4096 words. The DevKit listened at 869895111 Hz with the provisional correction and recorded two blocks with zero drops, sequence gaps, wire fragments or rearm errors. Neither board decoded a valid `0x29` at nominal settings or during the offline timing and polarity sweep. There was no independently decoded `0x28` in the monitor capture. Both boards returned to idle RX at their normal tuning with capture inactive, and the relay reported ON.
+
+Jogs were unrecorded. Originals and derived decodes are private under `captures/local/blind4-20261212T235259Z/`. One run with no decoded reply does not establish a difference from blind 5's intermittent discovery. The relay assignment is per the operator for this session and should be confirmed before another power change.
+
+## HW-072 — Blind 4 discovery after a measured ordinary off/on
+
+2026-12-13 local, 2026-12-12 23:56 UTC. Repeated the HW-071 setup after the operator reconfirmed blind 4 isolation and authorized an ordinary relay cycle. Both receivers were armed before the cut. The relay started ON. It acknowledged OFF and ON 2.136 s apart, with final ON at 23:56:12.961 UTC. The host sent one discovery-only `bench trace 0x50` 5.000 s afterward.
+
+The C3 sent and listened at 868950104 Hz. It armed RX 132 µs after TX and processed 143 callbacks, 142 partial, with zero detected gaps. Its saved trace reached 4096 words. The DevKit listened at 869895111 Hz and recorded two blocks with zero drops, sequence gaps, wire fragments or rearm errors. Neither receiver decoded a valid reply at nominal settings or during the offline timing and polarity sweep. There was no independently decoded `0x28` in the monitor capture. Both boards returned to idle RX at their normal tuning with capture inactive, and the relay reported ON.
+
+The operator observed no movement or sound. Originals and derived decodes are private under `captures/local/blind4-20261212T235607Z/`. This test verified the commanded interruption interval and repeated the absence of a decoded reply after an ordinary power restoration. A matched comparison with the blind 5 double interruption remains open.
+
+## HW-073 — Blind 4 jogged after the full double interruption
+
+2026-12-13. The operator ran the relay client's `power-sequence` action on blind 4. It implements OFF for 2 s, ON for 7 s, OFF for 2 s and then sustained ON, with timers starting after relay acknowledgments. The operator reported that blind 4, previously fully raised, descended approximately 20–30 cm and then moved briefly up and down. This is the first reported movement following this sequence on blind 4. The earlier ordinary off/on in HW-072 yielded no movement or sound.
+
+The operator supplied the procedure and motion observations. The motor motion and relay acknowledgment timings were not recorded by the RF bench, and no bench RF probe or capture accompanied this run. A separate read after the report found the relay ON. The result establishes a physical response to the full interruption sequence and gives a cue to record in a future separately authorized discovery comparison.
+
+## HW-074 — Blind 4 discovery after the full double interruption
+
+2026-12-13 00:12 UTC. Both receivers were armed before one authorized double interruption on isolated blind 4. The relay acknowledged OFF, ON, OFF and ON, with intervals of 2.112 s, 7.063 s and 2.045 s. Final ON was acknowledged at 00:12:06.621 UTC. The host issued one discovery-only `bench trace 0x50` 5.000 s afterward.
+
+The C3 sent and listened at 868950104 Hz. It armed RX 132 µs after TX and processed 155 callbacks, 140 partial, with zero detected gaps. Its saved trace reached 4096 words. The DevKit listened at 869895111 Hz and recorded two blocks with zero drops, sequence gaps, wire fragments or rearm errors. No valid reply decoded at nominal settings or during the offline timing and polarity sweep. There was no independently decoded `0x28` in the monitor capture. Both boards returned to idle RX with capture inactive and original tuning, and the relay reported ON.
+
+The operator heard no movement during the run, then observed that blind 4 was visibly farther down afterward. The movement timing and any jog were unobserved. Originals and derived decodes are private under `captures/local/blind4-20261213T001151Z/`. The double-interruption trial did not identify blind 4's address. The 868.25 MHz channel was unmonitored.
+
+## HW-075 — Observed-position repeat of blind 4 double-cut discovery
+
+2026-12-13 00:14 UTC. Repeated HW-074 once with the operator in position to watch isolated blind 4. The relay acknowledged OFF, ON, OFF and ON, with intervals of 2.113 s, 7.060 s and 2.052 s. Final ON was acknowledged at 00:14:12.373 UTC. One discovery-only `bench trace 0x50` went out 5.000 s afterward.
+
+The C3 sent and listened at 868950104 Hz. It armed RX 132 µs after TX and processed 140 callbacks, 137 partial, with zero detected gaps. Its saved trace reached 4096 words, with no valid reply at nominal settings or during the offline timing and polarity sweep. The DevKit listened at 869895111 Hz and recorded no blocks or capture errors. Blind 4's address remains unknown. Both boards returned to idle RX at their normal tuning with capture inactive, and the relay reported ON.
+
+The operator watched the blind descend about 30 cm after final ON and estimated that it finished 60–70 cm below the top. Exact motion timestamp relative to the discovery probe and any distinct jog were unreported. Originals and derived decodes are private under `captures/local/blind4-20261213T001357Z/`.
+
+## HW-076 — Original Situo group 5 recovered ordinary control of blind 4
+
+2026-12-13. The operator reported that the relay was connected to blind 4 and that a double power interruption produced a jog. The operator deliberately selected group 5 on the repaired original Situo, pressed PROG and observed another jog. Subsequent ordinary handset operation controlled blind 4. This is the first reported return of ordinary control of an affected blind in this investigation. The observed mapping is Situo group 5 to physical blind 4. The exclusivity of that mapping and the status of the other blinds remain unverified.
+
+The operator performed the sequence independently. The bench did not record RF, exact relay timing, PROG duration or delay, or a button-by-button control check. No factory reset was reported. The success establishes functional control with the original handset, while the exact change to stored associations and blind 4's two-way radio address remain unknown. The Situo's PROG operation can add or remove a control when the application is in programming mode. [Somfy Situo guide §4.1](https://service.somfy.com/downloads/bc_v5/5144842asituo_variation_1_5_am_io_-fr-en-.pdf#page=1)
+
+The operator later recalled that all drives except blind 5 had previously been sent to the topmost position and raised a prior-reset hypothesis. The timing of that event and the stored drive settings at the time are unknown. Somfy distinguishes the brief control-programming gesture from the factory reset, which uses a sustained PROG hold after the double interruption. [J4 io Protect reset guide §7.1](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=43)
+
+## HW-077 — Ordinary group 5 commands verified with blind 4 moving
+
+2026-12-13 08:15–08:16 UTC. The operator confirmed only blind 4 was powered and used the original Situo on group 5. The operator observed DOWN, STOP, UP, STOP as four physical actions. Both ESP32s stayed in diagnostic receive at nominal 868.95 MHz, with the C3 programmed to 868950104 Hz and the DevKit to 868994934 Hz.
+
+The DevKit decoded six CRC-valid one-way frames from handset group address `C439C2` to `00003F`. The two `0x00` execute payloads were `0143C8000000` for DOWN and `014300000000` for UP. Both observed stops aligned with a `0x20` frame carrying `02FF01430205FF00`. Other `0x20` companion frames occurred with UP. This association describes the captured transmissions and observed motion. No frame sourced from the motor was decoded on the monitored channel. The ordinary commands identify the handset group rather than the motor's individual two-way address.
+
+The C3 saved 9873 blocks and reported seven drops and matching sequence gaps. The DevKit saved 322 blocks with zero drops or gaps. Both had zero wire fragments and rearm errors. Five CRC-valid frames matched byte for byte between receivers. Both boards returned to idle RX with capture inactive. The ESP32s only received and the relay was not operated. Originals and derived decodes are private under `captures/local/blind4-working-group5-20261213T081528Z/`.
+
+## HW-078 — Blind 4 moved from Situo group 5 to group 4
+
+2026-12-13. The operator reported successfully adding blind 4 to group 4 on the original Situo, verifying ordinary control, and removing it from group 5 using the handset's add/remove procedure. The current reported mapping is physical blind 4 to Situo group 4. The bench did not record RF or independently observe this operation. [Somfy Situo guide §4.1](https://service.somfy.com/downloads/bc_v5/5144842asituo_variation_1_5_am_io_-fr-en-.pdf#page=1)
+
+## HW-079 — Situo group 3 captured without recovery of blind 3 control
+
+2026-12-13, 08:43–08:49 UTC. The operator confirmed only blind 3 was powered before the second recording window. The operator reported a jog during the attempt, unsuccessful PROG, and no response to ordinary group 3 buttons, including several presses afterward. The jog was not timestamped and its position relative to PROG is unconfirmed. The operator handled the power sequence and handset. Both ESP32s stayed receive-only at 868950104 Hz (C3) and 868994934 Hz (DevKit), with ELF hashes `eb9fdaa16e8ea35ee903c398ad0561186359b036f0aba385fee744e21b1157b0` and `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`, respectively.
+
+The first window recorded nine matching CRC-valid one-way frames from group 3 source `C439C0` to `00003F` on both receivers, including one `0x30` at approximately 08:44:41.800 UTC, five `0x20` frames, and three ordinary `0x00` frames. The second window recorded 23 matching CRC-valid frames, including one `0x39` at approximately 08:48:26.767 UTC, plus one `0x20` seen only on the DevKit. No `0x30` decoded in the second window. The captures establish that group 3 transmitted. They do not establish which recorded frame corresponded to the reported PROG press or whether blind 3 accepted it. Every valid frame came from the handset group, so blind 3's individual radio address remains unknown.
+
+The C3 and DevKit saved 22,606 and 344 blocks in the first window and 14,351 and 931 blocks in the second. The DevKit reported one full buffer in the second window. Neither board reported drops or rearm errors in either window. Both returned to idle RX with capture inactive. Originals, clock samples and frame decodes are private under `captures/local/blind3-programming-group3-20261213T084350Z/` and `captures/local/blind3-programming-group3-20261213T084726Z/`.
+
+## HW-080 — Situo group 5 restored ordinary control of blind 3
+
+2026-12-13, 08:50–08:52 UTC. The operator retried blind 3 with the repaired original Situo on group 5, which had previously controlled blind 4 before the transfer in HW-078. After the trial the operator confirmed ordinary group 5 control of blind 3. Individual jog timings and the exact PROG press time were unreported. The reason group 3 failed in HW-079 remains unknown.
+
+Both ESP32s stayed receive-only with the firmware and tuning from HW-079. Both decoded two `0x20` frames at about 08:51:35.3 UTC and an ordinary `0x00` frame at about 08:51:42.184 UTC. The DevKit also decoded an ordinary `0x00` frame at about 08:51:44.598 UTC, followed by two `0x20` frames seen by both boards. Five CRC-valid frames matched between the receivers. All six valid frames came from group 5 source `C439C2` to `00003F`. Neither receiver decoded a CRC-valid `0x30` or a frame from another source. The operator's functional test establishes the group 5 mapping. The RF recording alone leaves the programming exchange and blind 3's individual radio address unresolved.
+
+The C3 saved 10,323 blocks and the DevKit saved 214. Neither reported drops, full buffers, or rearm errors. Both returned to idle RX with capture inactive. Originals and decodes are private under `captures/local/blind3-programming-group5-20261213T085045Z/`.
+
+## HW-081 — Blind 3 moved from Situo group 5 to group 3
+
+2026-12-13, 08:53–08:55 UTC. The operator used the repaired original Situo after restoring ordinary blind 3 control on group 5 in HW-080. After additional handset actions, the operator confirmed that group 3 controlled blind 3 and group 5 no longer did. The full button sequence and individual jog times were unreported.
+
+Both receivers decoded a CRC-valid one-way `0x30` from group 3 source `C439C0` at about 08:54:31.906 UTC. Both subsequently decoded group 3 ordinary commands and also recorded normal group 5 traffic from source `C439C2`. All CRC-valid frames targeted `00003F`. The user-observed control test establishes the final mapping. The recording does not identify which transmission removed the group 5 association or reveal the motor's individual address.
+
+Both ESP32s stayed receive-only with the firmware and tuning from HW-079. The C3 saved 17,295 blocks and decoded 15 CRC-valid frames. The DevKit saved 1,227 blocks and decoded 14 CRC-valid frames. Thirteen matched byte for byte between the boards. Both reported zero drops, full buffers, and rearm errors and returned to idle RX with capture inactive. Originals and decodes are private under `captures/local/blind3-transfer-group5-to-group3-20261213T085337Z/`.
+
+## HW-082 — Blind 2 recovered on Situo group 5 and transferred to group 2
+
+2026-12-13, 09:01–09:04 UTC. The operator ran the blind 2 double cut and reported that group 5 controlled blind 2, including a DOWN and STOP test. The operator then reported completing the transfer after being asked to verify that group 2 moved blind 2 and that group 5 no longer did. Individual jogs and exact button timings were unreported.
+
+Both receivers decoded group 5 source `C439C2` sending `0x39` at about 09:02:11.502 UTC, followed by the reported normal command test starting at about 09:02:20.295 UTC. Neither decoded a CRC-valid `0x30` in the recovery phase. During the transfer, both decoded ordinary commands from group 2 source `C439BF` at about 09:03:35.749 UTC and a group 5 `0x30` at about 09:03:47.304 UTC. A group 5 ordinary command followed. This is consistent with the reported transfer and final handset check. RF alone cannot establish which programming transmission the motor acted on. Every CRC-valid frame was one-way handset traffic to `00003F`. The motor address remains unknown.
+
+Both ESP32s stayed receive-only with the firmware and tuning from HW-079. The C3 saved 21,873 blocks and the DevKit 1,009 blocks. Each decoded 18 CRC-valid frames, of which 16 matched byte for byte between receivers. Both reported zero drops, full buffers, and rearm errors and returned to idle RX with capture inactive. Originals and decodes are private under `captures/local/blind2-recovery-group5-transfer-group2-20261213T090129Z/`.
+
+## HW-083 — Blind 1 recovered on Situo group 5 and transferred to group 1
+
+2026-12-13, 09:06–09:12 UTC. The operator moved power from blind 2 to blind 1, announced a double cut after about 30 seconds of initial power, and then reported that the handset procedure and control checks all worked. The reported outcome is recovery on group 5 followed by ordinary control on group 1 and removal from group 5. Individual jogs and exact power and button times were unreported.
+
+Both receivers decoded group 5 source `C439C2` sending `0x39` at about 09:11:10.763 UTC, an ordinary `0x00` at 09:11:13.409, and another `0x39` at 09:11:23.776. Both then decoded a group 1 ordinary command from source `C439BE` at 09:11:37.311 and a group 1 `0x2E` at 09:11:41.861. The `0x2E` frame's role in this sequence is unresolved. Both recorded a later ordinary group 5 command followed by ordinary group 1 commands. Neither decoded a CRC-valid `0x30`. All valid frames were one-way handset traffic to `00003F`. The control outcome comes from the operator, and the motor's individual address remains unknown.
+
+Both ESP32s stayed receive-only with the firmware and tuning from HW-079. The C3 saved 48,131 blocks and decoded 15 CRC-valid frames. The DevKit saved 1,130 blocks and decoded 17 CRC-valid frames. Fifteen matched byte for byte between receivers. Both reported zero drops, full buffers, and rearm errors and returned to idle RX with capture inactive. Originals and decodes are private under `captures/local/blind1-recovery-group5-transfer-group1-20261213T090632Z/`.
+
+## HW-084 — Blind 5 recovered on Situo group 4 and transferred to group 5
+
+2026-12-13, 09:17–09:20 UTC. The operator ran the blind 5 recovery using the double cut and temporary group 4 on the repaired original Situo, then transferred it to group 5. The operator explicitly confirmed that group 5 moves blind 5 and group 4 no longer does. This completes the reported recovery of ordinary handset control on all five matching groups. Exact power, PROG, and jog times were unreported.
+
+Both receivers decoded three ordinary group 4 `0x00` frames from `C439C1` beginning at about 09:17:45.479 UTC, a group 4 `0x2E` at 09:17:58.234, a group 5 `0x39` from `C439C2` at 09:18:09.033, and ordinary group 5 commands beginning at 09:18:26.979. All 13 valid frames matched byte for byte and were one-way handset traffic to `00003F`. Neither receiver decoded a CRC-valid `0x30`. The user-observed control check establishes the mapping. The recording leaves the role of the individual programming transmissions unresolved and provides no new evidence of independent-controller enrollment.
+
+Both ESP32s stayed receive-only with the firmware and tuning from HW-079. The C3 saved 31,515 blocks with zero drops. The DevKit saved 1,343 blocks and reported 73 drops. Both reported zero rearm errors and full buffers and returned to idle RX with capture inactive. Originals and decodes are private under `captures/local/blind5-recovery-group4-transfer-group5-20261213T091701Z/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
