@@ -18,6 +18,8 @@ The short-preamble first trial and the long-preamble command check before enroll
 
 DOWN is implemented and requires a motor check. Tilt, favorite, position feedback, whole-installation selectivity with every motor powered, and two-way enrollment remain open.
 
+The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) maps the original handset gestures to blind 5 motion and the captured RF payloads.
+
 ## Verification
 
 The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF checks for architecture, pins, transport and bench feature isolation. All five native CTest suites passed in clean builds with and without UndefinedBehaviorSanitizer. The Python suite passed 26 tests. Passive status queries confirmed both connected boards in RX with capture inactive. The built C3 bench ELF matched the running image. The newly built DevKit ELF differs from the installed monitor image, which was retained and verified through USB.
@@ -25,6 +27,18 @@ The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF 
 Offline replay of HW-086 reproduced the saved decode exactly from 670 capture blocks. It recovered 37 CRC-valid frames, including 31 from the C3 and six from the Situo. The replay verified C3 enrollment traffic and the UP/STOP sequence progression through 12. The motor behavior comes from the operator's physical observations in HW-086. No RF transmit command, motor power change or flash was performed during this audit. [Test coverage](TEST_PLAN.md#one-way-controller-regression-checks) · [Running firmware details](HANDOFF.md#what-to-connect)
 
 ## Experiment history
+
+**2026-12-13.** [HW-092](EXPERIMENTS.md#hw-092--situo-up-and-down-change-tilt-before-travel) verified the ordinary UP, MY/STOP and DOWN RF sequence on blind 5. The operator saw the slats go horizontal before rising and tilt toward vertical before descending. The recorded travel commands used the shorter Execute payloads, and no separate wheel Execute decoded.
+
+**2026-12-13.** [HW-091](EXPERIMENTS.md#hw-091--situo-wheel-direction-and-blind-5-slat-motion) tied a wheel turn toward the top of the upright Situo to `CC A2` and slats opening. Turning toward the bottom produced three separate `CD 2E` closing steps and opposite slat movement. The operator reported no change in blind height.
+
+**2026-12-13.** [HW-090](EXPERIMENTS.md#hw-090--situo-favorite-save-and-recall-on-blind-5) confirmed a new favorite on blind 5 using the Situo. The long MY hold added a roughly 250 ms cadence of `0x20` updates to the short-tap sequence. Both receivers reconstructed the same 24 distinct counters and low-CRC prefixes during the hold. DIY replay and the exact write trigger remain unverified.
+
+**2026-12-13.** [HW-089](EXPERIMENTS.md#hw-089--situo-mystop-while-moving-and-stationary) found the same CRC-valid Execute payload for a channel 5 MY/STOP tap that stopped a moving blind and a MY tap that initiated motion from rest. The reported reversal and fully lowered endpoint could not be tied to the original favorite. A later DOWN from a different sender was also recorded.
+
+**2026-12-13.** [HW-088](EXPERIMENTS.md#hw-088--powered-blind-5-jog-during-a-captured-situo-prog-hold) reproduced the command order, copy counts and `0x2E` timing of the unpowered PROG capture with blind 5 powered. The operator reported a jog and LED blink during one roughly three-second hold. Both boards recovered 34 matching partial frames. The capture establishes a reference for the working gesture and leaves the exact trigger frame unresolved.
+
+**2026-12-13.** [HW-087](EXPERIMENTS.md#hw-087--situo-channel-5-prog-with-motors-off) recorded a channel 5 PROG hold with all blinds off. Both receivers decoded the same complete `0x39` and recovered 34 matching prefixes, including four `0x2E` copies about 2.5 seconds after the first packet. The capture establishes handset traffic and leaves the powered motor's programming trigger unresolved.
 
 **2026-12-13.** [HW-085](EXPERIMENTS.md#hw-085--one-way-c3-enrollment-trial-on-blind-5) installed the [one-way C3 bench prototype](BUILD.md#one-way-controller-bench) and verified its programming, UP and STOP frames on air. Blind 5 did not move on the C3 commands and still responded to the Situo. The captured handset lead-in was substantially longer than the C3's. This attempt did not confirm enrollment.
 

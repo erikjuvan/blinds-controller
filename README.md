@@ -37,6 +37,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
 | [Linux bench handoff](docs/HANDOFF.md) | Current hardware, passive preflight and how to preserve the working enrollment |
+| [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5) | Observed blind motion and RF payloads for the handset controls |
 | [One-way io-homecontrol Q&A](docs/ONE_WAY_QA.md) | Packet examples, C3 identity and persistence, and which details we measured |
 | [STM8L handoff](docs/STM8L_REVERSE_ENGINEERING.md) | Situo PCB photos, candidate SWIM connections and read-only Flash procedure |
 | [docs/](docs/) | [Status](docs/STATUS.md), [plan](docs/DEVELOPMENT_PLAN.md), [protocol](docs/PROTOCOL.md), [sources](docs/RESOURCES.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [test plan](docs/TEST_PLAN.md) and [experiment log](docs/EXPERIMENTS.md) |

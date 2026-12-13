@@ -888,6 +888,74 @@ Both trials used the same saved C3 identity and key, RF center frequency, PA byt
 
 The first attempt verified that the C3 generated decodable frames at the DevKit. The largest measured waveform mismatch with the working handset was the short preamble, which may have affected reception or synchronization at the motor. The capture also leaves the first programming-window timing uncertain. The long-preamble commands still failed before the second enrollment, so the direct evidence is that control began after the motor accepted the fresh enrollment. The two trials leave open whether the longer preamble enabled that acceptance, the timing of the fresh enrollment made the difference, or both. Preserve the successful waveform and use the observed jog and subsequent movement as acceptance checks.
 
+## HW-087 — Situo channel 5 PROG with motors off
+
+2026-12-13, about 14:59 UTC. The operator reported all blinds off and one channel 5 rear PROG hold lasting about two seconds, with an LED change. The exact press, release and LED timing were unreported. Both ESP32s only received. The C3 listened at 868950104 Hz with ELF `e76bc1995e9e496c768a24ad8ccd938add1e86a8ffa20bd2e3687ff0e52b3aa1` and the DevKit at 868994934 Hz with ELF `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`.
+
+Both receivers decoded the same CRC-valid `0x39` from Situo source `C439C2` to `00003F`. At 38383 symbols/s, both independently recovered the same 34 byte-for-byte prefixes through the low CRC byte, in order. Relative to the first callback, these comprised four `0x39` at 0–0.072 s, four `0x30` at 0.105–0.191 s, 16 short `0x20` at 0.218–2.033 s, four `0x2E` with payload `00` at 2.498–2.573 s, and six final short `0x20` at 2.603–2.983 s. The last two `0x20` prefixes carried `02 03 05 FF 00`. The CRC-valid `0x39` used the ordinary decoder's CRC-guarded terminal-high handling. The other prefixes lack independent full-CRC confirmation. Times are receiver callbacks, independent of the operator's approximate hold duration.
+
+The C3 saved 16,796 blocks with no gaps or wire fragments. The DevKit saved 229 blocks, with one sequence gap and one wire fragment despite the firmware reporting zero queue drops. Neither reported rearm errors. Both returned to idle RX. An earlier preflight stopped before the gesture when the DevKit was unavailable. The observed one-way traffic agrees with the earlier `0x2E` timing in HW-032 and HW-033. This trial identifies the handset's transmitted sequence with the motors off. It cannot establish when a powered J406 enters programming or which frame triggers it. Private originals and decodes are under `captures/local/blind5-situo-prog-opener-20261213T145732Z/`.
+
+## HW-088 — Powered blind 5 jog during a captured Situo PROG hold
+
+2026-12-13, about 15:02 UTC. For the powered repeat the operator was cued to use only blind 5, select Situo channel 5, hold rear PROG once until the first jog and then release. The operator reported about three seconds of hold, blinking LEDs, and a blind 5 jog. The exact jog and release times and the other blinds' power states were not independently logged. Both ESP32s only received at the HW-087 tunings and firmware. No ESP RF transmission, second PROG press or enrollment action occurred during the recording.
+
+Both receivers recovered the same 34 byte-for-byte prefixes through the low CRC byte from `C439C2` to `00003F`. Relative to the first callback, these comprised four `0x39` at 0–0.072 s, four `0x30` at 0.105–0.193 s, 16 short `0x20` at 0.223–2.034 s, four `0x2E` with payload `00` at 2.498–2.573 s and six final short `0x20` at 2.603–3.043 s. The last two carried `02 03 05 FF 00`. Command order, counts and `0x2E` timing matched the unpowered run. No full frame met both CRC bytes at nominal settings or during the offline 37800–39000 symbols/s check in the carrier-associated interval. The prefixes describe the handset sequence, and the jog provides physical evidence that the gesture worked on the powered motor. The jog was not synchronized with RF, so the frame that triggered it remains unknown.
+
+The C3 saved 9,139 blocks and the DevKit 208. Neither reported drops, gaps, wire fragments or rearm errors. Both returned to idle RX. Raw captures and decodes are private under `captures/local/blind5-situo-prog-powered-20261213T150147Z/`.
+
+## HW-089 — Situo MY/STOP while moving and stationary
+
+2026-12-13, about 15:28 UTC. The operator used Situo channel 5 to raise blind 5, then tapped MY/STOP and reported that it stopped. In a separate window, the operator tapped MY while stationary and reported that the blind started upward, reversed and ended fully down. The exact reversal time and whether other blinds moved were not resolved. Both boards received at the HW-087 tunings and firmware. Private originals and decodes are under `captures/local/blind5-situo-my-stop-20261213T152721Z/`.
+
+Both receivers independently decoded the same CRC-valid frames from `C439C2` to `00003F` for the two MY taps. The Execute (`0x00`) payload was `01 43 D2 00 20 D2 00 00` in both cases, with counters 43032 and 43035. Both windows also yielded `0x20` payload `02 FF 01 43 02 0C 00 00`. The stationary tap yielded an additional decoded `0x20` with payload `02 FF 01 43 02 05 FF 00`. The captures do not establish whether the same companion was transmitted during the moving tap and missed. About 37.7 seconds after the stationary MY Execute, the C3 decoded a DOWN Execute (`01 43 C8 00 00 00`) from a different, unassigned source, `2EB9F3`. Both boards decoded its companion. The capture does not establish a cause for the reversal or identify the original favorite position.
+
+Each board decoded nine CRC-valid frames, eight shared. The C3 saved 18,193 blocks and finished with no gaps, drops, fragments or rearm errors. The DevKit saved 326 blocks with no sequence gaps and two wire fragments. Its final stats request timed out, so the file is marked incomplete. A subsequent passive query confirmed idle RX and capture inactive on the DevKit. The C3 also returned to idle RX.
+
+## HW-090 — Situo favorite save and recall on blind 5
+
+2026-12-13, about 15:38–15:41 UTC. The operator placed blind 5 at a new partway position on Situo channel 5. The operator reported a confirmation jog during one long center MY hold. After moving away and briefly tapping MY from rest, the operator confirmed the new favorite worked. The exact height, slat angle, jog timestamp and any intermediate reversal during recall were unreported. Both ESP32s received at the HW-087 tunings and firmware. Private originals, timing markers, decodes and partial-frame summaries are under `captures/local/blind5-situo-my-favorite-20261213T153801Z/`. The earlier waiting window was closed cleanly before the test began.
+
+| Part of gesture | Command and payload from `C439C2` to `00003F` | Counters |
+| --- | --- | --- |
+| Save hold, opening Execute | `00` · `01 43 D2 00 20 D2 00 00` | 43052 |
+| Save hold, initial companion | `20` · `02 FF 01 43 02 0C 00 00` | 43053 |
+| Save hold, updates | `20` · `02 FF 01 43 02 05 xx 00`, with `xx` advancing from `02` to `16` hex | 43054–43074 |
+| Save hold, closing companion | `20` · `02 FF 01 43 02 05 FF 00` | 43075 |
+| Short recall after moving away | The same opening Execute, initial companion and closing companion. No advancing updates recovered. | 43082–43084 |
+
+Both receivers independently reconstructed identical prefixes through the low CRC byte for all 24 save counters and all three recall counters. In the save window the C3 recovered 52 prefixes including repeated copies, and the DevKit recovered 42. The first advancing update followed the first Execute prefix by about 0.50 seconds. Updates advanced every 0.25 seconds through about 5.50 seconds, with the last closing copy at about 5.58 seconds. The recall prefixes spanned about 0.48 seconds. These are receive callback intervals. Both standard decodes fully validated the save opening Execute and the initial and closing companions. The advancing updates and this particular recall are supported by the matching partial prefixes. The only opcodes recovered during the save were `00` and `20`. The extended `20` sequence distinguishes the hold from the tap. The experiment leaves open the exact frame or hold threshold that triggers the write and whether the DIY C3 can reproduce the save or recall.
+
+The C3 saved 24,628 blocks and the DevKit 982. Both captures completed with zero sequence gaps, reported drops or rearm errors. Both returned to idle RX. No bench RF transmission or motor power change was needed. [Somfy Situo favorite procedure](https://service.somfy.com/downloads/bc_v5/5144842asituo_variation_1_5_am_io_-fr-en-.pdf#page=2) · [Somfy J4 io Protect favorite recall](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=42)
+
+## HW-091 — Situo wheel direction and blind 5 slat motion
+
+2026-12-13, about 16:06–16:07 UTC. The operator held the Situo upright and facing them, with channel 5 selected and blind 5 stationary. A turn of the exposed wheel surface toward the top of the handset slightly straightened the slats. A later turn toward the bottom tilted them the opposite way and may have crossed several detents. The operator reported no height change. The A/M position, per-group mode and exact number of detents in the second gesture were unreported. Both ESP32s received at the HW-087 tunings and firmware. Private originals, timing markers and decodes are under `captures/local/blind5-situo-wheel-20261213T160153Z/`.
+
+| Exposed wheel surface | Execute `00` payload | Companion `20` payload | Distinct Execute counters |
+| --- | --- | --- | --- |
+| Toward the top, slats toward open | `01 43 D2 00 20 CC A2 00` | `02 FF 01 43 0E 0C 00 00` | 43085 |
+| Toward the bottom, slats toward closed | `01 43 D2 00 20 CD 2E 00` | `02 FF 01 43 0D 0C 00 00` | 43087, 43089, 43091 |
+
+All rows came from handset source `C439C2` to `00003F`. Both receivers decoded the toward-open Execute with a full valid CRC. The DevKit fully validated closing Execute copies at counters 43087 and 43091. Both receivers reconstructed the closing Execute at counter 43089 through the low CRC byte. The DevKit recovered four Execute copies and two companion copies per command in the prefix comparison. The three closing commands used the same `CD 2E` value with advancing counters, showing three separate steps rather than a larger value in one command. The observed directions and Execute parameters agree with the C3 tilt implementation on `feature/c3-desktop-controls`. The two transmitters use independent identities, and the C3 tilt commands do not copy the Situo's companion frames.
+
+The C3 saved 50,077 blocks, and the DevKit saved 270. Both completed with zero sequence gaps, wire fragments, reported drops or rearm errors and returned to idle RX. No bench RF transmission or motor power change occurred during the session.
+
+## HW-092 — Situo UP and DOWN change tilt before travel
+
+2026-12-13, about 16:08 UTC. In a separate recording after HW-091, the operator briefly pressed UP on Situo channel 5. The slats straightened to horizontal before blind 5 began rising. The operator pressed MY/STOP, then DOWN. The slats tilted toward vertical before the blind began descending. A second MY/STOP burst followed on air. The final physical stop and A/M selector position were unreported. Both ESP32s received at the HW-087 tunings and firmware. Private originals, timing markers and decodes are under `captures/local/blind5-situo-travel-20261213T160748Z/`.
+
+| Sequence | Execute `00` payload | Counter |
+| --- | --- | --- |
+| UP | `01 43 00 00 00 00` | 43093 |
+| MY/STOP | `01 43 D2 00 20 D2 00 00` | 43096 |
+| DOWN | `01 43 C8 00 00 00` | 43099 |
+| MY/STOP | `01 43 D2 00 20 D2 00 00` | 43102 |
+
+All recorded frames with valid CRC came from channel 5 source `C439C2` to `00003F`. They included the usual `20` companion frames. The C3 fully validated UP, and the DevKit independently recovered its prefix through the low CRC byte. Both fully validated DOWN and the first MY/STOP Execute. Both recovered the second MY/STOP Execute through the low CRC byte. No separate wheel Execute decoded in the labeled sequence. The slats' initial tilt was observed as part of ordinary travel, with the shorter UP and DOWN payloads distinct from the wheel Execute payloads in HW-091.
+
+The C3 saved 15,381 blocks with six CRC-valid frames. The DevKit saved 317 blocks with five CRC-valid frames, all shared with the C3. Both captures completed and both boards returned to idle RX. Neither capture had sequence gaps or wire fragments, and neither board reported drops or rearm errors. No bench RF transmission or motor power change occurred during the session.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
