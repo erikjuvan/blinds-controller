@@ -28,6 +28,8 @@
 
 #ifdef IOHC_ENABLE_BENCH
 #include "bench_command.h"
+#include "iohc_controller_store.h"
+#include "mbedtls/platform_util.h"
 #include "esp_mac.h"
 #include "iohc_radio_esp.h"
 #endif
@@ -124,7 +126,8 @@ static void send_statistics(void)
           s.rearm_errors, s.stopped_arms, s.full_buffers, extra);
 }
 
-static void send_block(const rf_block_t *block)
+static void send_capture_block(const rf_block_t *block, unsigned tick_hz, bool carrier_available,
+                               bool sample_rssi)
 {
     uint8_t bytes[RF_BLOCK_SYMBOLS * 4];
     for (unsigned i = 0; i < block->count; ++i) {
@@ -142,7 +145,7 @@ static void send_block(const rf_block_t *block)
     int rssi;
     char rssi_text[16] = "null";
     int64_t sample_us = esp_timer_get_time();
-    if (cc1101_rssi(&radio, &rssi)) {
+    if (sample_rssi && cc1101_rssi(&radio, &rssi)) {
         snprintf(rssi_text, sizeof(rssi_text), "%d", rssi);
     }
     char extra[160] = "";
@@ -157,9 +160,14 @@ static void send_block(const rf_block_t *block)
           ",\"frequency_hz\":%" PRIu32 ",\"config_id\":%" PRIu32 ",\"seq\":%" PRIu32
           ",\"burst\":%" PRIu32 ",\"dropped\":%" PRIu32 ",\"tick_hz\":%u"
           ",\"symbol_count\":%u,\"final\":%s%s,\"hex\":\"%s\"}\n",
-          block->callback_us, sample_us, rssi_text, (unsigned)gpio_get_level(CONFIG_IOHC_GPIO_CARRIER),
+          block->callback_us, sample_us, rssi_text, carrier_available ? (unsigned)gpio_get_level(CONFIG_IOHC_GPIO_CARRIER) : 0,
           tuned.actual.frequency_hz, config_id, block->sequence, block->burst, block->dropped,
-          RF_TICKS_HZ, block->count, block->final ? "true" : "false", extra, hex);
+          tick_hz, block->count, block->final ? "true" : "false", extra, hex);
+}
+
+static void send_block(const rf_block_t *block)
+{
+    send_capture_block(block, RF_TICKS_HZ, true, true);
 }
 
 static void change_setting(const char *command)
@@ -340,19 +348,204 @@ static void capture_scan(void)
           stats.first_rx_us, stats.blocks, stats.dropped);
 }
 
+static void capture_direct(bool split)
+{
+    if (!capture_ok || rf_capture_active() || rf_capture_pending() || stop_pending ||
+        rf_capture_deinit() != ESP_OK) {
+        error_reply("capture unavailable or busy");
+        return;
+    }
+    capture_ok = false;
+    iohc_cc1101_t *adapter;
+    const esp_err_t opened = iohc_esp_radio_open_passive(&radio, &tuned, CONFIG_IOHC_GPIO_DATA,
+                                                         CONFIG_IOHC_GPIO_CARRIER, split, &adapter);
+    bool ok = opened == ESP_OK;
+    uint32_t arms = 0, chunks = 0, burst = 0, emitted = 0, dropped = 0, empty = 0, gaps = 0;
+    size_t max_words = 0, bits = 0;
+    uint32_t split_frames = 0;
+    if (ok) {
+        ++config_id;
+        const uint64_t deadline = adapter->io.now_us(adapter->io.context) + 75000000;
+        bool need_arm = true;
+        while (adapter->io.now_us(adapter->io.context) < deadline) {
+            const void *words;
+            size_t count;
+            bool discontinuity;
+            if (need_arm) {
+                if (!adapter->io.arm_rx(adapter->io.context)) {
+                    ok = false;
+                    break;
+                }
+                ++burst;
+                if (++arms == 1) {
+                    reply("{\"type\":\"capture_ready\",\"path\":\"pairing_rx\"}\n");
+                    host_transport_ready();
+                }
+            }
+            const iohc_capture_result_t result = adapter->io.capture(adapter->io.context,
+                                                    deadline, &words, &count, &discontinuity);
+            if (result == IOHC_CAPTURE_TIMEOUT) break;
+            need_arm = result == IOHC_CAPTURE_READY;
+            if ((!need_arm && result != IOHC_CAPTURE_MORE) ||
+                count > IOHC_RADIO_MAX_WORDS || (count && !words)) {
+                ok = false;
+                break;
+            }
+            ++chunks;
+            if (discontinuity) {
+                ++gaps;
+                ++burst;
+            }
+            if (!count) ++empty;
+            if (count > max_words) max_words = count;
+            if (split) {
+                const bool output_ready = host_transport_ready();
+                iohc_wire_frame_t frame;
+                if (iohc_cc1101_passive_split(adapter, words, count, need_arm, discontinuity,
+                                             &bits, &frame)) {
+                    ++split_frames;
+                    if (!output_ready) {
+                        ++dropped;
+                        continue;
+                    }
+                    char hex[IOHC_MAX_FRAME * 2 + 1];
+                    encode_hex(hex, frame.bytes, frame.size);
+                    reply("{\"type\":\"split_frame\",\"burst\":%" PRIu32 ",\"chunk\":%" PRIu32
+                          ",\"hex\":\"%s\"}\n", burst, chunks, hex);
+                }
+                continue;
+            }
+            static rf_block_t block;
+            block.callback_us = esp_timer_get_time();
+            block.burst = burst;
+            for (size_t offset = 0; offset < count; offset += block.count) {
+                size_t left = count - offset;
+                block.count = left > RF_BLOCK_SYMBOLS ? RF_BLOCK_SYMBOLS : left;
+                block.final = need_arm && block.count == left;
+                const int64_t flush_limit = esp_timer_get_time() + 20000;
+                while (!host_transport_ready() && esp_timer_get_time() < flush_limit) {
+                    vTaskDelay(1);
+                }
+                if (!host_transport_ready()) {
+                    dropped += (uint32_t)((left + RF_BLOCK_SYMBOLS - 1) / RF_BLOCK_SYMBOLS);
+                    break;
+                }
+                block.sequence = emitted + dropped + 1;
+                block.dropped = dropped;
+                memcpy(block.symbols, (const uint8_t *)words + offset * sizeof(block.symbols[0]),
+                       block.count * sizeof(block.symbols[0]));
+                send_capture_block(&block, IOHC_RADIO_TICK_HZ, false, true);
+                ++emitted;
+            }
+        }
+        // Drain the final raw record before restoring RX and reporting the result.
+        const int64_t flush_limit = esp_timer_get_time() + 100000;
+        while (!host_transport_ready() && esp_timer_get_time() < flush_limit) vTaskDelay(1);
+        if (!host_transport_ready()) ok = false;
+    }
+    const bool released = iohc_esp_radio_close() == ESP_OK;
+    if (!restore_receive(released, NULL, NULL, 0, NULL)) return;
+    if (!ok) {
+        error_reply("pairing receiver capture failed");
+        return;
+    }
+    reply("{\"type\":\"response\",\"ok\":true,\"result\":\"passive_direct\","
+          "\"arms\":%" PRIu32 ",\"blocks\":%" PRIu32 ",\"dropped\":%" PRIu32
+          ",\"chunks\":%" PRIu32 ",\"empty_chunks\":%" PRIu32
+          ",\"rx_gaps\":%" PRIu32 ",\"max_words\":%zu,\"split_frames\":%" PRIu32 "}\n",
+          arms, emitted, dropped, chunks, empty, gaps, max_words, split_frames);
+}
+
+static bool drain_trace_record(void)
+{
+    const int64_t deadline = esp_timer_get_time() + 100000;
+    while (!host_transport_ready() && esp_timer_get_time() < deadline) vTaskDelay(1);
+    return host_transport_ready();
+}
+
+static bool send_rx_trace(const iohc_rx_trace_t *trace)
+{
+    if (!drain_trace_record()) return false;
+    reply("{\"type\":\"rx_trace\",\"tx_end_us\":%" PRIu64 ",\"first_arm_us\":%" PRIu64
+          ",\"completed\":%u,\"empty\":%u,\"partial\":%u,\"gaps\":%u,\"saved_words\":%zu}\n",
+          trace->tx_end_us, trace->first_arm_us, trace->completed, trace->empty,
+          trace->partial, trace->gaps, trace->used);
+    static rf_block_t block;
+    uint32_t seq = 0, burst = 0, previous = 0;
+    for (unsigned i = 0; i < trace->completed && i < IOHC_TRACE_ARMS; ++i) {
+        const iohc_rx_trace_arm_t *arm = &trace->arms[i];
+        if (arm->burst != previous || arm->gap) ++burst;
+        previous = arm->burst;
+        if (!drain_trace_record()) return false;
+        reply("{\"type\":\"rx_chunk\",\"burst\":%" PRIu32 ",\"armed_us\":%" PRIu64
+              ",\"ready_us\":%" PRIu64 ",\"reported_words\":%zu,\"saved_words\":%zu,"
+              "\"final\":%s,\"gap\":%s}\n",
+              burst, arm->armed_us, arm->ready_us, arm->reported, arm->saved,
+              arm->final ? "true" : "false", arm->gap ? "true" : "false");
+        block.callback_us = arm->ready_us;
+        block.burst = burst;
+        for (size_t offset = 0; offset < arm->saved; offset += block.count) {
+            if (!drain_trace_record()) return false;
+            const size_t left = arm->saved - offset;
+            block.count = left > RF_BLOCK_SYMBOLS ? RF_BLOCK_SYMBOLS : left;
+            block.final = arm->final && block.count == left;
+            block.sequence = ++seq;
+            memcpy(block.symbols, trace->words + arm->offset + offset,
+                   block.count * sizeof(block.symbols[0]));
+            send_capture_block(&block, IOHC_RADIO_TICK_HZ, false, false);
+        }
+    }
+    return drain_trace_record();
+}
+
+static bool send_pair_diagnostics(const iohc_exchange_diagnostics_t *diagnostics)
+{
+    static const char *const tx_status[] = {
+        [IOHC_SEND_OK] = "sent", [IOHC_SEND_EXPIRED] = "expired",
+        [IOHC_SEND_DENIED] = "channel_busy", [IOHC_SEND_FAULT] = "radio_error",
+    };
+    for (size_t i = 0; i < diagnostics->count; ++i) {
+        if (!drain_trace_record()) return false;
+        const iohc_exchange_stage_t *stage = &diagnostics->stages[i];
+        reply("{\"type\":\"pair_stage\",\"stage\":%zu,\"phase\":%d,\"tx_command\":%u,"
+              "\"tx_result\":\"%s\",\"tx_frequency_hz\":%" PRIu32
+              ",\"rx_armed\":%s,\"rx_frequency_hz\":%" PRIu32 ",\"rx_after_tx_us\":%" PRIu64
+              ",\"chunks\":%" PRIu32 ",\"partial\":%" PRIu32 ",\"empty\":%" PRIu32
+              ",\"gaps\":%" PRIu32 ",\"valid_candidates\":%" PRIu32
+              ",\"addressed_candidates\":%" PRIu32 ",\"discovery_candidates\":%" PRIu32
+              ",\"acceptance\":%d,\"accepted_command\":%u,\"accepted_after_tx_us\":%" PRIu64
+              ",\"confirm_timed_out\":%s}\n",
+              i + 1, (int)stage->phase, (unsigned)stage->tx_command, tx_status[stage->tx_result],
+              stage->tx_frequency_hz, stage->rx_armed ? "true" : "false", stage->rx_frequency_hz,
+              stage->rx_after_tx_us, stage->chunks, stage->partial,
+              stage->empty, stage->gaps, stage->valid_candidates, stage->addressed_candidates,
+              stage->discovery_candidates, (int)stage->acceptance,
+              (unsigned)stage->accepted_command, stage->accepted_after_tx_us,
+              stage->confirm_timed_out ? "true" : "false");
+    }
+    return drain_trace_record();
+}
+
 static void bench_discover(const char *command)
 {
     uint8_t pa;
     bench_scan_t plan_scan;
+    uint8_t target[IOHC_NODE_SIZE];
+    uint32_t pair_reply_hz = 0;
+    bool confirm_discovery = false;
+    const bool pair = bench_pair_parse(command, &pa, target, &pair_reply_hz, &confirm_discovery);
+    const bool tracing = bench_trace_parse(command, &pa);
     cc1101_tuning_t channels[3];
     const bool scan = bench_scan_parse(command, requested.frequency_hz, &plan_scan);
     if (scan) {
         pa = plan_scan.pa;
         if (!scan_tuning(&plan_scan, channels)) return;
-    } else if (!bench_discover_parse(command, &pa)) {
-        error_reply("expected bench discover 0xNN or bench scan 0xNN BYTES LISTEN");
+    } else if (!pair && !tracing && !bench_discover_parse(command, &pa)) {
+        error_reply("expected bench discover, bench trace, bench scan or bench pair");
         return;
     }
+    static iohc_rx_trace_t trace;
+    static iohc_exchange_diagnostics_t diagnostics;
     if (rf_capture_active() || rf_capture_pending() || stop_pending) {
         error_reply("stop capture first");
         return;
@@ -361,6 +554,16 @@ static void bench_discover(const char *command)
         requested.frequency_hz != 869850000) {
         error_reply("choose an io-homecontrol channel first");
         return;
+    }
+    cc1101_tuning_t pair_reply_tuning;
+    const bool pair_retune = pair_reply_hz && pair_reply_hz != requested.frequency_hz;
+    if (pair_retune) {
+        cc1101_settings_t settings = requested;
+        settings.frequency_hz = pair_reply_hz;
+        if (!cc1101_tune(radio.crystal_hz, &settings, &pair_reply_tuning)) {
+            error_reply("invalid pairing reply channel");
+            return;
+        }
     }
     uint8_t mac[6];
     if (esp_efuse_mac_get_default(mac) != ESP_OK) {
@@ -372,7 +575,16 @@ static void bench_discover(const char *command)
         own[0] = 0x02;
     }
 
+    static iohc_controller_t controller;
+    iohc_wire_frame_t initial;
+    if (pair && (iohc_prepare_enrollment(&controller, own, target) != ESP_OK ||
+                 !iohc_begin_pairing(&controller, confirm_discovery, &initial))) {
+        mbedtls_platform_zeroize(&controller, sizeof(controller));
+        error_reply("pairing unavailable: check the target and saved controller state");
+        return;
+    }
     if (rf_capture_deinit() != ESP_OK) {
+        if (pair) mbedtls_platform_zeroize(&controller, sizeof(controller));
         error_reply("could not release receive capture");
         return;
     }
@@ -380,23 +592,62 @@ static void bench_discover(const char *command)
     iohc_cc1101_t *adapter;
     const esp_err_t opened = iohc_esp_radio_open(&radio, &tuned, pa, CONFIG_IOHC_GPIO_DATA,
                                                 CONFIG_IOHC_GPIO_CARRIER, &adapter);
+    if (pair) diagnostics = (iohc_exchange_diagnostics_t){0};
     iohc_radio_result_t outcome = IOHC_RADIO_IO_ERROR;
     iohc_wire_frame_t frame;
     if (opened == ESP_OK && scan) {
         outcome = iohc_cc1101_probe(adapter, own, plan_scan.preamble, esp_timer_get_time() + 2000000);
+    } else if (opened == ESP_OK && pair) {
+        const iohc_radio_exchange_t plan = {
+            .reply_tuning = pair_retune ? &pair_reply_tuning : NULL,
+            .initial_preamble_bytes = 32,
+            .continuation_preamble_bytes = 8,
+            .deadline_us = (uint64_t)esp_timer_get_time() + 8000000,
+            .diagnostics = &diagnostics,
+            .discovery_confirm_wait_us = confirm_discovery ? 1500000 : 0,
+        };
+        outcome = iohc_cc1101_exchange(adapter, &controller, &initial, &plan, &frame);
     } else if (opened == ESP_OK) {
         const iohc_radio_exchange_t plan = {
             .initial_preamble_bytes = 32,
             .deadline_us = (uint64_t)esp_timer_get_time() + 2000000,
         };
+        if (tracing) iohc_esp_rx_trace(&trace);
         outcome = iohc_cc1101_discover(adapter, own, &plan, &frame);
     }
 
     const int64_t sent_us = esp_timer_get_time();
     const bool released = iohc_esp_radio_close() == ESP_OK;
+    iohc_esp_rx_trace(NULL);
+    bool saved = false;
+    if (pair) {
+        saved = outcome == IOHC_RADIO_ENROLLED && iohc_save_enrollment(&controller) == ESP_OK;
+        mbedtls_platform_zeroize(&controller, sizeof(controller));
+    }
     scan_stats_t stats = {0};
     if (!restore_receive(released, outcome == IOHC_RADIO_PROBE_SENT ? &plan_scan : NULL,
                          channels, sent_us, &stats)) return;
+    if (tracing && opened == ESP_OK && !send_rx_trace(&trace)) {
+        error_reply("could not drain discovery trace");
+        return;
+    }
+    if (pair) {
+        const bool diagnostic_complete = send_pair_diagnostics(&diagnostics);
+        const char *status = saved ? "enrolled" :
+            outcome == IOHC_RADIO_ENROLLED ? "confirmed_storage_error" :
+            outcome == IOHC_RADIO_REFUSED ? "refused" :
+            outcome == IOHC_RADIO_TX_DENIED ? "channel_busy" :
+            outcome == IOHC_RADIO_TIMEOUT ? "timeout" :
+            outcome == IOHC_RADIO_CRYPTO_ERROR ? "crypto_error" : "radio_error";
+        char node[7];
+        encode_hex(node, target, sizeof(target));
+        reply("{\"type\":\"response\",\"ok\":true,\"result\":\"%s\","
+              "\"target\":\"%s\",\"confirmed\":%s,\"saved\":%s,"
+              "\"diagnostic_complete\":%s,\"stages_omitted\":%u}\n",
+              status, node, outcome == IOHC_RADIO_ENROLLED ? "true" : "false",
+              saved ? "true" : "false", diagnostic_complete ? "true" : "false", diagnostics.omitted);
+        return;
+    }
     if (opened != ESP_OK || outcome == IOHC_RADIO_IO_ERROR || outcome == IOHC_RADIO_INVALID) {
         error_reply("bench discovery radio error");
         return;
@@ -437,7 +688,9 @@ static void handle_command(const char *command)
         encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
         reply("{\"type\":\"response\",\"ok\":true,\"schema\":1,\"firmware\":\"%s\","
 #ifdef IOHC_ENABLE_BENCH
-              "\"bench_scan\":true,"
+              "\"bench_scan\":true,\"bench_pair\":true,\"bench_pair_reply_channel\":true,"
+              "\"bench_pair_discovery_confirm\":true,"
+              "\"bench_trace\":true,\"capture_direct\":true,\"capture_split\":true,"
 #endif
               "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
               "\"pins_valid\":%s}\n", app->version, sha, radio_ok ? "true" : "false",
@@ -472,6 +725,10 @@ static void handle_command(const char *command)
     } else if (!radio_ok) {
         error_reply("radio unavailable. Check wiring and use radio reset");
 #ifdef IOHC_ENABLE_BENCH
+    } else if (strcmp(command, "capture direct") == 0) {
+        capture_direct(false);
+    } else if (strcmp(command, "capture split") == 0) {
+        capture_direct(true);
     } else if (strcmp(command, "capture scan") == 0) {
         capture_scan();
     } else if (strcmp(command, "bench") == 0 || strncmp(command, "bench ", 6) == 0) {

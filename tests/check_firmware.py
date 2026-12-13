@@ -7,8 +7,9 @@ from elftools.elf.elffile import ELFFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = ("SCLK", "MISO", "MOSI", "CS", "DATA", "CARRIER")
-BENCH = {"bench_discover_parse", "bench_scan_parse", "iohc_cc1101_probe",
-         "iohc_cc1101_discover", "iohc_esp_radio_open"}
+BENCH = {"bench_discover_parse", "bench_scan_parse", "bench_pair_parse", "bench_trace_parse",
+         "iohc_prepare_enrollment", "iohc_save_enrollment", "iohc_cc1101_probe",
+         "iohc_cc1101_discover", "iohc_esp_radio_open", "iohc_esp_radio_open_passive"}
 
 
 def verify(profile, target, pins, bench=False):
@@ -29,7 +30,7 @@ def verify(profile, target, pins, bench=False):
             raise ValueError(f"{profile}: wrong ELF architecture")
         symbols = {s.name for s in elf.get_section_by_name(".symtab").iter_symbols()}
     if symbols & BENCH != (BENCH if bench else set()):
-        raise ValueError(f"{profile}: incorrect discovery symbols")
+        raise ValueError(f"{profile}: incorrect bench symbols")
     expected = "uart_read_bytes" if devkit else "usb_serial_jtag_read_bytes"
     if expected not in symbols or "rf_capture_start" not in symbols:
         raise ValueError(f"{profile}: missing transport or capture")

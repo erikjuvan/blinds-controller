@@ -4,7 +4,7 @@ An RF diagnostic toolkit for Somfy io-homecontrol blinds. The ESP32-C3 SuperMini
 
 The firmware reads the radio's identity and registers, configures RX, samples RSSI and records demodulated pulse timing. The CLI saves annotated JSONL sessions and can decode, summarize or export those recordings offline. The project includes public byte-level fixtures and a synthetic pulse recording. A separate opt-in firmware build exposes discovery-only commands for isolated bench work. [Bench build and command](docs/BUILD.md#opt-in-discovery-bench)
 
-The opt-in C3 bench profile also supports [recorded discovery scans](docs/BUILD.md#recorded-discovery-scan) with selectable reply channels and an optional independent DevKit recording. The USB command `capture scan` exercises channel switching without transmitting. The C3 recorded both alternate channels and restored reception during a [live discovery test](docs/EXPERIMENTS.md#hw-023--corrected-rotating-discovery). No motor reply was captured.
+The opt-in C3 bench profile also supports [recorded discovery scans](docs/BUILD.md#recorded-discovery-scan) with selectable reply channels and an optional independent DevKit recording. The USB command `capture scan` exercises channel switching without transmitting. The C3 recorded both alternate channels and restored reception during a [live discovery test](docs/EXPERIMENTS.md#hw-023--corrected-rotating-discovery). No motor reply was captured. It also includes an offline-tested single-motor pairing command. Live enrollment has yet to be verified.
 
 ## Getting started
 
@@ -36,6 +36,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 | [host/](host/) | Python CLI, original capture handling, decoder and Python tests |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
+| [Linux bench handoff](docs/HANDOFF.md) | Current hardware state, passive preflight and the next isolated blind 5 test |
 | [STM8L handoff](docs/STM8L_REVERSE_ENGINEERING.md) | Situo PCB photos, candidate SWIM connections and read-only Flash procedure |
 | [docs/](docs/) | [Status](docs/STATUS.md), [plan](docs/DEVELOPMENT_PLAN.md), [protocol](docs/PROTOCOL.md), [sources](docs/RESOURCES.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [test plan](docs/TEST_PLAN.md) and [experiment log](docs/EXPERIMENTS.md) |
 

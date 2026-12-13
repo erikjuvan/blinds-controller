@@ -133,6 +133,12 @@ static iohc_reply_t key_init(iohc_controller_t *controller, iohc_wire_frame_t *o
     return IOHC_NEXT_FRAME;
 }
 
+bool iohc_discovery_confirm_timeout(iohc_controller_t *controller, iohc_wire_frame_t *out)
+{
+    return controller->phase == IOHC_WAIT_DISCOVERY_CONFIRM &&
+           key_init(controller, out) == IOHC_NEXT_FRAME;
+}
+
 static iohc_reply_t continue_pairing(iohc_controller_t *controller, iohc_wire_frame_t *out)
 {
     if (!controller->confirm_discovery) {

@@ -4,7 +4,11 @@
 #include <stdint.h>
 
 /* The explicit PA byte has no software default. */
+bool bench_trace_parse(const char *command, uint8_t *pa_byte);
 bool bench_discover_parse(const char *command, uint8_t *pa_byte);
+/* A missing reply channel is reported as zero Hz. */
+bool bench_pair_parse(const char *command, uint8_t *pa_byte, uint8_t target[3],
+                      uint32_t *reply_hz, bool *confirm_discovery);
 
 typedef struct {
     uint8_t pa;

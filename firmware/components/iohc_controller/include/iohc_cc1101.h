@@ -10,7 +10,8 @@ enum {
 };
 
 typedef enum {
-    IOHC_CAPTURE_READY,
+    IOHC_CAPTURE_READY, /* Final chunk of an arm. */
+    IOHC_CAPTURE_MORE,  /* A chunk from an arm that is still receiving. */
     IOHC_CAPTURE_TIMEOUT,
     IOHC_CAPTURE_ERROR,
 } iohc_capture_result_t;
@@ -20,9 +21,10 @@ typedef struct {
     uint64_t (*now_us)(void *context);
     bool (*waveform)(void *context, const uint32_t *words, size_t count, uint64_t deadline);
     bool (*arm_rx)(void *context);
-    /* Finish one capture. Words remain valid until the next arm or cancel. */
+    /* Read one chunk. Words remain valid until the next capture, arm or cancel.
+     * Set discontinuity when preceding words in this arm were lost. */
     iohc_capture_result_t (*capture)(void *context, uint64_t deadline,
-                                    const void **words, size_t *count);
+                                    const void **words, size_t *count, bool *discontinuity);
     bool (*cancel_rx)(void *context);
     /* Stop waveform generation and release the GDO0 drive before a reset. */
     void (*release_tx)(void *context);
@@ -37,12 +39,43 @@ typedef struct {
     bool ready;
 } iohc_cc1101_t;
 
+typedef enum {
+    IOHC_SEND_OK,
+    IOHC_SEND_EXPIRED,
+    IOHC_SEND_DENIED,
+    IOHC_SEND_FAULT,
+} iohc_send_result_t;
+
+enum { IOHC_EXCHANGE_DIAG_STAGES = 8 };
+
+typedef struct {
+    uint8_t tx_command, accepted_command;
+    iohc_phase_t phase;
+    iohc_send_result_t tx_result;
+    iohc_reply_t acceptance;
+    bool rx_armed, confirm_timed_out;
+    uint32_t tx_frequency_hz, rx_frequency_hz;
+    uint64_t rx_after_tx_us, accepted_after_tx_us;
+    uint32_t chunks, partial, empty, gaps;
+    uint32_t valid_candidates, addressed_candidates, discovery_candidates;
+} iohc_exchange_stage_t;
+
+/* Optional metadata only. No raw frames or credential material is retained. */
+typedef struct {
+    size_t count;
+    unsigned omitted;
+    iohc_exchange_stage_t stages[IOHC_EXCHANGE_DIAG_STAGES];
+} iohc_exchange_diagnostics_t;
+
 typedef struct {
     /* NULL keeps the original channel. Follow-up requests use the reply channel. */
     const cc1101_tuning_t *reply_tuning;
     size_t initial_preamble_bytes;
     size_t continuation_preamble_bytes;
     uint64_t deadline_us;
+    iohc_exchange_diagnostics_t *diagnostics;
+    /* A nonzero wait allows key initiation after this much silence following 0x2C. */
+    uint32_t discovery_confirm_wait_us;
 } iohc_radio_exchange_t;
 
 typedef enum {
@@ -57,6 +90,12 @@ typedef enum {
     IOHC_RADIO_INVALID,
     IOHC_RADIO_PROBE_SENT,
 } iohc_radio_result_t;
+
+/* Decode a CRC-valid frame whose sync or data straddles the previous callback.
+ * Initialize bits to zero for a fresh diagnostic. This function only reads RX data. */
+bool iohc_cc1101_passive_split(iohc_cc1101_t *radio, const void *words, size_t count,
+                               bool final, bool discontinuity, size_t *bits,
+                               iohc_wire_frame_t *frame);
 
 /* One broadcast for a separate diagnostic recorder. On success the radio is IDLE.
  * The owner must close the adapter and restore diagnostic RX on every outcome. */

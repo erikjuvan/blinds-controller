@@ -36,7 +36,7 @@ python tests/check_firmware.py
 | Profile | Board | Host connection | Radio |
 |---|---|---|---|
 | supermini-rx | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
-| supermini-bench | ESP32-C3 SuperMini | Native USB | RX with explicit discovery command |
+| supermini-bench | ESP32-C3 SuperMini | Native USB | RX with explicit discovery and single-motor pairing commands |
 | devkit-rx | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 921600 8N1 | Carrier-triggered receive diagnostics |
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
@@ -92,6 +92,64 @@ For an authorized bench session supply the C3 port, a new output directory under
 For complementary reception with C3 TX on channel 2, hold C3 RX on 3 and the monitor on 1. A provisional monitor request of 868295000 Hz applies the measured +45 kHz offset to channel 1. Only the channel 2 correction has been validated. Neither board monitors channel 2 replies in that configuration.
 
 Each attempt has raw JSONL per board, sibling `.frames.jsonl` files for all decoder candidates and a line in `results.jsonl` for completed analysis. A CRC-valid 2W 0x29 addressed to the probe from another individual node counts as a candidate, without authenticating the sender. Review other commands, bad CRCs, channel visits and loss reports too. Retries stop on a candidate from either receiver, busy channel, error, zero C3 blocks, detected loss or an unconfirmed attempt. An interrupted recording may be incomplete. Never infer silence from a missing file or a gap.
+
+### Passive pairing receiver check
+
+The C3 bench build accepts `capture direct` with ordinary capture stopped. It opens the pairing receiver on GDO2 using the same 1 MHz RMT configuration as the live exchange and leaves out the TX channel. Start collecting USB records before issuing the command. The `capture_ready` event marks the first arm. For 75 seconds it reports raw pulse blocks with local sequence and burst counters. The records use the ordinary capture format with `tick_hz` set to 1000000. The carrier field is zero because GDO2 carries data in this mode. The final response reports receive arms, chunk and empty-chunk counts, block drops, detected receive gaps and the largest chunk. Its counts are separate from regular capture statistics. Ordinary RX is restored before the response.
+
+Capture an ordinary button tap with an independent receiver at the same time. Compare raw activity and decoded frames, allowing for rearm gaps while direct capture reports its blocks. Decoding a handset frame in this diagnostic establishes the receive route and pulse data. The live handoff from TX and decoding of a motor reply remain separate checks.
+
+### Passive split-frame check
+
+With ordinary capture stopped, send `capture split` on the C3 bench build. The command listens for 75 seconds using 48-word RMT buffers and reports CRC-valid frames only when their sync or data spans a callback boundary. It uses the exchange decoder's pulse stream and accepts nominal-length one-way frames for this diagnostic. The USB records contain frame bytes, burst and chunk numbers. Record raw RF on a second receiver for independent comparison. No RF is transmitted. The normal direct capture and discovery receivers still use 240-word buffers.
+
+### Traced discovery on the pairing receiver
+
+The C3 bench build accepts `bench trace 0xNN` with ordinary capture stopped. This uses the same fixed-channel TX and GDO2 receive sequence as bench discovery, with one request and no key exchange. The receiver delivers partial RMT chunks while the same capture is armed. The exchange decoder retains a bounded tail of bits across chunks and clears it when a chunk is lost or the capture ends. The C3 saves evidence during the reply wait and emits it after returning to ordinary RX. The `rx_trace` record contains the TX-end and first-arm timestamps, total chunks, empty chunks, partial chunks and detected gaps. The `rx_chunk` records describe up to 32 chunks, including their capture group and whether they start after a gap or end an arm. The trace retains up to 4096 RMT words as 1 MHz capture blocks. Timestamps on those blocks belong to the receive callback. RSSI is unavailable for saved words. Compare the trace to an independent DevKit recording of the same exchange.
+
+### Blind 5 Wi-Fi bench relay
+
+The Wi-Fi-controlled power relay can be connected to an individual blind. Its Python client is in the Linux sibling checkout `../esp32-blind-relay/relay.py`. Confirm the connected blind with the operator and use the relay's current LAN IP or hostname. Keep the configured access key in the local `BLIND_RELAY_KEY` environment variable and out of source, shell arguments and capture records.
+
+Run the client from the relay checkout. The read-only `status` command reports the commanded state and GPIO readback. For an authorized cut with only the target drive powered, use `power-sequence` after arming the C3 session and the independent DevKit recorder.
+
+```powershell
+$env:BLIND_RELAY_KEY = Read-Host -MaskInput "Relay key"
+$relayAddress = Read-Host "Relay LAN IP or hostname"
+python relay.py $relayAddress status
+```
+
+```powershell
+python -u relay.py $relayAddress power-sequence
+```
+
+The client uses off 2 s, on 7 s, off 2 s, then on. It waits 20 s before the cuts if it had to turn the relay on. If the relay already reports on, establish the required steady-power interval before starting because the client skips that wait. Timers start after each acknowledged state change. If a command fails, the client stops and may leave the relay in its last state.
+
+Record the final ON acknowledgment, the observed jog and any separately authorized RF command as distinct events. The HTTP acknowledgment verifies the reported relay state. Actual motor power and the jog still require observation. The sequence stops at power restore and sends no RF. For active trials, keep the operator's explicit jog cue as the RF trigger.
+
+### Single-motor pairing
+
+For an existing bench installation with a matching partition table, identify the C3 with `python -m esptool --chip esp32c3 -p PORT read_mac`. Check the MAC against the known controller before flashing. From `build/supermini-bench`, run `python -m esptool --chip esp32c3 -p PORT -b 460800 write_flash "@app-flash_args"`. This writes only the application at `0x10000` and preserves NVS. Check that USB `info` reports the SHA-256 of the rebuilt `iohc_rx.elf`, then confirm radio RX (`marcstate` 13) and inactive capture.
+
+The C3 bench build exposes the USB command `bench pair 0xNN TARGET [REPLY_CHANNEL] [confirm]`. Use a PA byte appropriate to the frequencies used and an explicit six-digit node address. This operation can change motor enrollment. Run it only on the chosen motor with the required authorization and with capture stopped.
+
+Discovery transmits on the current configured channel. Omit the optional reply channel to stay at that frequency throughout. Specify `1`, `2` or `3` to select nominal 868.25, 868.95 or 869.85 MHz after the discovery transmission. For example, with the C3 initially configured for 868.95 MHz, `bench pair 0x50 A38F05 3` sends discovery there, then switches to 869.85 MHz for the reply and the rest of the exchange. The C3 restores its original diagnostic RX tuning afterward. USB `info` advertises this option with `bench_pair_reply_channel`.
+
+Append `confirm` to send one directed `0x2C` after accepting `0x29`. The C3 starts key initiation after an addressed `0x2D` acknowledgment or a 1.5-second confirmation timeout. A directed refusal ends the exchange. The `0x2C` stage records whether the wait timed out, and `info` advertises `bench_pair_discovery_confirm`.
+
+The exchange continues only after a CRC-valid reply from the selected target addressed to this C3. It has one eight-second deadline and creates no movement commands. A completed key confirmation yields `confirmed`. The firmware reports `enrolled` only after saving the record in NVS. A storage failure after confirmation is reported separately. A timeout can occur before any challenge or key confirmation is decoded.
+
+After restoring RX, the C3 emits one `pair_stage` record per send attempt, up to eight, followed by the normal USB result. These records report the attempted command and send outcome, programmed TX and RX frequencies, RX arm status, callback counts and gaps, CRC-valid candidates, candidates addressed between the selected motor and C3, and the accepted command if present. An unarmed stage reports zero RX frequency. Inspections can see an ignored candidate more than once as buffered bits are retained. The candidate counters count inspections. The RX arm and acceptance times are relative to the completion of the send routine. Numeric phase and acceptance fields use the enums in `iohc_controller.h`. The result indicates whether diagnostics were drained and whether any stages exceeded the log limit. These records contain no raw frame data or credentials.
+
+The C3 saves its own randomly generated key as pending before transmitting and reuses it on a later explicitly requested attempt for that same identity and motor. Existing confirmed enrollment blocks another pairing command. A pending attempt for a different motor is rejected. Keep flash and raw pairing captures private. This profile does not configure NVS encryption.
+
+## Moving the bench to Linux
+
+The already-flashed SuperMini and DevKit can keep their firmware. For USB control and capture, install only the [Python host CLI](#python-cli). Start with `iohc ports`, then use `iohc info /dev/ttyACM0` for the C3 and `iohc --baud 921600 info /dev/ttyUSB0` for the DevKit, substituting the actual paths. The C3's native USB usually appears as `ttyACM*` and the DevKit's CP210x bridge as `ttyUSB*`. Use `/dev/serial/by-id/` links where available. If access is denied, check which group owns the serial device and give the operator account access through that group, commonly `dialout`. [Espressif USB Serial/JTAG guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-guides/usb-serial-jtag-console.html) · [Espressif serial connection guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/get-started/establish-serial-connection.html)
+
+The sibling relay client runs with Python 3 over the LAN. Check reachability with `python3 relay.py "$relay_address" status`. For an authorized sequence on Bash, enter the key with `read -rsp 'Relay key: ' BLIND_RELAY_KEY`, export `BLIND_RELAY_KEY`, and use the same `power-sequence` action. The relay remains connected to Wi-Fi.
+
+The private HW-053 and HW-054 orchestration helpers read device paths from earlier Windows captures. Use explicit Linux serial paths when adapting those helpers and preserve the original captures. The first receiver-placement comparison can run the DevKit capture on the laptop while the C3 and relay control stay on the original host.
 
 ## Python CLI
 
