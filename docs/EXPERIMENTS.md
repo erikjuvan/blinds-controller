@@ -605,6 +605,150 @@ The frame source is `create_key_init()` in the [pinned Home IO Control source](h
 
 No local trial has independently recorded an outgoing `0x31`. To verify the next step on hardware, correlate a monitor-confirmed `0x29` with C3 reply acceptance and independent capture of the directed follow-up. Compare the emitted bytes, frequency, preamble and response timing to a known-good two-way session. Preserve raw pairing captures privately.
 
+## HW-055 — Linux blind 5 passive preflight blocked at host access
+
+2026-12-12. Linux USB sysfs enumerated the C3 native USB Serial/JTAG device (`303a:1001`) and the DevKit CP2102 bridge (`10c4:ea60`). Neither USB serial driver was bound. The running kernel reported `7.1.5-arch1-2`, and the visible module tree contained `7.3.8-arch1-1`, including `cdc_acm` and `cp210x`. No `ttyACM*` or `ttyUSB*` device was exposed to the session, and `PYTHONPATH=host python3 -m iohc_toolkit ports` returned `[]`. All 26 host tests passed with pySerial 3.5. Board firmware, tuning, RX state and capture statistics remain unverified.
+
+The session denied IPv4 TCP socket creation, and the current relay address was unavailable. Relay status, motor isolation and antenna placement remain unverified. No motor power changes or RF transmissions occurred. Resume with both USB serial devices exposed and LAN access to the relay, then complete the [passive preflight](HANDOFF.md#passive-preflight) before requesting authorization for one discovery-only trial.
+
+After the laptop reboot, the running kernel matched the `7.3.8-arch1-1` module tree. `cdc_acm` bound to the C3 and registered `ttyACM0`, and `cp210x` bound to the DevKit and registered `ttyUSB0`. Both devices were visible in `/sys/class/tty`, but the session's `/dev` mount omitted their device nodes, so `iohc ports` still returned `[]`. IPv4 TCP socket creation was still denied. No power changes or RF transmissions occurred during the retry.
+
+After resuming with per-command approval, the host exposed both ports and the operator account had `uucp` access. The C3 reported `supermini-bench` and ELF SHA-256 `40442a6c80624734689e3c7a04cc1fdfa50d432619288f51ec3332e3f634186b`. Initial DevKit requests timed out. A persistent connection read the ESP32 ROM boot output at 115200, waited three seconds from open, switched to 921600 on the same connection, and then verified `devkit-rx` ELF SHA-256 `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. Both radios were ready in idle RX (`marcstate=13`), at 868950104 and 868994934 Hz respectively, with capture inactive. The relay's read-only status reported ON.
+
+## HW-056 — Linux timed discovery at the Windows bench placement
+
+2026-12-12 20:56 UTC. The operator confirmed only blind 5 was powered and authorized the relay sequence and one discovery transmission. Both boards stayed at the Windows bench placement by operator choice. Distances and antenna angles were unmeasured. The operator reported one jog during the run, with no jog timestamp recorded.
+
+The DevKit was capturing and the C3 command session was open before the cut. The relay acknowledged OFF, ON, OFF, ON, with intervals of 2.143 s, 7.031 s and 2.051 s. At 20:56:24.941 UTC the final ON was acknowledged. The host issued `bench trace 0x50` 5.000 s afterward by its monotonic clock. The DevKit decoded one CRC-valid `0x28` in two blocks. Five later bursts had callbacks 647–728 ms after the request callback, with no decodable frame or attribution to blind 5. The DevKit recorded seven blocks with zero drops, sequence gaps, wire fragments or rearm errors.
+
+The C3 returned `timeout`. It armed RX 129 µs after TX and processed 142 callbacks, 137 partial, with zero empty callbacks and zero detected gaps. Its saved trace reached the 4096-word limit. Neither receiver decoded an A38F05 `0x29`. Both returned to idle RX with capture inactive, and a separate read confirmed the relay reported ON. No pairing, movement command or retry. Originals and derived decodes are private under `captures/local/blind5-2026-12-12T205610.426382+0000/`, with the private runner at `captures/local/blind5_timed_discovery.py`. The close-range comparison and the HW-049 pairing stall remain open.
+
+## HW-057 — Linux close-range timed discovery
+
+2026-12-12 21:02 UTC. Both ESP32 and CC1101 assemblies were approximately 2–3 m from blind 5 per the operator. Antenna angles were unrecorded. The operator confirmed isolation, authorized one relay sequence and one discovery transmission, and reported a single jog. The same firmware, tuning and PA byte as HW-056 were used. Both radios passed idle RX and inactive-capture preflight, and the relay reported ON.
+
+The relay acknowledged OFF, ON, OFF, ON at intervals of 2.146 s, 7.423 s and 2.239 s. Final ON was acknowledged at 21:02:27.130 UTC. The host issued `bench trace 0x50` 5.000 s afterward. The C3 timed out after arming RX 128 µs after TX and processing 141 callbacks, 140 partial, with zero empty callbacks and zero detected gaps. Its saved trace reached the 4096-word limit.
+
+The DevKit recorded ten blocks with zero drops, sequence gaps, wire fragments or rearm errors. Its first burst shared a contiguous 287-bit run with the CRC-verified HW-056 request capture at the nominal decode setting. Eight subsequent bursts had callbacks 670–694 ms after the first callback. No CRC-valid request or reply decoded on either board at the recorded bitrate or during an offline sweep of 36–40.5 kbit/s in 100 bit/s steps at both polarities. The later bursts remain unattributed.
+
+Both boards returned to idle RX with capture inactive, and a separate read confirmed the relay reported ON. No pairing or retry. Originals and derived decodes are private under `captures/local/blind5-2026-12-12T210211.996527+0000/`. The close-range run leaves the HW-049 pairing stall unresolved. Independent wideband capture could establish whether a reply appeared on a candidate channel that neither board monitored.
+
+## HW-058 — Blind 5 discovery reply on the alternate channel
+
+2026-12-12 21:22 UTC. With no SDR available, used both CC1101 boards at the HW-057 placement (approximately 2–3 m from blind 5). The operator confirmed isolation and authorized one relay sequence and one discovery transmission. C3 TX and RX stayed at 868950104 Hz. The DevKit listened at 869895111 Hz, using the nominal 869.85 MHz channel with the provisional +45 kHz correction previously validated on 868.95 MHz. No receiver monitored 868.25 MHz.
+
+The relay acknowledged OFF, ON, OFF, ON at intervals of 2.139 s, 7.035 s and 2.051 s. Final ON was acknowledged at 21:22:43.995 UTC. The host issued `bench trace 0x50` 5.000 s afterward. The operator reported only the power-on jog.
+
+The DevKit decoded one CRC-valid `0x29` from A38F05 addressed to the C3, in capture blocks 4–6 at the nominal decode rate. The DevKit recorded seven blocks with zero drops, sequence gaps, wire fragments or rearm errors. No monitor independently decoded the outgoing `0x28` on its transmit channel, and the two boards' clocks were unsynchronized, so the request-to-reply time was unmeasured. The C3 timed out on 868.95 MHz after arming RX 128 µs after TX and processing 147 callbacks, 146 partial, with zero empty callbacks and no detected gaps. Its saved trace reached the 4096-word limit.
+
+Both boards returned to idle RX with capture inactive. The DevKit was restored to 868994934 Hz, and a separate read confirmed the relay reported ON. No pairing or retry. Originals and derived decodes are private under `captures/local/blind5-2026-12-12T212229.417463+0000/`. HW-053 established an earlier reply on the request channel, so this run establishes an alternate-channel reply without establishing a fixed channel rule or the cause of the HW-049 stall.
+
+## HW-059 — Both receivers listening on the alternate channel
+
+2026-12-12 21:29 UTC. The operator confirmed blind 5 was isolated and authorized one relay sequence and one discovery transmission. Both boards stayed at approximately 2–3 m. The relay acknowledged OFF, ON, OFF, ON at intervals of 2.116 s, 7.062 s and 2.046 s. The host issued `bench scan 0x50 32 3` 5.000 s after the 21:29:11.382 UTC final ON acknowledgment. The operator reported only the power-on jog.
+
+The C3 sent on 868950104 Hz and held one receive dwell on 869849884 Hz. The scan reported the first RX start 4522 µs after its send routine returned. This command uses ordinary diagnostic capture after TX. The DevKit was already listening at 869895111 Hz with the provisional +45 kHz trim. The C3 recorded 300 blocks and the DevKit seven, with zero drops, sequence gaps, wire fragments or rearm errors on either board. Neither recording yielded a CRC-valid request or reply at its recorded settings or in the offline 36–40.5 kbit/s sweep at either polarity. Neither receiver monitored the outgoing request channel in this setup.
+
+Both boards returned to idle RX with capture inactive and original tuning, and the relay reported ON. No pairing or retry. Originals and derived decodes are private under `captures/local/blind5-2026-12-12T212856.805204+0000/`. The C3's channel switch and capture worked. Because the DevKit also had no decoded reply in this run, the comparison did not establish whether the C3 can decode the alternate-channel reply seen in HW-058.
+
+## HW-060 — Alternate-channel discovery after a 20-second delay
+
+2026-12-12 21:33 UTC. Repeated the HW-059 setup at approximately 2–3 m from isolated blind 5. The operator authorized one relay sequence and one discovery transmission. Relay acknowledgment intervals were 2.109 s, 7.069 s and 2.048 s. The host issued `bench scan 0x50 32 3` 20.000 s after final ON at 21:33:14.995 UTC. The operator reported one jog.
+
+The C3 sent on 868950104 Hz and reported starting its 869849884 Hz receive dwell 4523 µs after the send routine returned. The DevKit listened at 869895111 Hz with the same provisional trim. The C3 saved 300 blocks and the DevKit nine, with zero drops, sequence gaps, wire fragments or rearm errors on either board. Neither recording yielded a CRC-valid request or reply at its recorded settings or in the offline 36–40.5 kbit/s sweep at either polarity. The outgoing request channel was unmonitored, as in HW-059.
+
+Both boards returned to idle RX with capture inactive and original tuning, and the relay reported ON. No pairing or retry. Originals and derived decodes are private under `captures/local/blind5-2026-12-12T213300.441172+0000/`. Neither the 5-second nor the 20-second run with this layout yielded a monitor-confirmed reply for comparing the C3 and DevKit receivers.
+
+## HW-061 — Ten repeats of split-channel discovery
+
+2026-12-12. The operator confirmed only blind 5 was powered and authorized ten repetitions of HW-058. Both assemblies stayed approximately 2–3 m from the motor. The C3 sent `bench trace 0x50` and listened at 868950104 Hz. The DevKit listened at 869895111 Hz with the existing provisional trim. In each trial the host sent one discovery command 5.00018–5.00034 s after the final relay ON acknowledgment. Between trials, the relay reported ON for 70.292–73.468 s from the prior final ON acknowledgment to the next OFF acknowledgment. Per-trial jog observations were unavailable.
+
+| CRC-valid blind 5 discovery reply | Trials | Count |
+| --- | --- | ---: |
+| DevKit, nominal 869.85 MHz | 1, 7, 9 | 3 |
+| C3, nominal 868.95 MHz | 4, 6 | 2 |
+| Neither monitored channel yielded a decoded reply | 2, 3, 5, 8, 10 | 5 |
+
+All five accepted replies were `0x29` from A38F05 addressed to the C3. Offline CRC verification confirmed both C3 firmware results, and decoding the saved C3 pulse trace independently recovered the trial 4 frame. No additional valid frame appeared in the offline 36–40.5 kbit/s sweep at either polarity. Across the ten trials the DevKit reported zero drops and rearm errors, the C3 reported zero trace gaps, and neither receiver recorded sequence gaps or wire fragments.
+
+The same configured conditions yielded replies on two nominal channels across separate trials. The five trials without a decode do not establish whether the motor stayed silent, replied on the unmonitored 868.25 MHz channel, or sent a reply neither receiver could decode. The probe was not independently monitored on its transmit channel. Every trial ended with both boards back in idle RX at their original tuning, capture inactive, and the relay reporting ON. No pairing. Originals and derived files are private under `captures/local/blind5-repeat-2026-12-12T214022.334688+0000/`, including the per-trial `results.jsonl`.
+
+## HW-062 — Pairing sent the directed key initiation and timed out
+
+2026-12-12 22:04 UTC. One authorized pairing attempt targeting blind 5 (A38F05), isolated per the operator, with both assemblies approximately 2–3 m away. The C3 stayed at 868950104 Hz and the DevKit monitored at 868994934 Hz. The relay acknowledged OFF, ON, OFF, ON at intervals of 2.117 s, 7.060 s and 2.051 s. The host sent `bench pair 0x50 A38F05` 5.000 s after the 22:04:08.262 UTC final ON acknowledgment.
+
+The DevKit decoded three CRC-valid frames in order: the C3 discovery request `0x28`, the blind 5 reply `0x29` addressed to the C3, and the C3's empty-payload directed key initiation `0x31` addressed to blind 5. Intervals between the corresponding DevKit receive callbacks were 186.010 ms and 20.955 ms. This independently verifies the directed frame on air. The monitor recorded eight blocks with zero drops, sequence gaps, wire fragments or rearm errors. No further valid frame was decoded on the monitored channel, including with the offline bitrate and polarity sweep.
+
+C3 stage 1 armed RX 910 µs after TX and accepted the one valid `0x29` candidate 195.909 ms after the send routine completed. Stage 2 sent `0x31`, armed RX after 849 µs, and processed 573 callbacks, 566 partial, with zero valid candidates or detected gaps. The expected key challenge `0x3C` was not decoded. Final result was `timeout`, with `confirmed=false`, `saved=false`, complete diagnostics and no omitted stages. The alternate channels were unmonitored, so the trial cannot determine whether a challenge was sent elsewhere. The pinned upstream J406 example reports its directed `0x31` on 869.85 MHz. See [SW-013](#sw-013--offline-check-of-the-first-directed-pairing-frame).
+
+Both boards returned to idle RX with capture inactive, and a separate read confirmed the relay reported ON. The operator was away from the blind, so jogs were unobserved. No movement command or retry. Originals and derived decodes are private under `captures/local/blind5-2026-12-12T220353.732975+0000/`.
+
+## HW-063 — Pairing discovery reply captured on the alternate channel
+
+2026-12-12 22:08–22:12 UTC. Three authorized pairing attempts targeting isolated blind 5 (A38F05), both assemblies approximately 2–3 m away. The C3 transmitted and listened at 868950104 Hz. The DevKit monitored nominal 869.85 MHz at 869895111 Hz with the existing provisional trim. In each trial the host sent `bench pair 0x50 A38F05` 5.000 s after final relay ON. The relay reported ON for 112.067 s and 74.592 s between trials, measured from final ON to the next OFF acknowledgment.
+
+The C3 logged only the initial `0x28` send and discovery receive stage in all three trials. Each had zero CRC-valid candidates, no detected RX gaps and complete stage diagnostics. The DevKit decoded no valid frame in trials 1 and 2. In trial 3 it decoded a CRC-valid `0x29` from blind 5 addressed to the C3 on the alternate channel. Its nine-byte body and CRC decoded at nominal settings and in the offline timing sweep. The C3 was on the request channel and timed out. No trial reached `0x31`, so this series did not test the challenge frequency after a key initiation.
+
+No confirmation or saved enrollment was reported. Both boards returned to idle RX at their original tuning with capture inactive, and the relay reported ON after every trial. The DevKit saved 6, 11 and 7 blocks with zero drops, sequence gaps, wire fragments or rearm errors. No movement command or reset. Private originals and derived decodes are under `captures/local/blind5-2026-12-12T220820.871258+0000/`, `captures/local/blind5-2026-12-12T221024.223278+0000/` and `captures/local/blind5-2026-12-12T221149.942096+0000/`.
+
+## HW-064 — Alternate pairing reply channel firmware and passive bring-up
+
+2026-12-12. Exposed the existing radio adapter's post-discovery retune as an optional numeric reply channel on the USB bench pairing command. With the C3 configured for 868.95 MHz, `bench pair 0x50 A38F05 3` sends `0x28` on 868.95 MHz and waits for `0x29` on 869.85 MHz. The directed frames and their receive windows stay on the reply channel until diagnostic RX is restored. Pair stage records now report the programmed TX and RX frequencies. The no-argument reply-channel behavior remains fixed to the configured channel.
+
+Five Linux native tests and 26 host tests passed. The native fake-SPI pairing test verified a discovery send on the original channel and directed sends and receive windows on the selected reply channel. Both C3 profiles built with ESP-IDF v5.5.6 and RISC-V GCC 14.2.0 and passed the profile symbol and pin checks. The receive-only profile excluded the controller radio.
+
+Read and verified the existing factory application and partition table before updating. Flashed only the application at `0x10000` and preserved the separate NVS partition. The C3 reported bench ELF SHA-256 `37f683072bd686856e962a0bacd19da9fd62281b11a24f5d2fdd1ef78d6d4354` and advertised `bench_pair_reply_channel`. Its passive scan captured 151 blocks at 869849884 Hz and 157 at 868249878 Hz with zero drops or rearm errors. Both boards then confirmed idle RX at their normal tuning, with capture inactive. The relay reported ON. No motor power change or RF transmission. The app-only rollback image and original partition table are private under `captures/local/c3-before-reply-channel-8XTAVW/`.
+
+## HW-065 — First split-channel pairing attempt
+
+2026-12-12 22:31 UTC. One authorized attempt with the HW-064 firmware and isolated blind 5. The relay acknowledged OFF, ON, OFF, ON with intervals of 2.076 s, 7.071 s and 2.044 s. The host sent `bench pair 0x50 A38F05 3` 5.000 s after final ON at 22:31:45.736 UTC. Jogs were unrecorded.
+
+The C3 logged a sent discovery request at 868950104 Hz and armed RX at 869849884 Hz 1443 µs after the send routine returned. It processed 583 callbacks, 573 partial, with zero valid candidates or detected RX gaps. The DevKit monitored at 869895111 Hz and recorded six blocks without drops, sequence gaps, wire fragments or rearm errors. No valid reply decoded at nominal settings or in the offline 36–40.5 kbit/s sweep at either polarity. Neither receiver monitored the outgoing request channel.
+
+The C3 timed out in discovery with complete diagnostics and no omitted stages. The attempt verified the live post-probe retune. It did not reach `0x31`, confirm enrollment, or save it. Both boards returned to idle RX at their original tuning with capture inactive, and the relay reported ON. Private originals and derived decodes are under `captures/local/blind5-2026-12-12T223131.248260+0000/`.
+
+## HW-066 — Split-channel pairing reached key initiation on 869.85 MHz
+
+2026-12-12 22:34–22:35 UTC. Ran two of up to three authorized repeats of HW-065, stopping after the second reached `0x31`. Blind 5 was isolated per the operator. Each run issued `bench pair 0x50 A38F05 3` 5.000 s after final relay ON. The relay reported ON for 68.355 s from the first final ON acknowledgment to the second run's first OFF acknowledgment. The C3 sent discovery on 868950104 Hz and listened at 869849884 Hz. The DevKit monitored at 869895111 Hz with the existing provisional trim.
+
+The first attempt timed out in discovery. The C3 reported zero valid candidates, and the DevKit decoded no valid frame. In the second attempt the C3 armed alternate-channel RX 1443 µs after the send routine returned and accepted an addressed `0x29` after 536.554 ms on the same clock. The DevKit independently decoded the blind 5 reply and the C3's directed `0x31` on 869.85 MHz, with a 14.321 ms interval between their recorded RX callbacks. The `0x31` bytes matched HW-062 exactly. The request channel was unmonitored, so the discovery request was not independently decoded in this run.
+
+After `0x31`, the C3 armed RX at 869849884 Hz after 849 µs, processed 543 callbacks (537 partial) and found zero valid candidates and no gaps. The DevKit decoded no `0x3C` on 869.85 MHz, including in the offline timing and polarity sweep. The other channels were unmonitored during key initiation. Both attempts ended with complete diagnostics, no confirmation or saved enrollment, both radios restored to idle RX at their original tuning, and the relay reporting ON. The DevKit reported zero drops, sequence gaps, wire fragments or rearm errors in both captures. Jogs were unrecorded. Private originals and derived decodes are under `captures/local/blind5-2026-12-12T223411.517401+0000/` and `captures/local/blind5-2026-12-12T223531.158145+0000/`.
+
+## HW-067 — Key challenge monitored on both observed reply channels
+
+2026-12-12 22:41–22:47 UTC. Five authorized attempts on isolated blind 5. Each issued `bench pair 0x50 A38F05 3` 5.000 s after final relay ON. Steady ON intervals between trials were 69.543–70.700 s. The C3 sent discovery at 868950104 Hz and listened and sent follow-up frames at 869849884 Hz. The DevKit continuously monitored the request channel at 868994934 Hz with its established correction.
+
+The DevKit independently decoded the outgoing `0x28` in all five attempts. In trial 2 it also decoded the motor's `0x29` on 868.95 MHz while the C3 was on the alternate channel. Trials 2 and 4 stopped at discovery. In trials 1, 3 and 5 the C3 accepted `0x29` on the alternate channel and reported sending `0x31` there. It armed RX on that channel 845–847 µs after each `0x31` send returned and recorded zero CRC-valid candidates in the challenge stage. The DevKit decoded no subsequent frame after those initiations on its channel, including in the offline 36–40.5 kbit/s sweep at either polarity. The C3's `0x31` transmissions were logged by firmware in this series. HW-066 independently verified that transmission on the same channel.
+
+Neither receiver decoded a key challenge. The 868.25 MHz channel was unmonitored. The C3 reported no detected gaps and complete diagnostics. DevKit captures had zero drops, sequence gaps, wire fragments or rearm errors. No confirmation or saved enrollment. Each attempt ended with both boards restored to idle RX at their original tuning and the relay reporting ON. The series stopped at three attempts that reached `0x31`. Jogs were unrecorded.
+
+Originals and derived decodes are private under `captures/local/` in the five directories with UTC timestamps `2026-12-12T224133.759515+0000`, `2026-12-12T224255.079005+0000`, `2026-12-12T224416.244791+0000`, `2026-12-12T224538.242776+0000` and `2026-12-12T224659.151152+0000`. The current bench pairing path skips the optional directed discovery confirmation. Testing `0x2C` before key initiation is a separate comparison. [Reference pairing engine](https://github.com/laberning/home_io_control/blob/b6a4bf76cb7edeea0d6580c344ec0574b432d469/components/home_io_control/pairing_engine.cpp)
+
+## HW-068 — Optional discovery confirmation firmware and passive bring-up
+
+2026-12-12. Exposed the existing directed `0x2C` frame as an opt-in `confirm` suffix for bench pairing. An addressed `0x2D` advances the exchange to `0x31`. Silence during the 1.5-second confirmation window also advances to `0x31` under the original eight-second exchange deadline. A directed refusal ends the exchange. The stage record exposes confirmation timeout independently of the final result.
+
+Five Linux native tests and 26 host tests passed. The native radio test verified ordered `0x28`, `0x2C`, `0x31` and `0x32` sends for acknowledgment and silence, and verified that explicit refusal prevents key initiation. Both C3 profiles built with the pinned ESP-IDF toolchain and passed their profile checks. The matching partition layout allowed an application-only flash with NVS preserved.
+
+The C3 reported bench ELF SHA-256 `eb9fdaa16e8ea35ee903c398ad0561186359b036f0aba385fee744e21b1157b0` and advertised `bench_pair_discovery_confirm`. Both boards confirmed idle RX at their normal tuning with capture inactive. The relay reported ON. The prior application image is private under `captures/local/c3-before-discovery-confirm-E1F4Y7/`. This bring-up used only passive checks.
+
+## HW-069 — Split-channel confirmation trials stopped at discovery
+
+2026-12-13 local, 2026-12-12 23:01–23:04 UTC. Ran three authorized attempts on isolated blind 5 with the HW-068 firmware. Each issued `bench pair 0x50 A38F05 3 confirm` 5.000 s after final relay ON. Steady ON intervals between trials were 72.611 s and 77.561 s. The C3 sent `0x28` at 868950104 Hz and armed RX at 869849884 Hz after 1450–1452 µs. The DevKit listened at 869895111 Hz with the existing provisional trim.
+
+All three attempts ended in discovery with zero valid C3 candidates and no detected RX gaps. The DevKit captured 8, 2 and 7 blocks with zero drops, sequence gaps, wire fragments or rearm errors. No valid reply decoded at the nominal setting or during the offline 36–40.5 kbit/s sweep at either polarity. The outgoing request channel was unmonitored. The C3 sent no `0x2C`, so the optional confirmation step remains untested on air.
+
+All three attempts ended with complete diagnostics, no confirmation or saved enrollment, both boards restored to idle RX at their original tuning, and the relay reporting ON. Jogs were unrecorded. Private originals and derived decodes are under `captures/local/blind5-2026-12-12T230127.297484+0000/`, `captures/local/blind5-2026-12-12T230251.140767+0000/` and `captures/local/blind5-2026-12-12T230419.923110+0000/`.
+
+## HW-070 — Directed discovery confirmation verified on air
+
+2026-12-13 local, 2026-12-12 23:06 UTC. The first of up to three authorized repeats of HW-069 reached the `0x2C` stage, meeting the stop condition. The host issued `bench pair 0x50 A38F05 3 confirm` 5.000 s after the 23:06:24.690 UTC final relay ON acknowledgment. The C3 sent discovery at 868950104 Hz and switched to 869849884 Hz. The DevKit monitored at 869895111 Hz.
+
+C3 diagnostics recorded an accepted `0x29`, followed by a sent `0x2C`. The DevKit independently decoded the blind 5 reply, the directed empty-payload `0x2C` with control bytes `48 00`, and the ensuing directed `0x31`. DevKit receive callback intervals were 24.283 ms from `0x29` to `0x2C` and 1511.956 ms from `0x2C` to `0x31`. The `0x31` bytes matched HW-066. The C3 detected no valid candidate for `0x2D`, recorded `confirm_timed_out=true`, and sent `0x31` using the configured fallback. Neither board decoded an acknowledgment or key challenge. The other channels were unmonitored in this run.
+
+The DevKit recorded ten blocks with zero drops, sequence gaps, wire fragments or rearm errors. Its offline timing and polarity sweep yielded the same three valid frames. C3 stage diagnostics were complete with no gaps or omitted stages. Pairing timed out without confirmation or saved enrollment. Both radios returned to idle RX at their original tuning with capture inactive, and the relay reported ON. Jogs were unrecorded. Private originals and derived decodes are under `captures/local/blind5-2026-12-12T230610.105355+0000/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
