@@ -855,6 +855,39 @@ Both receivers decoded three ordinary group 4 `0x00` frames from `C439C1` beginn
 
 Both ESP32s stayed receive-only with the firmware and tuning from HW-079. The C3 saved 31,515 blocks with zero drops. The DevKit saved 1,343 blocks and reported 73 drops. Both reported zero rearm errors and full buffers and returned to idle RX with capture inactive. Originals and decodes are private under `captures/local/blind5-recovery-group4-transfer-group5-20261213T091701Z/`.
 
+## HW-085 — One-way C3 enrollment trial on blind 5
+
+2026-12-13, 09:44–09:51 UTC. Built the opt-in C3 app and ran five native suites and 26 host tests. Backed up the existing app partition before an application-only flash. The running C3 reported ELF `efb2e870c5bd2ae126c7066eea916566ddab390a9adf5d1260f310381ca5fa05`, 868950104 Hz, and idle RX before and after the trial. The DevKit monitored at 868994934 Hz. The operator confirmed only blind 5 was powered and reported a jog from holding PROG on the working Situo group 5. The operator did not see or could not distinguish a second jog after the C3 burst. No relay cycle was performed.
+
+At 09:49:20.906 UTC the host requested one `bench oneway prog 0x50`. The C3 reported eight copies from its own source `51039D`. The DevKit decoded three CRC-valid `0x39` and all four `0x30` copies. With separate operator approval, the host requested UP at 09:50:23.791 UTC and STOP at 09:50:24.558 UTC. The C3 reported four copies each. The DevKit decoded three copies of each command, including sequence 3 (UP) and 4 (STOP). The operator reported no movement from the C3 and confirmed the original Situo still worked. Enrollment remains unconfirmed and a reboot control test was deferred.
+
+The DevKit decoded one Situo group 5 `0x30` at 09:49:54.004 UTC, about 33 seconds after the C3 burst. That frame cannot independently verify the timing of the earlier operator-reported jog. The working Situo and C3 UP frames used the same six-byte command payload. Immediately preceding sync, the captured alternating portion of handset UP/DOWN bursts was 504–506 bits, and the handset `0x30` also had 506 captured bits. The C3's `0x30` copies had 30–54 such bits and its UP/STOP copies had 23–54. These are captured lengths and may undercount the transmitted preamble. The prototype was configured for 64 preamble bits. The difference is a measured candidate for a controlled follow-up. Neither a CRC match nor this comparison establishes whether blind 5 received or accepted the C3 frames.
+
+The DevKit saved 841 blocks without reported drops, full buffers, or rearm errors and returned to idle RX. Raw traces and sanitized transaction summaries are private under `captures/local/blind5-c3-oneway-bench-20261213T094459Z/`. The prior app image is private under `captures/local/c3-before-oneway-20261213T094434Z.bin`.
+
+## HW-086 — Blind 5 accepted the independent one-way C3 controller
+
+2026-12-13, 09:59–10:02 UTC. Flashed the C3 application only and verified ELF `ee023e037274e6a5b899656e123e22790ec2a1b6b89aedcca3098fa02fbb113a`. The updated one-way bench image used a 512-bit preamble and nominal 30 ms copy spacing at 868950104 Hz. The DevKit monitored at 868994934 Hz. The operator confirmed only blind 5 was powered and had room for a short UP movement. No power cycle was performed on the motor.
+
+- **Before enrollment.** With the programming window closed, the operator reported no movement on the C3 UP and STOP check. The DevKit decoded four UP copies (sequence 5) and three STOP copies (sequence 6) from the existing C3 source `51039D`.
+- **Enrollment and coexistence.** After a separately authorized trial, the operator held Situo group 5 PROG, reported a jog, and released it. The C3 sent one programming action at 10:01:24.721 UTC. The DevKit decoded all four `0x39` and all four `0x30` copies, with 469–503 captured alternating bits before sync. No matching CRC-valid Situo PROG frame decoded, so the jog-to-C3 delay is based on the operator cue and has no independent RF timestamp. The operator reported a second jog, confirmed that the C3 moved blind 5 up and stopped it, and verified the Situo still worked. Four copies each of C3 UP and STOP decoded with sequences 9 and 10, followed by ordinary Situo group 5 traffic.
+- **After reboot.** Reset the C3 without touching motor power or NVS. A separately authorized UP and STOP check again moved and stopped blind 5. The DevKit decoded four copies of each action from the same C3 address with sequences 11 and 12, confirming the counter advanced through the reboot.
+
+The DevKit saved 670 blocks with no reported drops, full buffers, or rearm errors. Both radios returned to idle RX. One-way coexistence and reboot persistence are confirmed for blind 5. DOWN, tilt, position feedback, and independent access to blinds 1–4 were outside this test. The changed waveform and the fresh enrollment occurred in the same trial, so the result does not isolate the cause of the earlier failure. Originals and decodes are private under `captures/local/blind5-c3-long-preamble-20261213T095957Z/`.
+
+### What changed between the two one-way attempts
+
+| Comparison | HW-085, first attempt | HW-086, successful attempt |
+| --- | --- | --- |
+| C3 preamble before sync | 64 bits configured, about 1.7 ms at 38.383 ksym/s. The DevKit captured 30–54 alternating bits ahead of the C3 add frames. | 512 bits configured, about 13.3 ms. The DevKit captured 469–503 alternating bits ahead of the C3 programming frames, close to the 506 captured ahead of the Situo add frame. |
+| Copy timing | 18 ms delay between completed transmissions and the next send. Decoded adjacent programming copies were about 27–30 ms apart. | Scheduled starts about 30 ms apart to keep a similar cadence with the longer preamble. |
+| Programming window | Operator reported a jog after holding Situo PROG, then saw no distinct second jog after C3 PROG. The only decoded Situo programming frame was about 33 seconds after the C3 burst. It does not timestamp the earlier jog. | Operator reported the Situo jog and released PROG on cue. One C3 programming action followed, and the operator reported a second jog. The Situo jog still has no independent RF timestamp. |
+| Ordinary C3 control | DevKit decoded UP and STOP, and blind 5 stayed still. | The long-preamble UP and STOP check **before** fresh enrollment also left blind 5 still. After the fresh enrollment, UP and STOP worked and passed again after reboot. |
+
+Both trials used the same saved C3 identity and key, RF center frequency, PA byte, and `0x39` then `0x30` programming sequence, with four copies per burst. The second flash preserved NVS, and the rolling sequence continued from the first trial. The C3 requested no motor reset or power cut in either trial.
+
+The first attempt verified that the C3 generated decodable frames at the DevKit. The largest measured waveform mismatch with the working handset was the short preamble, which may have affected reception or synchronization at the motor. The capture also leaves the first programming-window timing uncertain. The long-preamble commands still failed before the second enrollment, so the direct evidence is that control began after the motor accepted the fresh enrollment. The two trials leave open whether the longer preamble enabled that acceptance, the timing of the fresh enrollment made the difference, or both. Preserve the successful waveform and use the observed jog and subsequent movement as acceptance checks.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

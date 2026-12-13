@@ -151,6 +151,25 @@ static bool resume_rx(iohc_cc1101_t *radio, const cc1101_tuning_t *reply_tuning)
     return strobe(radio->chip, SRX) && wait_state(radio->chip, STATE_RX, &state);
 }
 
+iohc_send_result_t iohc_cc1101_send_oneway(iohc_cc1101_t *radio, const iohc_wire_frame_t *frame,
+                                           uint64_t deadline)
+{
+    if (!radio->ready || !radio->io.now_us || !radio->io.waveform || !radio->io.release_tx ||
+        !frame->size || !(frame->bytes[0] & 0x20)) return IOHC_SEND_FAULT;
+
+    /* The working Situo showed about 506 alternating bits before sync in HW-085.
+     * Use a 512-bit lead-in to allow for the start of the burst lost in capture. */
+    const iohc_send_result_t result = send(radio, frame, 64, deadline);
+    uint8_t state;
+    if (result == IOHC_SEND_FAULT ||
+        (result == IOHC_SEND_OK &&
+         (!strobe(radio->chip, SRX) || !wait_state(radio->chip, STATE_RX, &state)))) {
+        fault(radio);
+        return IOHC_SEND_FAULT;
+    }
+    return result;
+}
+
 static bool initial_matches(const iohc_controller_t *c, const iohc_wire_frame_t *initial)
 {
     if (!iohc_frame_valid(initial->bytes, initial->size) || memcmp(initial->bytes + 5, c->own, 3)) {

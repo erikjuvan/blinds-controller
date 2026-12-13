@@ -45,7 +45,7 @@ An identical working installation and remote are available downstairs for author
 
 At one point, after a power interruption, all five motors moved briefly. Later, four of the five apparently responded to operation of the downstairs installation. At the start of the investigation all five were reported raised and unresponsive. The cause of this behaviour is unknown.
 
-Several early double power interruption attempts produced no observed jog. Later recovery trials restored normal Situo operation on all five matching groups.
+Several early double power interruption attempts produced no observed jog. Later recovery trials restored normal Situo operation on all five matching groups. The independent C3 subsequently enrolled on blind 5 and passed UP and STOP after reboot. See the [verified baseline](docs/STATUS.md#verified-baseline) for the current state.
 
 The diagnostic system must help investigate these observations without altering existing motor configuration.
 

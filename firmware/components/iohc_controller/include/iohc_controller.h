@@ -22,6 +22,9 @@ bool iohc_frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
                       const uint8_t dst[3], const uint8_t src[3], uint8_t command,
                       const uint8_t *payload, size_t payload_size);
 bool iohc_frame_valid(const uint8_t *bytes, size_t size);
+bool iohc_frame_build_oneway(iohc_wire_frame_t *frame, const uint8_t src[3],
+                             uint8_t command, const uint8_t *payload, size_t payload_size);
+
 /* Pack alternating preamble, sync and 8N1 cells into MSB-first bytes.
  * Returns the exact symbol count. Unused low bits in the last byte are idle high. */
 size_t iohc_pack_symbols(const iohc_wire_frame_t *frame, size_t preamble_bytes,
@@ -44,6 +47,18 @@ size_t iohc_prepare_rmt(const uint8_t *symbols, size_t symbol_count, uint32_t ti
 typedef bool (*iohc_encrypt_block_t)(const uint8_t key[16], const uint8_t input[16],
                                      uint8_t output[16]);
 bool iohc_esp_encrypt_block(const uint8_t key[16], const uint8_t input[16], uint8_t output[16]);
+
+typedef enum {
+    IOHC_1W_UP,
+    IOHC_1W_DOWN,
+    IOHC_1W_STOP,
+    IOHC_1W_ADD,
+    IOHC_1W_REMOVE,
+} iohc_oneway_action_t;
+
+bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
+                        const uint8_t own[3], const uint8_t key[16], uint16_t sequence,
+                        iohc_encrypt_block_t encrypt);
 
 typedef enum {
     IOHC_EXCHANGE_IDLE,

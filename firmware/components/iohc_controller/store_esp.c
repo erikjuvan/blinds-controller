@@ -21,6 +21,14 @@ enum {
 static const char record_namespace[] = "iohc_ctrl";
 static const char record_name[] = "enrollment";
 
+enum {
+    ONEWAY_ADDRESS = 1,
+    ONEWAY_KEY = ONEWAY_ADDRESS + IOHC_NODE_SIZE,
+    ONEWAY_SEQUENCE = ONEWAY_KEY + IOHC_KEY_SIZE,
+    ONEWAY_RECORD_SIZE = ONEWAY_SEQUENCE + 2,
+};
+static const char oneway_name[] = "oneway";
+
 esp_err_t iohc_load_enrollment(iohc_controller_t *controller)
 {
     nvs_handle_t handle;
@@ -107,6 +115,59 @@ esp_err_t iohc_prepare_enrollment(iohc_controller_t *controller, const uint8_t o
                 !iohc_controller_init(controller, own, target, record + KEY_OFFSET, false,
                                       record[POWER_OFFSET] == 1, iohc_esp_encrypt_block))) {
         result = ESP_ERR_INVALID_STATE;
+    }
+    mbedtls_platform_zeroize(record, sizeof(record));
+    nvs_close(handle);
+    return result;
+}
+
+static esp_err_t read_oneway_record(nvs_handle_t handle, uint8_t record[ONEWAY_RECORD_SIZE])
+{
+    size_t size = ONEWAY_RECORD_SIZE;
+    esp_err_t result = nvs_get_blob(handle, oneway_name, record, &size);
+    if (result == ESP_OK && (size != ONEWAY_RECORD_SIZE || record[0] != RECORD_VERSION)) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    return result;
+}
+
+esp_err_t iohc_reserve_oneway(bool programming, iohc_oneway_identity_t *identity)
+{
+    esp_err_t result = nvs_flash_init();
+    if (result != ESP_OK) return result;
+
+    nvs_handle_t handle;
+    result = nvs_open(record_namespace, NVS_READWRITE, &handle);
+    if (result != ESP_OK) return result;
+
+    uint8_t record[ONEWAY_RECORD_SIZE] = {0};
+    result = read_oneway_record(handle, record);
+    if (result == ESP_ERR_NVS_NOT_FOUND && programming) {
+        record[0] = RECORD_VERSION;
+        bootloader_random_enable();
+        esp_fill_random(record + ONEWAY_ADDRESS, IOHC_NODE_SIZE + IOHC_KEY_SIZE);
+        bootloader_random_disable();
+        /* Keep the locally generated address outside the known Situo group range. */
+        record[ONEWAY_ADDRESS] = (record[ONEWAY_ADDRESS] & 0x3f) | 0x40;
+        result = ESP_OK;
+    }
+
+    if (result == ESP_OK) {
+        const unsigned previous = (unsigned)record[ONEWAY_SEQUENCE] << 8 | record[ONEWAY_SEQUENCE + 1];
+        const unsigned last = previous + (programming ? 2 : 1);
+        if (last > UINT16_MAX) {
+            result = ESP_ERR_INVALID_STATE;
+        } else {
+            record[ONEWAY_SEQUENCE] = (uint8_t)(last >> 8);
+            record[ONEWAY_SEQUENCE + 1] = (uint8_t)last;
+            result = nvs_set_blob(handle, oneway_name, record, sizeof(record));
+            if (result == ESP_OK) result = nvs_commit(handle);
+            if (result == ESP_OK) {
+                memcpy(identity->own, record + ONEWAY_ADDRESS, IOHC_NODE_SIZE);
+                memcpy(identity->key, record + ONEWAY_KEY, IOHC_KEY_SIZE);
+                identity->sequence = (uint16_t)(previous + 1);
+            }
+        }
     }
     mbedtls_platform_zeroize(record, sizeof(record));
     nvs_close(handle);

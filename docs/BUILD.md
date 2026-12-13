@@ -36,7 +36,7 @@ python tests/check_firmware.py
 | Profile | Board | Host connection | Radio |
 |---|---|---|---|
 | supermini-rx | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
-| supermini-bench | ESP32-C3 SuperMini | Native USB | RX with explicit discovery and single-motor pairing commands |
+| supermini-bench | ESP32-C3 SuperMini | Native USB | RX with explicit one-way commands, discovery and experimental two-way pairing |
 | devkit-rx | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 921600 8N1 | Carrier-triggered receive diagnostics |
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
@@ -126,6 +126,12 @@ python -u relay.py $relayAddress power-sequence
 The client uses off 2 s, on 7 s, off 2 s, then on. It waits 20 s before the cuts if it had to turn the relay on. If the relay already reports on, establish the required steady-power interval before starting because the client skips that wait. Timers start after each acknowledged state change. If a command fails, the client stops and may leave the relay in its last state.
 
 Record the final ON acknowledgment, the observed jog and any separately authorized RF command as distinct events. The HTTP acknowledgment verifies the reported relay state. Actual motor power and the jog still require observation. The sequence stops at power restore and sends no RF. For active trials, keep the operator's explicit jog cue as the RF trigger.
+
+### One-way controller bench
+
+The opt-in C3 bench build provides `bench oneway prog 0xNN`, `bench oneway up 0xNN`, `bench oneway down 0xNN`, and `bench oneway stop 0xNN` over USB. Use the current 868.95 MHz tuning with capture inactive and a verified PA byte. The first programming command creates a C3 identity with a generated key. Each action reserves its counters in NVS before sending. The prototype supports one identity and keeps it across reboots and application-only flashes.
+
+On the isolated test blind, open the programming window with the corresponding working Situo group and listen with the DevKit. With RF approval, issue the C3 programming command once in that window. It sends a Somfy `0x39` burst for its own identity, then a `0x30` burst, with four copies per burst. Repeating PROG can remove an identity already held by the receiver. The response counts completed copies, and user-observed movement and STOP establish that the C3 controls the blind. Follow the first successful control test with a handset check and a C3 reboot check. Keep enrollment captures private because they contain credential material.
 
 ### Single-motor pairing
 

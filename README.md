@@ -1,10 +1,10 @@
 # io-homecontrol Toolkit
 
-An RF diagnostic toolkit for Somfy io-homecontrol blinds. The ESP32-C3 SuperMini and ESP32 DevKit V1 share a CC1101 driver and Python CLI. Both receiver builds are listen-only. The initial target is the Somfy J406 io Protect motor and Situo 5 Variation A/M io Pure II remote.
+An RF diagnostic toolkit and bench controller for Somfy io-homecontrol blinds. The ESP32-C3 SuperMini and ESP32 DevKit V1 share a CC1101 driver and Python CLI. The target installation uses Somfy J406 io Protect motors and a Situo 5 Variation A/M io Pure II remote.
 
-The firmware reads the radio's identity and registers, configures RX, samples RSSI and records demodulated pulse timing. The CLI saves annotated JSONL sessions and can decode, summarize or export those recordings offline. The project includes public byte-level fixtures and a synthetic pulse recording. A separate opt-in firmware build exposes discovery-only commands for isolated bench work. [Bench build and command](docs/BUILD.md#opt-in-discovery-bench)
+The two receiver profiles listen, sample RSSI and record demodulated pulse timing. The CLI saves annotated JSONL sessions and can decode, summarize or export them offline. The project includes public byte-level fixtures and a synthetic pulse recording.
 
-The opt-in C3 bench profile also supports [recorded discovery scans](docs/BUILD.md#recorded-discovery-scan) with selectable reply channels and an optional independent DevKit recording. The USB command `capture scan` exercises channel switching without transmitting. The C3 recorded both alternate channels and restored reception during a [live discovery test](docs/EXPERIMENTS.md#hw-023--corrected-rotating-discovery). No motor reply was captured. It also includes an offline-tested single-motor pairing command. Live enrollment has yet to be verified.
+The [opt-in C3 bench profile](docs/BUILD.md#one-way-controller-bench) enrolled as a second one-way controller on blind 5. UP and STOP worked before and after a C3 reboot, alongside the original Situo. The prototype holds one identity. Separate identities for other blinds and two-way position feedback remain open. [Working baseline](docs/STATUS.md#verified-baseline) · [Hardware trial](docs/EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller)
 
 ## Getting started
 
@@ -32,11 +32,12 @@ iohc export captures/local/background.jsonl background.csv --format csv
 
 | Path | Contents |
 | --- | --- |
-| [firmware/](firmware/) | ESP-IDF receiver, two-way controller and optional CC1101 adapter |
+| [firmware/](firmware/) | ESP-IDF receiver profiles and the opt-in one-way and two-way controller bench |
 | [host/](host/) | Python CLI, original capture handling, decoder and Python tests |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
-| [Linux bench handoff](docs/HANDOFF.md) | Current hardware state, passive preflight and the next isolated blind 5 test |
+| [Linux bench handoff](docs/HANDOFF.md) | Current hardware, passive preflight and how to preserve the working enrollment |
+| [One-way io-homecontrol Q&A](docs/ONE_WAY_QA.md) | Packet examples, C3 identity and persistence, and which details we measured |
 | [STM8L handoff](docs/STM8L_REVERSE_ENGINEERING.md) | Situo PCB photos, candidate SWIM connections and read-only Flash procedure |
 | [docs/](docs/) | [Status](docs/STATUS.md), [plan](docs/DEVELOPMENT_PLAN.md), [protocol](docs/PROTOCOL.md), [sources](docs/RESOURCES.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [test plan](docs/TEST_PLAN.md) and [experiment log](docs/EXPERIMENTS.md) |
 
