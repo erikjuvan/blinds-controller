@@ -48,10 +48,18 @@ typedef bool (*iohc_encrypt_block_t)(const uint8_t key[16], const uint8_t input[
                                      uint8_t output[16]);
 bool iohc_esp_encrypt_block(const uint8_t key[16], const uint8_t input[16], uint8_t output[16]);
 
+enum {
+    IOHC_ONEWAY_FIRST_CHANNEL = 1,
+    IOHC_ONEWAY_LAST_CHANNEL = 5,
+    IOHC_ONEWAY_LEGACY_CHANNEL = 5,
+};
+
 typedef enum {
     IOHC_1W_UP,
     IOHC_1W_DOWN,
     IOHC_1W_STOP,
+    IOHC_1W_TILT_OPEN,
+    IOHC_1W_TILT_CLOSE,
     IOHC_1W_ADD,
     IOHC_1W_REMOVE,
 } iohc_oneway_action_t;

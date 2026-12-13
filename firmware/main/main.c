@@ -27,7 +27,6 @@
 #endif
 
 #ifdef IOHC_ENABLE_BENCH
-#include <ctype.h>
 #include "bench_command.h"
 #include "iohc_controller_store.h"
 #include "mbedtls/platform_util.h"
@@ -528,27 +527,49 @@ static bool send_pair_diagnostics(const iohc_exchange_diagnostics_t *diagnostics
     return drain_trace_record();
 }
 
+static void oneway_status(unsigned channel, bool reveal_key)
+{
+    iohc_oneway_identity_t identity = {0};
+    const esp_err_t loaded = iohc_load_oneway(channel, &identity);
+    if (loaded == ESP_ERR_NOT_FOUND) {
+        reply("{\"type\":\"response\",\"ok\":true,\"channel\":%u,\"has_identity\":false}\n", channel);
+    } else if (loaded != ESP_OK) {
+        error_reply("could not read one-way identity from NVS");
+    } else {
+        char source[IOHC_NODE_SIZE * 2 + 1];
+        encode_hex(source, identity.own, IOHC_NODE_SIZE);
+        if (reveal_key) {
+            char key[IOHC_KEY_SIZE * 2 + 1];
+            encode_hex(key, identity.key, IOHC_KEY_SIZE);
+            reply("{\"type\":\"response\",\"ok\":true,\"channel\":%u,\"has_identity\":true,"
+                  "\"source\":\"%s\",\"key\":\"%s\",\"last_reserved_sequence\":%u}\n",
+                  channel, source, key, (unsigned)identity.sequence);
+            mbedtls_platform_zeroize(key, sizeof(key));
+        } else {
+            reply("{\"type\":\"response\",\"ok\":true,\"channel\":%u,\"has_identity\":true,"
+                  "\"source\":\"%s\",\"last_reserved_sequence\":%u}\n",
+                  channel, source, (unsigned)identity.sequence);
+        }
+    }
+    mbedtls_platform_zeroize(&identity, sizeof(identity));
+}
+
 static void bench_oneway(const char *command)
 {
-    static const struct {
-        const char *name;
-        iohc_oneway_action_t action;
-    } commands[] = {
-        {"up", IOHC_1W_UP}, {"down", IOHC_1W_DOWN}, {"stop", IOHC_1W_STOP},
-        {"prog", IOHC_1W_REMOVE},
-    };
-    const size_t command_count = sizeof(commands) / sizeof(commands[0]);
-    const char *pa_text = strchr(command, ' ');
-    size_t index = 0;
-    while (pa_text && index < command_count &&
-           (strlen(commands[index].name) != (size_t)(pa_text - command) ||
-            strncmp(command, commands[index].name, (size_t)(pa_text - command)))) {
-        ++index;
+    unsigned channel;
+    if (!strncmp(command, "status", 6) && bench_oneway_channel(command + 6, &channel)) {
+        oneway_status(channel, false);
+        return;
     }
-    if (!pa_text || index == command_count ||
-        strlen(pa_text) != 5 || memcmp(pa_text, " 0x", 3) ||
-        !isxdigit((unsigned char)pa_text[3]) || !isxdigit((unsigned char)pa_text[4])) {
-        error_reply("expected bench oneway up, down, stop or prog with 0xNN");
+    if (!strncmp(command, "key", 3) && bench_oneway_channel(command + 3, &channel)) {
+        oneway_status(channel, true);
+        return;
+    }
+
+    iohc_oneway_action_t action;
+    uint8_t pa;
+    if (!bench_oneway_parse(command, &action, &pa, &channel)) {
+        error_reply("expected one-way action with 0xNN [channel], or status/key [channel]");
         return;
     }
     if (requested.frequency_hz != 868950000 || !capture_ok || rf_capture_active() ||
@@ -557,12 +578,11 @@ static void bench_oneway(const char *command)
         return;
     }
 
-    const iohc_oneway_action_t action = commands[index].action;
     const bool programming = action == IOHC_1W_REMOVE;
     const size_t count = programming ? 2 : 1;
     iohc_oneway_identity_t identity = {0};
     iohc_wire_frame_t frames[2] = {0};
-    const esp_err_t reserved = iohc_reserve_oneway(programming, &identity);
+    const esp_err_t reserved = iohc_reserve_oneway(channel, programming, &identity);
     const bool built = reserved == ESP_OK &&
         iohc_oneway_frame(&frames[0], action, identity.own, identity.key,
                           identity.sequence, iohc_esp_encrypt_block) &&
@@ -571,6 +591,7 @@ static void bench_oneway(const char *command)
                            (uint16_t)(identity.sequence + 1), iohc_esp_encrypt_block));
     char source[7];
     encode_hex(source, identity.own, IOHC_NODE_SIZE);
+    const unsigned last_sequence = identity.sequence + (programming ? 1u : 0u);
     mbedtls_platform_zeroize(&identity, sizeof(identity));
     if (!built || rf_capture_deinit() != ESP_OK) {
         mbedtls_platform_zeroize(frames, sizeof(frames));
@@ -580,7 +601,6 @@ static void bench_oneway(const char *command)
 
     capture_ok = false;
     iohc_cc1101_t *adapter;
-    const uint8_t pa = (uint8_t)strtoul(pa_text + 3, NULL, 16);
     iohc_send_result_t result = IOHC_SEND_FAULT;
     unsigned transmitted = 0;
     if (iohc_esp_radio_open(&radio, &tuned, pa, CONFIG_IOHC_GPIO_DATA,
@@ -607,8 +627,8 @@ static void bench_oneway(const char *command)
         result == IOHC_SEND_DENIED ? "channel_busy" :
         result == IOHC_SEND_EXPIRED ? "timeout" : "radio_error";
     reply("{\"type\":\"response\",\"ok\":true,\"result\":\"%s\","
-          "\"source\":\"%s\",\"copies_sent\":%u}\n",
-          status, source, transmitted);
+          "\"source\":\"%s\",\"channel\":%u,\"copies_sent\":%u,\"last_reserved_sequence\":%u}\n",
+          status, source, channel, transmitted, last_sequence);
 }
 
 static void bench_discover(const char *command)
@@ -775,7 +795,8 @@ static void handle_command(const char *command)
 #ifdef IOHC_ENABLE_BENCH
               "\"bench_scan\":true,\"bench_pair\":true,\"bench_pair_reply_channel\":true,"
               "\"bench_pair_discovery_confirm\":true,"
-              "\"bench_oneway\":true,"
+              "\"bench_oneway\":true,\"bench_oneway_status\":true,\"bench_oneway_tilt\":true,"
+              "\"bench_oneway_channels\":5,"
               "\"bench_trace\":true,\"capture_direct\":true,\"capture_split\":true,"
 #endif
               "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"

@@ -2,8 +2,11 @@
 
 ## Multiple blind channels
 
-- [ ] Replace the single identity record with versioned per-channel storage. Migrate the current blind 5 identity into CH5 with its ID, key and last reserved counter intact. Keep the migration repeatable after interruption.
-- [ ] Match CH1–CH5 to physical blinds 1–5. Verify the migrated CH5, then enroll blind 1 on CH1 and confirm independent control with both blinds powered before expanding.
+- [x] Add versioned per-channel storage. Map the existing blind 5 record directly to CH5 so its ID, key and last reserved counter carry over without a copy.
+- [x] Enroll blind 1 on CH1 and verify CH1 and CH5 control independently with all blinds powered.
+- [ ] Enroll CH2, CH3 and CH4 individually with all blinds powered. Before each C3 PROG, confirm only the matching blind entered programming.
+- [x] Verify C3 unpairing and re-enrollment on blind 1 through its individual Situo channel with all blinds powered. Verify the Situo still works. [HW-095](docs/EXPERIMENTS.md#hw-095--ch1-unpair-and-re-enroll-with-the-same-c3-identity)
+- [ ] Separate Hide channel, Unpair from blind and Erase saved identity. Keep the ID, key and last reserved counter until removal is physically confirmed or a protected backup is made. Preserve the identity if the motor is unreachable or the result is uncertain, and require explicit confirmation before retrying PROG. [Enrollment recovery](docs/ONE_WAY_QA.md#q22-what-happens-to-a-motor-enrollment-if-we-erase-the-c3)
 - [ ] Add CH6 as an All blinds target that sends an action through each configured individual identity and reports per-blind transmit results. Measure group timing and STOP latency. Consider a separate shared RF identity only if a single group transmission is needed. It would occupy another control-point slot on each drive. The J406 guide specifies nine total control points and associated sensors per drive. [Somfy specifications](https://device.report/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316.pdf#page=19)
 
 ## Situo controls in Python

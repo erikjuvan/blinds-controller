@@ -956,6 +956,26 @@ All recorded frames with valid CRC came from channel 5 source `C439C2` to `00003
 
 The C3 saved 15,381 blocks with six CRC-valid frames. The DevKit saved 317 blocks with five CRC-valid frames, all shared with the C3. Both captures completed and both boards returned to idle RX. Neither capture had sequence gaps or wire fragments, and neither board reported drops or rearm errors. No bench RF transmission or motor power change occurred during the session.
 
+## HW-093 — C3 channel upgrade preserves blind 5 control
+
+2026-12-13, about 21:00 UTC. The running single-identity C3 reported source `51039D` and last reserved counter 48 before the upgrade. A private USB export and local flash backup were saved. The partition table read from the board matched the build, and the flash command wrote only the application at `0x10000`. New ELF `1b162574b307e2fd78e7ff4a048875bf9f6d8d00a96c77c8ad94ae89284516a4` mapped the existing `oneway` record to CH5 in place. Passive readback matched the old source, key and counter. CH1–CH4 were empty and CH6 was rejected. The default unnumbered status mapped to the same CH5 record.
+
+The operator confirmed all blinds powered and authorized two CH5 UP/STOP checks with a C3 reboot between them. The DevKit at 868994934 Hz decoded CRC-valid frames from `51039D` carrying counters 49/50 before reboot and 51/52 after it. The operator confirmed blind 5 rose and stopped twice and saw no other blind move. The C3 returned to idle RX after both command pairs. Motor power was untouched. Raw DevKit recording and sanitized command results are under `captures/local/c3-blind-channels-20261213T210026Z/`.
+
+## HW-094 — Two C3 channels with all blinds powered
+
+2026-12-13, about 21:03 UTC. With all blinds powered, the operator confirmed Situo channel 1 controlled only blind 1. Holding its rear PROG opened the window with only blind 1 jogging. CH1 started empty and generated source `47B1A5`. The C3 sent the one-way PROG sequence and the DevKit decoded four full copies each of `0x39` and `0x30`. The operator saw a second jog on blind 1 and none on the other blinds. The C3 retained CH1's credentials in its own NVS record and a private copy was saved.
+
+The DevKit decoded CH1 UP and STOP with counters 3/4, followed about six seconds later by CH5 UP and STOP with counters 53/54. The operator confirmed only the corresponding blind rose and stopped for each check, and that ordinary Situo channel 1 and 5 control still worked. Both ESP32s retained the HW-093 setup and motor power was untouched.
+
+## HW-095 — CH1 unpair and re-enroll with the same C3 identity
+
+2026-12-13, about 21:05–21:07 UTC. All five blinds remained powered. The operator used the already enrolled Situo channel 1 to open the programming window. Only blind 1 jogged. The C3 sent the same CH1 PROG gesture as enrollment using source `47B1A5`, with `0x39` at counter 5 and `0x30` at counter 6. Only blind 1 gave a second jog. The DevKit fully validated the subsequent C3 UP and STOP at counters 7/8, and the operator reported blind 1 stayed still on both. Ordinary Situo channel 1 still controlled blind 1. This verifies removal by the shared PROG gesture for this J406.
+
+The operator opened a fresh window using Situo channel 1. Only blind 1 jogged after the opener and after the C3 sent the same gesture again at counters 9/10. After a C3 reboot, the DevKit decoded CH1 UP and STOP at counters 11/12. The operator observed only blind 1 rise and stop, and confirmed the Situo still worked. CH5 retained the same source and counter 54. CH2–CH4 remained empty. A private USB backup of both identities was refreshed with the final reserved counters. No motor power was switched and both boards returned to idle RX.
+
+The shared HW-093 through HW-095 DevKit recording completed with 1,396 blocks, zero wire fragments and zero sequence gaps. Offline replay recovered 67 CRC-valid C3 frames and confirmed both PROG frame types for all three CH1 bursts. These tests establish the add/remove behavior of the gesture on this installation. The specific frame that caused each motor-side change is unresolved. Originals and decodes are in `captures/local/c3-blind-channels-20261213T210026Z/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

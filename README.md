@@ -4,7 +4,7 @@ An RF diagnostic toolkit and bench controller for Somfy io-homecontrol blinds. T
 
 The two receiver profiles listen, sample RSSI and record demodulated pulse timing. The CLI saves annotated JSONL sessions and can decode, summarize or export them offline. The project includes public byte-level fixtures and a synthetic pulse recording.
 
-The [opt-in C3 bench profile](docs/BUILD.md#one-way-controller-bench) enrolled as a second one-way controller on blind 5. UP and STOP worked before and after a C3 reboot, alongside the original Situo. The prototype holds one identity. Separate identities for other blinds and two-way position feedback remain open. [Working baseline](docs/STATUS.md#verified-baseline) · [Hardware trial](docs/EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller)
+The [opt-in C3 bench profile](docs/BUILD.md#one-way-controller-bench) supports five independent one-way identities. CH1 and CH5 each control their matching blind with all five drives powered, alongside the original Situo. CH5 survived the application upgrade and reboot, and CH1 passed unpairing and re-enrollment. CH2–CH4 enrollment, group control and position feedback remain open. [Working baseline](docs/STATUS.md#verified-baseline) · [Hardware trial](docs/EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered)
 
 ## Getting started
 

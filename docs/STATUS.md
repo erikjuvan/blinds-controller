@@ -2,31 +2,37 @@
 
 ## Verified baseline
 
-The original Situo controls all five upstairs blinds on their matching groups. [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller) established a second controller for blind 5. The operator confirmed UP and STOP from the C3 before and after a C3 reboot and confirmed that the Situo still worked. The DevKit verified the C3 source `51039D` and the advance from sequences 9/10 to 11/12 across the reboot. There was no factory reset or motor power interruption during this enrollment.
+The original Situo controls all five upstairs blinds on their matching groups. [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller) established a second controller for blind 5. The operator confirmed UP and STOP from the C3 before and after a C3 reboot and confirmed that the Situo still worked. The DevKit verified the C3 source `51039D` and the advance from sequences 9/10 to 11/12 across the reboot. There was no factory reset or motor power interruption during this enrollment. The channel upgrade retained that identity as CH5. CH1 and CH5 now independently control their matching blinds with all five drives powered. [Upgrade and reboot](EXPERIMENTS.md#hw-093--c3-channel-upgrade-preserves-blind-5-control) · [Two-channel selectivity](EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered)
 
 | Blind | Working Situo group and RF source | Independent C3 |
 | --- | --- | --- |
-| 1 | 1 · `C439BE` | Enrollment pending |
+| 1 | 1 · `C439BE` | CH1 · `47B1A5` · UP/STOP, unpair and re-enrollment verified |
 | 2 | 2 · `C439BF` | Enrollment pending |
 | 3 | 3 · `C439C0` | Enrollment pending |
 | 4 | 4 · `C439C1` | Enrollment pending |
-| 5 | 5 · `C439C2` | `51039D` · UP and STOP verified before and after C3 reboot |
+| 5 | 5 · `C439C2` | CH5 · `51039D` · UP and STOP verified before and after C3 reboot |
 
 The Situo sources are handset identities, and `A38F05` is blind 5's separately observed two-way motor address. One-way commands in the working trial went to broadcast `00003F`. The motor's acceptance of each enrolled identity determines which blind acts. Its full controller list, travel limits, calibration, physical position and persistence through a motor power cycle were outside the trial. The C3's own identity, generated key and last reserved counter are stored in its NVS. Preserve that record on upgrades. [Motor and controller state](ARCHITECTURE.md#one-way-controller)
 
 The short-preamble first trial and the long-preamble command check before enrollment both produced no movement. The long-preamble image plus a fresh enrollment then worked. The capture confirms the difference in preamble and the successful outcome. It leaves open whether the longer preamble, enrollment timing or both accounted for the difference. [Side-by-side comparison](EXPERIMENTS.md#what-changed-between-the-two-one-way-attempts)
 
-DOWN is implemented and requires a motor check. Tilt, favorite, position feedback, whole-installation selectivity with every motor powered, and two-way enrollment remain open.
+The channel trial verified UP and STOP. CH2–CH4 enrollment, CH6 group control, favorite, position feedback and two-way enrollment are open. C3 tilt is supported by the bench build and was outside this channel trial.
 
 The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) maps the original handset gestures to blind 5 motion and the captured RF payloads.
 
 ## Verification
+
+The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.
 
 The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF checks for architecture, pins, transport and bench feature isolation. All five native CTest suites passed in clean builds with and without UndefinedBehaviorSanitizer. The Python suite passed 26 tests. Passive status queries confirmed both connected boards in RX with capture inactive. The built C3 bench ELF matched the running image. The newly built DevKit ELF differs from the installed monitor image, which was retained and verified through USB.
 
 Offline replay of HW-086 reproduced the saved decode exactly from 670 capture blocks. It recovered 37 CRC-valid frames, including 31 from the C3 and six from the Situo. The replay verified C3 enrollment traffic and the UP/STOP sequence progression through 12. The motor behavior comes from the operator's physical observations in HW-086. No RF transmit command, motor power change or flash was performed during this audit. [Test coverage](TEST_PLAN.md#one-way-controller-regression-checks) · [Running firmware details](HANDOFF.md#what-to-connect)
 
 ## Experiment history
+
+**2026-12-13.** [HW-095](EXPERIMENTS.md#hw-095--ch1-unpair-and-re-enroll-with-the-same-c3-identity) verified that the same CH1 PROG gesture removed and re-added the C3 identity in separate Situo-opened windows. The restored C3 controlled blind 1 after reboot, and the Situo still worked.
+
+**2026-12-13.** [HW-094](EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered) independently controlled blinds 1 and 5 on CH1 and CH5 with all blinds powered. [HW-093](EXPERIMENTS.md#hw-093--c3-channel-upgrade-preserves-blind-5-control) confirmed the existing blind 5 identity survived the upgrade and reboot without re-enrollment.
 
 **2026-12-13.** [HW-092](EXPERIMENTS.md#hw-092--situo-up-and-down-change-tilt-before-travel) verified the ordinary UP, MY/STOP and DOWN RF sequence on blind 5. The operator saw the slats go horizontal before rising and tilt toward vertical before descending. The recorded travel commands used the shorter Execute payloads, and no separate wheel Execute decoded.
 
