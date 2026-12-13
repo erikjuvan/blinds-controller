@@ -976,6 +976,20 @@ The operator opened a fresh window using Situo channel 1. Only blind 1 jogged af
 
 The shared HW-093 through HW-095 DevKit recording completed with 1,396 blocks, zero wire fragments and zero sequence gaps. Offline replay recovered 67 CRC-valid C3 frames and confirmed both PROG frame types for all three CH1 bursts. These tests establish the add/remove behavior of the gesture on this installation. The specific frame that caused each motor-side change is unresolved. Originals and decodes are in `captures/local/c3-blind-channels-20261213T210026Z/`.
 
+## HW-096 — CH1 opens J406 programming for CH2 add and removal
+
+2026-12-13, about 21:16–21:18 UTC. Replayed the existing HW-088 and HW-094–095 DevKit captures offline. The Situo on groups 1 and 5 sent a one-way `0x2E` with plain payload `00` and CTRL1 `0x20` about 2.5 seconds into the hold. Offline MAC checks agreed with the existing one-way signing algorithm for the captured `0x2E`, `0x20` and `0x39` frames. The bench build added `bench oneway open-window 0xNN CHANNEL` to test `0x2E` alone, signed with the selected controller's own existing identity. The C3 application-only upgrade preserved CH1 and CH5. ELF `0197defe41e13631e57e032b8c21ab18149690a762fff5bab10941b26d54d347` was used at 868950104 Hz. The DevKit listened at 868994934 Hz. All five blinds stayed powered, and the Situo stayed untouched during both programming windows.
+
+| Step | C3 identity and counter | Observed outcome |
+| --- | --- | --- |
+| Open the first window | CH1 `47B1A5`, `0x2E` at 13 | Only blind 1 jogged. |
+| Add and verify CH2 | New CH2 `59D0FB`, `0x39` and `0x30` at 1/2, then UP/STOP at 3/4 | Only blind 1 jogged, then rose and stopped on CH2. |
+| Open the second window | CH1 `47B1A5`, `0x2E` at 14 | Only blind 1 jogged. |
+| Remove and check CH2 | CH2 `59D0FB`, `0x39` and `0x30` at 5/6, then UP/STOP at 7/8 | Only blind 1 jogged. It stayed still on CH2 UP/STOP. |
+| Check the original controls | CH1 UP/STOP at 15/16, then ordinary Situo group 1 | Only blind 1 rose and stopped on CH1. The Situo still worked. |
+
+The DevKit decoded four CRC-valid copies of each standalone opener and at least two valid copies of every other listed C3 frame. The CH2 gestures followed the respective opener command results by about 21 and 9 seconds. This establishes that on this J406, the authenticated `0x2E` burst from a controller already enrolled on the motor is sufficient to open a window for both add and removal. The full window duration and behavior on other models were outside this test. CH2's local identity was retained and was not controlling blind 1 at the end. Both boards returned to idle RX. The DevKit saved 183 blocks with zero drops, gaps, rearm errors or wire fragments. Originals and decodes are private under `captures/local/c3-prog-window-20261213T211550Z/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

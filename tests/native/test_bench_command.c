@@ -89,6 +89,10 @@ int main(void)
         assert(!bench_oneway_parse(invalid_oneway[i], &action, &pa, &channel));
         assert(action == IOHC_1W_TILT_CLOSE && pa == 0xab && channel == 5);
     }
+    assert(!bench_oneway_parse("open-window 0x50", &action, &pa, &channel));
+    assert(!bench_oneway_parse("open-window 0x50 6", &action, &pa, &channel));
+    assert(bench_oneway_parse("open-window 0x50 1", &action, &pa, &channel));
+    assert(action == IOHC_1W_OPEN_WINDOW && pa == 0x50 && channel == 1);
     assert(bench_oneway_channel("", &channel) && channel == 5);
     assert(bench_oneway_channel(" 1", &channel) && channel == 1);
     assert(!bench_oneway_channel(" ", &channel));

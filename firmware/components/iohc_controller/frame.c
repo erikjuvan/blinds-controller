@@ -53,10 +53,11 @@ bool iohc_frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
 }
 
 bool iohc_frame_build_oneway(iohc_wire_frame_t *frame, const uint8_t src[3],
-                             uint8_t command, const uint8_t *payload, size_t payload_size)
+                             uint8_t control, uint8_t command,
+                             const uint8_t *payload, size_t payload_size)
 {
     static const uint8_t broadcast[] = {0, 0, 0x3f};
-    return frame_build(frame, 0xc0 | ONE_WAY, 0, broadcast, src, command, payload, payload_size);
+    return frame_build(frame, 0xc0 | ONE_WAY, control, broadcast, src, command, payload, payload_size);
 }
 
 static bool frame_crc_valid(const uint8_t *bytes, size_t size)

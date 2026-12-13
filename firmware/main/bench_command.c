@@ -147,7 +147,7 @@ bool bench_oneway_parse(const char *command, iohc_oneway_action_t *action,
     } actions[] = {
         {"up", IOHC_1W_UP}, {"down", IOHC_1W_DOWN}, {"stop", IOHC_1W_STOP},
         {"tilt-open", IOHC_1W_TILT_OPEN}, {"tilt-close", IOHC_1W_TILT_CLOSE},
-        {"prog", IOHC_1W_REMOVE},
+        {"prog", IOHC_1W_REMOVE}, {"open-window", IOHC_1W_OPEN_WINDOW},
     };
     const char *power = strchr(command, ' ');
     if (!power || strlen(power) < 5 || memcmp(power, " 0x", 3)) return false;
@@ -158,6 +158,7 @@ bool bench_oneway_parse(const char *command, iohc_oneway_action_t *action,
     const size_t action_length = (size_t)(power - command);
     for (size_t i = 0; i < sizeof(actions) / sizeof(actions[0]); ++i) {
         if (strlen(actions[i].name) == action_length && !memcmp(command, actions[i].name, action_length)) {
+            if (actions[i].action == IOHC_1W_OPEN_WINDOW && !power[5]) return false;
             *action = actions[i].action;
             *pa_byte = (uint8_t)(high * 16 + low);
             *channel = selected;

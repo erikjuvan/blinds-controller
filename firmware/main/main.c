@@ -569,7 +569,7 @@ static void bench_oneway(const char *command)
     iohc_oneway_action_t action;
     uint8_t pa;
     if (!bench_oneway_parse(command, &action, &pa, &channel)) {
-        error_reply("expected one-way action with 0xNN [channel], or status/key [channel]");
+        error_reply("expected one-way action with 0xNN [channel], or status/key [channel]; open-window needs channel");
         return;
     }
     if (requested.frequency_hz != 868950000 || !capture_ok || rf_capture_active() ||
@@ -796,7 +796,7 @@ static void handle_command(const char *command)
               "\"bench_scan\":true,\"bench_pair\":true,\"bench_pair_reply_channel\":true,"
               "\"bench_pair_discovery_confirm\":true,"
               "\"bench_oneway\":true,\"bench_oneway_status\":true,\"bench_oneway_tilt\":true,"
-              "\"bench_oneway_channels\":5,"
+              "\"bench_oneway_channels\":5,\"bench_oneway_open_window\":true,"
               "\"bench_trace\":true,\"capture_direct\":true,\"capture_split\":true,"
 #endif
               "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"

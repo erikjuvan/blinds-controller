@@ -342,7 +342,7 @@ int main(void)
     init(&fake, &chip, &request_tune, &radio);
     fake.oneway = true;
     const uint8_t test_data[9] = {0};
-    assert(iohc_frame_build_oneway(&out, own, 0x39, test_data, sizeof(test_data)));
+    assert(iohc_frame_build_oneway(&out, own, 0, 0x39, test_data, sizeof(test_data)));
     assert(iohc_cc1101_send_oneway(&radio, &out, 1) == IOHC_SEND_EXPIRED);
     assert(!fake.strobes_tx && fake.state == RX);
     for (unsigned copy = 0; copy < 4; ++copy) {

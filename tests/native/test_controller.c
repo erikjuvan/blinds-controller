@@ -180,7 +180,7 @@ static void check_motion(iohc_controller_t *controller)
 
 static bool oneway_vector_encrypt(const uint8_t aes_key[16], const uint8_t iv[16], uint8_t output[16])
 {
-    /* Public STOP and tilt layouts and synthetic enrollment, with OpenSSL AES results. */
+    /* STOP, tilt, opener and enrollment fixtures with independently computed AES results. */
     const uint8_t stop_iv[] = {0, 1, 0x43, 0xd2, 0, 0, 0, 0x55,
                                5, 0, 5, 0x99, 0x55, 0x55, 0x55, 0x55};
     const uint8_t stop_cipher[] = {0x4e, 0x4e, 0xad, 0xce, 0x2a, 0x75, 0x0e, 0xa7,
@@ -197,6 +197,14 @@ static bool oneway_vector_encrypt(const uint8_t aes_key[16], const uint8_t iv[16
                                      0x10, 0xd0, 5, 0x99, 0x55, 0x55, 0x55, 0x55};
     const uint8_t tilt_close_cipher[] = {0x2a, 0x65, 0x2f, 0xc8, 0x27, 0xf5, 0x05, 0x0b,
                                          0xc0, 0xf1, 0x62, 0xaf, 0xd4, 0x6f, 0xc5, 0x46};
+    const uint8_t window_iv[] = {0x2e, 0, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55,
+                                 0, 0xb8, 5, 0x99, 0x55, 0x55, 0x55, 0x55};
+    const uint8_t window_cipher[] = {0x5d, 0xbe, 0x88, 0x88, 0xec, 0x96, 0x84, 0x62,
+                                     0x97, 0x88, 0xa5, 0x63, 0x3d, 0x05, 0xc4, 0xaf};
+    if (!memcmp(aes_key, key, sizeof(key)) && !memcmp(iv, window_iv, sizeof(window_iv))) {
+        memcpy(output, window_cipher, sizeof(window_cipher));
+        return true;
+    }
     if (!memcmp(aes_key, key, sizeof(key)) && !memcmp(iv, stop_iv, sizeof(stop_iv))) {
         memcpy(output, stop_cipher, sizeof(stop_cipher));
         return true;
@@ -230,7 +238,11 @@ static void check_oneway(void)
     const uint8_t tilt_close[] = {0xf8, 0, 0, 0, 0x3f, 0x38, 0x57, 0x62, 0, 1, 0x43, 0xd2,
                                    0, 0x20, 0xcd, 0x2e, 0, 5, 0x99, 0x2a, 0x65, 0x2f,
                                    0xc8, 0x27, 0xf5, 0x3a, 0xb6};
+    const uint8_t window[] = {0xf1, 0x20, 0, 0, 0x3f, 0x38, 0x57, 0x62, 0x2e, 0,
+                               5, 0x99, 0x5d, 0xbe, 0x88, 0x88, 0xec, 0x96, 0xe2, 0xef};
     iohc_wire_frame_t frame, decoded;
+    assert(iohc_oneway_frame(&frame, IOHC_1W_OPEN_WINDOW, source, key, 0x599, oneway_vector_encrypt));
+    assert(frame.size == sizeof(window) && !memcmp(frame.bytes, window, sizeof(window)));
     assert(!iohc_oneway_frame(&frame, IOHC_1W_STOP, source, key, 0x598, oneway_vector_encrypt));
     assert(iohc_oneway_frame(&frame, IOHC_1W_STOP, source, key, 0x599, oneway_vector_encrypt));
     assert(frame.size == sizeof(stop) && !memcmp(frame.bytes, stop, sizeof(stop)));
