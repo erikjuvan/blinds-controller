@@ -1,7 +1,11 @@
 # Known issues and limits
 
+- The C3 bench stores one one-way identity in unencrypted NVS. A desktop UI, networking, per-blind selection, group control and identity transfer remain unimplemented. A stale snapshot can leave the transmit counter behind the motor's accepted value. Preserve the live NVS on application upgrades.
+- The bench result `sent` reports local waveform completions. A one-way command yields no acknowledgment or current position. Only blind 5 UP and STOP have been checked from the C3, with blind 5 isolated. DOWN, slat adjustment, favorite, full travel, all-powered selectivity and motor-side power-cycle persistence have no C3 test result yet.
+- PROG sends both the remove and add frames for the C3 source. Another PROG action in an open window risks removing an enrolled identity. Ordinary control retests use UP or STOP with the window closed. J406 removal behavior has not been tested with the C3.
+
 - The asynchronous CC1101 settings and RMT capture path require bench validation. CC1101 output may chatter without carrier. RMT has a rearm window, glitches below the filter are omitted and timeouts can truncate the last pulse. Replay demonstrated CRC-guarded completion when the long high is present. If the capture ends before that level is recorded, the decoder leaves the frame incomplete. Queue overflow counts do not measure analog loss, hardware event loss or rearm gaps.
 - Per-block RSSI and GDO2 are task-time observations. They may sample the background after the signal ends. Relative distances and identical orientation matter for comparisons.
-- One receiver covers one frequency at once. Hop order and reply channels of the actual devices are unknown.
+- One receiver covers one frequency at once. Blind 5 discovery replies were observed on 868.95 and 869.85 MHz. Its full hop policy and two-way key-challenge behavior remain unknown.
 - The parser covers the common layout and the CRC-validated extra-MAC form described in [PROTOCOL.md](PROTOCOL.md). It retains original pulses and reports the standard-offset interpretation. Extended addressing or command-specific fields require more examples.
 - If the host disappears, capture can continue until a stop command or reboot. USB backpressure is bounded by the device queue. After reconnect, run `iohc stop PORT` before a new session if necessary.

@@ -17,7 +17,15 @@ Effort estimates are engineering time. Hardware availability, regulator review a
 
 Current state and next actions are tracked in [STATUS.md](STATUS.md). Exact validation procedures are in [TEST_PLAN.md](TEST_PLAN.md) and [DIAGNOSTICS.md](DIAGNOSTICS.md).
 
+## Working controller milestone
+
+M8 has a verified one-way result on blind 5. Build on that installation before expanding the controller surface. Keep the existing identity and its saved sequence through a schema upgrade, add one selectable identity per blind, and make target selection explicit for both enrollment and movement. Test migration and failure cases offline, including committing the counter before a send, a failed transmission, reboot and exhaustion. [Working baseline](STATUS.md#verified-baseline) · [One-way architecture](ARCHITECTURE.md#one-way-controller)
+
+For M9, first verify DOWN and repeatable STOP on blind 5. Enroll and verify one additional blind at a time, then validate selectivity with all blinds powered. A one-way controller can report that it sent a command. Motor-reported position, tilt and status require separate verification before an integration exposes them as measured state.
+
 ## First active trial upstairs
+
+Historical plan for the original discovery and commissioning work. Use the [working controller milestone](#working-controller-milestone) for the next implementation and bench checks.
 
 Select one upstairs J406 io Protect. Have an installer verify its supply and confirm which isolators control each motor. For initial enrollment and motion testing, arrange for the selected motor to be the only blind motor powered within radio range, including the downstairs installation. Somfy calls for powering only one drive at a time when identifying existing settings. If downstairs must stay operational or individual isolation cannot be confirmed, keep the on-site work passive. [Somfy J4 io Protect guide, §§1.1 and 5.1](https://manuals.plus/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316)
 

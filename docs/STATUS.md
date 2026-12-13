@@ -1,5 +1,33 @@
 # Current project status
 
+## Verified baseline
+
+The original Situo controls all five upstairs blinds on their matching groups. [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller) established a second controller for blind 5. The operator confirmed UP and STOP from the C3 before and after a C3 reboot and confirmed that the Situo still worked. The DevKit verified the C3 source `51039D` and the advance from sequences 9/10 to 11/12 across the reboot. There was no factory reset or motor power interruption during this enrollment.
+
+| Blind | Working Situo group and RF source | Independent C3 |
+| --- | --- | --- |
+| 1 | 1 · `C439BE` | Enrollment pending |
+| 2 | 2 · `C439BF` | Enrollment pending |
+| 3 | 3 · `C439C0` | Enrollment pending |
+| 4 | 4 · `C439C1` | Enrollment pending |
+| 5 | 5 · `C439C2` | `51039D` · UP and STOP verified before and after C3 reboot |
+
+The Situo sources are handset identities, and `A38F05` is blind 5's separately observed two-way motor address. One-way commands in the working trial went to broadcast `00003F`. The motor's acceptance of each enrolled identity determines which blind acts. Its full controller list, travel limits, calibration, physical position and persistence through a motor power cycle were outside the trial. The C3's own identity, generated key and last reserved counter are stored in its NVS. Preserve that record on upgrades. [Motor and controller state](ARCHITECTURE.md#one-way-controller)
+
+The short-preamble first trial and the long-preamble command check before enrollment both produced no movement. The long-preamble image plus a fresh enrollment then worked. The capture confirms the difference in preamble and the successful outcome. It leaves open whether the longer preamble, enrollment timing or both accounted for the difference. [Side-by-side comparison](EXPERIMENTS.md#what-changed-between-the-two-one-way-attempts)
+
+DOWN is implemented and requires a motor check. Tilt, favorite, position feedback, whole-installation selectivity with every motor powered, and two-way enrollment remain open.
+
+## Verification
+
+The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF checks for architecture, pins, transport and bench feature isolation. All five native CTest suites passed in clean builds with and without UndefinedBehaviorSanitizer. The Python suite passed 26 tests. Passive status queries confirmed both connected boards in RX with capture inactive. The built C3 bench ELF matched the running image. The newly built DevKit ELF differs from the installed monitor image, which was retained and verified through USB.
+
+Offline replay of HW-086 reproduced the saved decode exactly from 670 capture blocks. It recovered 37 CRC-valid frames, including 31 from the C3 and six from the Situo. The replay verified C3 enrollment traffic and the UP/STOP sequence progression through 12. The motor behavior comes from the operator's physical observations in HW-086. No RF transmit command, motor power change or flash was performed during this audit. [Test coverage](TEST_PLAN.md#one-way-controller-regression-checks) · [Running firmware details](HANDOFF.md#what-to-connect)
+
+## Experiment history
+
+**2026-12-13.** [HW-085](EXPERIMENTS.md#hw-085--one-way-c3-enrollment-trial-on-blind-5) installed the [one-way C3 bench prototype](BUILD.md#one-way-controller-bench) and verified its programming, UP and STOP frames on air. Blind 5 did not move on the C3 commands and still responded to the Situo. The captured handset lead-in was substantially longer than the C3's. This attempt did not confirm enrollment.
+
 **2026-12-13.** [HW-084](EXPERIMENTS.md#hw-084--blind-5-recovered-on-situo-group-4-and-transferred-to-group-5) records blind 5's recovery on temporary group 4 and transfer to group 5. The operator confirmed that group 5 works and group 4 no longer moves blind 5. This completed recovery of ordinary Situo control.
 
 **2026-12-13.** [HW-083](EXPERIMENTS.md#hw-083--blind-1-recovered-on-situo-group-5-and-transferred-to-group-1) records the operator-reported recovery of blind 1 on group 5 and transfer to group 1. Both receivers decoded ordinary group 1 commands. The latest reported handset mappings are blinds 1–4 on their matching groups.
@@ -61,8 +89,6 @@
 **2026-12-12.** [HW-056](EXPERIMENTS.md#hw-056--linux-timed-discovery-at-the-windows-bench-placement) ran one authorized discovery on isolated blind 5 at the unchanged Windows bench placement. The DevKit verified the outgoing `0x28`, neither radio decoded a reply, and the C3 timed out. The operator reported one jog. Both radios returned to idle RX with capture inactive, and the relay reported ON.
 
 **2026-12-12.** [HW-055](EXPERIMENTS.md#hw-055--linux-blind-5-passive-preflight-blocked-at-host-access) completed the passive Linux preflight after reboot and resuming with per-command approval. Both boards reported the expected profiles, tuning and idle RX with capture inactive. The relay reported ON. Opening the DevKit at 115200 for the boot output, then switching to 921600 without closing the port, recovered the initial UART timeouts. All 26 host tests passed before reboot.
-
-**2026-12-12.** All 26 host tests, CLI port enumeration, synthetic capture decoding and mocked relay sequences from both starting states passed on Ubuntu under WSL. Actual USB communication and firmware builds were not exercised on Linux. The existing firmware can be used from a Linux host, with Linux device paths for both receivers. The local timed trial helpers still reference earlier Windows capture paths. The handoff describes moving both boards to one laptop and starting with a close-range discovery baseline. [Linux bench handoff](HANDOFF.md)
 
 **2026-12-12.** All 26 host tests, CLI port enumeration, synthetic capture decoding and mocked relay sequences from both starting states passed on Ubuntu under WSL. Actual USB communication and firmware builds were not exercised on Linux. The existing firmware can be used from a Linux host, with Linux device paths for both receivers. The local timed trial helpers still reference earlier Windows capture paths. The handoff describes moving both boards to one laptop and starting with a close-range discovery baseline. [Linux bench handoff](HANDOFF.md)
 
@@ -192,13 +218,10 @@ The [firmware target checks](ARCHITECTURE.md#firmware-and-host) now name both th
 
 The most recent tests and reproduction details are in [EXPERIMENTS.md](EXPERIMENTS.md) and [TEST_PLAN.md](TEST_PLAN.md). Known limitations and verification questions are tracked in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
-M8 has an opt-in USB bench discovery command and matching `iohc bench-discover` CLI action. The native suite exercises command parsing and the adapter through a fake SPI bus and simulated RMT captures. On 2026-12-11 the bench image was flashed to COM4. [HW-007](EXPERIMENTS.md#hw-007--single-upstairs-discovery-from-the-desk) timed out at approximately 10 m with no motor address. Diagnostic RX and capture recovered. The board remains in RX with the opt-in command available. The DevKit decoded the C3 discovery in HW-018. Absolute RF measurements, motor reply timing, enrollment and NVS reload remain unverified. [Bench build and command](BUILD.md#opt-in-discovery-bench) · [Offline validation](TEST_PLAN.md#offline-controller-validation)
+The first opt-in USB discovery run timed out at approximately 10 m and diagnostic RX recovered. Later trials found blind 5's address. The two-way and one-way outcomes are recorded separately above. [First discovery trial](EXPERIMENTS.md#hw-007--single-upstairs-discovery-from-the-desk) · [Offline validation](TEST_PLAN.md#offline-controller-validation)
 
 ## Next steps
 
-1. Use the repaired Situo for passive comparison of normal button responses and RF frames. Check motor response separately when the installation is available for a normal control test. [Repair result](STM8L_REVERSE_ENGINEERING.md#r8-pull-up-repair)
-2. The operator reports no spare remote paired to the affected blinds. Earlier sequential jogs could have been programming feedback, and current enrollment is unknown. A repaired original remote can test the existing association with an ordinary command. If the blind remains unresponsive, have an installer or electrician verify the supply at one affected motor before investigating enrollment on that motor. [Earlier symptoms](EXPERIMENTS.md#hist-001--intermittent-remote-behavior-before-loss-of-control) · [J4 io Protect troubleshooting table](https://www.manualslib.com/manual/3681945/Somfy-J4-Io-Protect.html?page=44)
-3. Repeat a power-on USB and SPI check at the start of the next bench session. If capture completeness matters, compare GDO0 against an independent logic or SDR trace.
-4. Sweep the remotes on 868.25 and 869.85 MHz and look for attributable motor activity if further comparisons require it.
-5. Confirm the target motor, its supply and the supported discovery procedure before another authorized attempt. Assume multiple motors are powered. The circuit layout and target motor supply are unverified. [First active trial upstairs](DEVELOPMENT_PLAN.md#first-active-trial-upstairs)
-6. Keep the DevKit as an independent monitor. Focus development on C3 discovery reply handling and test channel selection offline before any further active work. [Controller bench checks](TEST_PLAN.md#offline-controller-validation)
+1. Extend the prototype to one separately selectable C3 identity per blind, preserving the existing blind 5 identity and rolling counter on upgrade. Verify that commands only move their enrolled blind before adding any group control.
+2. With explicit RF approval and each target isolated for enrollment, verify DOWN and the remaining stop behavior on blind 5 and enroll and test blinds 1–4 one at a time.
+3. Keep the two-way work available for position and status feedback if needed. The current bench exchange reaches directed key initiation and has no confirmed challenge or enrollment. [Two-way result](EXPERIMENTS.md#hw-070--directed-discovery-confirmation-verified-on-air)

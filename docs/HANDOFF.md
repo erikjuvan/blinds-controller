@@ -1,16 +1,36 @@
 # Linux bench handoff
 
-Bench state as of 2026-12-12. Continue on `feature/single-motor-pairing`. The current milestone is M8, enrollment of an independent controller on one isolated motor. The immediate task is to establish a close-range discovery baseline for upstairs blind 5 (`A38F05`), then determine what the C3 does when it receives a discovery reply during an authorized pairing attempt. Start with [AGENTS.md](../AGENTS.md), [PROJECT_SPEC.md](../PROJECT_SPEC.md), [STATUS.md](STATUS.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**2026-12-13 independent controller update.** Blind 5 accepts the C3 as an additional one-way controller. UP and STOP worked before and after a C3 reboot, and the original Situo still worked. The running C3 uses the 512-bit preamble bench firmware from [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller). Preserve its existing identity and rolling counter when adding independently selectable identities for the other blinds. Two-way pairing and position feedback remain open.
+
+Ordinary Situo control was restored on all five matching groups before independent C3 enrollment. [Installation baseline and mappings](STATUS.md#verified-baseline)
+
+Continue on `feature/single-motor-pairing`. Start with [AGENTS.md](../AGENTS.md), [PROJECT_SPEC.md](../PROJECT_SPEC.md), [STATUS.md](STATUS.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The next firmware milestone is to preserve the blind 5 identity through an upgrade and add separately selectable identities for the other blinds.
+
+## Two-way bench history
+
+The Linux close-range comparison is complete. [HW-061](EXPERIMENTS.md#hw-061--ten-repeats-of-split-channel-discovery) repeated the [HW-058](EXPERIMENTS.md#hw-058--blind-5-discovery-reply-on-the-alternate-channel) setup ten times and verified three replies on nominal 869.85 MHz and two on 868.95 MHz. Five trials yielded no decoded reply. Use both channels when planning post-TX receive coverage. An SDR remains useful for simultaneous coverage and a common timebase across all three channels.
+
+[HW-062](EXPERIMENTS.md#hw-062--pairing-sent-the-directed-key-initiation-and-timed-out) verified that the C3 accepted `0x29` during two-way pairing and that its directed `0x31` reached the air on 868.95 MHz. The exchange stopped while waiting for the key challenge `0x3C`. Two-way enrollment remains unconfirmed. Compare the follow-up channel and response timing to the reference J406 exchange before another authorized two-way attempt.
+
+[HW-063](EXPERIMENTS.md#hw-063--pairing-discovery-reply-captured-on-the-alternate-channel) verified a `0x29` on 869.85 MHz during an actual pairing attempt while the C3 listened on 868.95 MHz. This series did not reach key initiation. The next receiver comparison should give pairing firmware a way to receive the alternate-channel discovery reply and preserve the ability to monitor the ensuing challenge.
+
+[HW-065](EXPERIMENTS.md#hw-065--first-split-channel-pairing-attempt) verified that the updated C3 transmits discovery on 868.95 MHz, then arms RX on 869.85 MHz. Both receivers listened on the alternate channel and neither decoded a reply in this attempt. [The USB pairing command](BUILD.md#single-motor-pairing) can select the alternate reply channel explicitly.
+
+[HW-066](EXPERIMENTS.md#hw-066--split-channel-pairing-reached-key-initiation-on-86985-mhz) verified the C3 accepted the alternate-channel reply and that its directed `0x31` went out on 869.85 MHz. The DevKit heard both frames. The remaining stall is the key challenge, after verified key initiation on either reply channel.
+
+[HW-067](EXPERIMENTS.md#hw-067--key-challenge-monitored-on-both-observed-reply-channels) reached `0x31` three times with coverage on 869.85 MHz and 868.95 MHz and decoded no challenge. The next protocol comparison is the optional directed `0x2C` discovery confirmation before `0x31`.
+
+[HW-070](EXPERIMENTS.md#hw-070--directed-discovery-confirmation-verified-on-air) verified the opt-in `0x2C` on 869.85 MHz followed by `0x31` after the confirmation timeout. Neither board decoded a `0x2D` acknowledgment or a `0x3C` challenge on that channel.
 
 ## What to connect
 
-Run Codex from the controller checkout on the Linux laptop. Connect **both RF boards** to that laptop by USB. Leave the dedicated Wi-Fi relay in place with LAN access from the laptop. The relay is a third ESP32 and serves only blind 5. The operator must confirm which motors are powered for the new session.
+Run Codex from the controller checkout on the Linux laptop. Connect **both RF boards** to that laptop by USB. Leave the dedicated Wi-Fi relay in place with LAN access from the laptop. The relay is a third ESP32. It served blind 5 in the pairing trials and blind 4 in [HW-071](EXPERIMENTS.md#hw-071--blind-4-discovery-after-an-ordinary-power-restoration). Confirm which motor is connected to its output and which motors are powered before each power sequence.
 
 | Device | Expected setup | Linux identification |
 | --- | --- | --- |
-| ESP32-C3 SuperMini with CC1101 | `supermini-bench`, native USB, 115200 baud, 868950104 Hz programmed. Firmware from `55a1097`; installed ELF SHA-256 `40442a6c80624734689e3c7a04cc1fdfa50d432619288f51ec3332e3f634186b`. | Usually `/dev/ttyACM*`. Match `iohc info` to the profile and running hash. |
-| ESP32 DevKit V1 with CC1101 | `devkit-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed, the verified +45 kHz tuning correction for this module. | Usually `/dev/ttyUSB*`. Match the profile and tuning with `iohc`. |
-| ESP32 Wi-Fi relay | The relay is already installed. Use the Python 3 standard-library client from the sibling checkout `../esp32_blind_relay/relay.py`. | Use the current LAN address or hostname. [Relay repository](https://github.com/erikjuvan/esp32-blind-relay) |
+| ESP32-C3 SuperMini with CC1101 | `supermini-bench`, native USB, 115200 baud, 868950104 Hz programmed. The HW-086 baseline ELF SHA-256 is `ee023e037274e6a5b899656e123e22790ec2a1b6b89aedcca3098fa02fbb113a`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. |
+| ESP32 DevKit V1 with CC1101 | `devkit-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed with the existing +45 kHz trim. Running ELF SHA-256 `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. | Observed on `/dev/ttyUSB0`. Match the profile and tuning with `iohc`. |
+| ESP32 Wi-Fi relay | Used in the recovery and discovery bench work. The Linux sibling checkout contains `../esp32-blind-relay/relay.py`. HW-086 left motor power on throughout. | Use the current LAN address or hostname. [Relay repository](https://github.com/erikjuvan/esp32-blind-relay) |
 
 Use the firmware already on the boards. The Python CLI is sufficient for the move. Build and flash instructions are in [BUILD.md](BUILD.md#firmware), including app-only C3 flashing to preserve NVS if a firmware change is later required.
 
@@ -29,7 +49,7 @@ iohc --baud 921600 info /dev/ttyUSB0
 iohc --baud 921600 status /dev/ttyUSB0
 ```
 
-Confirm both radios are ready and idle in RX with `marcstate=13`. Check capture is inactive with the `statistics` subcommand at each board's baud rate. Run the relay client's read-only `status` action from the sibling checkout. The operator can supply the current relay address locally and set `BLIND_RELAY_KEY` in the environment when a power change is authorized. Keep the key out of chat, Git, process arguments and recordings. The host tests and mocked relay sequence passed under Ubuntu WSL. Physical USB capture on Linux remains untested. [Relay procedure](BUILD.md#blind-5-wi-fi-bench-relay)
+Confirm both radios are ready and idle in RX with `marcstate=13`. Check capture is inactive with the `statistics` subcommand at each board's baud rate. Both USB links and the DevKit's independent Linux capture were exercised in HW-086. If the relay is part of the task, run the client's read-only `status` action and confirm its target with the operator. Supply the current relay address and any credentials locally. [Relay procedure](BUILD.md#blind-5-wi-fi-bench-relay)
 
 ## Evidence to carry forward
 
@@ -40,9 +60,9 @@ Confirm both radios are ready and idle in RX with `marcstate=13`. Check capture 
 | [HW-052](EXPERIMENTS.md#hw-052--passive-blind-5-wi-fi-relay-trial) | The relay acknowledged all power changes and finished ON. A passive recording detected no decodable motor traffic, and the jog was unobserved. Relay acknowledgment and physical jog are separate observations. |
 | [HW-053](EXPERIMENTS.md#hw-053--relay-timed-discovery-reply-from-blind-5) | Discovery only, issued 5.016 s after final ON acknowledgment. Both boards decoded the same CRC-valid `0x29` from blind 5. The DevKit measured 726.456 ms between request and reply callbacks. The command ended after discovery as designed. |
 | [HW-054](EXPERIMENTS.md#hw-054--relay-timed-pairing-stopped-at-discovery) | Pairing at a 5.000 s host delay sent a byte-identical `0x28`. Neither board decoded a reply. The C3 never attempted `0x31`, and enrollment was neither confirmed nor saved. |
-| [SW-013](EXPERIMENTS.md#sw-013--offline-check-of-the-first-directed-pairing-frame) | Offline replay of the actual HW-049 `0x29` made the current controller generate the directed `0x31` with the upstream frame layout and an independently checked CRC. The first directed frame has yet to be verified on air. |
+| [SW-013](EXPERIMENTS.md#sw-013--offline-check-of-the-first-directed-pairing-frame) | Offline replay of HW-049's `0x29` verified the directed `0x31` framing. Later runs HW-062 and HW-066 independently decoded it on air. |
 
-## First Linux experiment
+## Historical relay-timed two-way experiment
 
 1. Do the passive preflight and record the positions, approximate distances and antenna orientation. With both boards moved closer, treat this as a new close-range baseline. Keep power, channel, firmware and the relay timing the same as HW-053. If an SDR is available, a passive recording of all three candidate channels is useful. The DevKit alone can reproduce the original same-channel comparison. [SDR and alternate-controller notes](RESOURCES.md#radio-alternatives-after-hw-054)
 2. Obtain fresh, explicit authorization for the relay power sequence and **one discovery-only RF transmission**. Confirm blind 5 is the only powered motor. Ask whether the operator can observe the jog. If the operator authorizes a timed run without a jog cue, use final ON acknowledgment as the time reference and record the jog as unobserved.
