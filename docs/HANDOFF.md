@@ -1,10 +1,10 @@
 # Linux bench handoff
 
-**2026-12-13 independent controller update.** Blind 5 accepts the C3 as an additional one-way controller. UP and STOP worked before and after a C3 reboot, and the original Situo still worked. The running C3 uses the 512-bit preamble bench firmware from [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller). Preserve its existing identity and rolling counter when adding independently selectable identities for the other blinds. Two-way pairing and position feedback remain open.
+**2026-12-13 independent controller update.** Blind 5 accepts the C3 as an additional one-way controller. UP and STOP worked before and after a C3 reboot, and the original Situo still worked. The verified one-way waveform is the 512-bit preamble from [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller). Preserve its existing identity and rolling counter when adding independently selectable identities for the other blinds. Two-way pairing and position feedback remain open.
 
 Ordinary Situo control was restored on all five matching groups before independent C3 enrollment. [Installation baseline and mappings](STATUS.md#verified-baseline)
 
-Continue on `feature/single-motor-pairing`. Start with [AGENTS.md](../AGENTS.md), [PROJECT_SPEC.md](../PROJECT_SPEC.md), [STATUS.md](STATUS.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The next firmware milestone is to preserve the blind 5 identity through an upgrade and add separately selectable identities for the other blinds.
+Continue the firmware and protocol work on `develop`. The desktop panel and its USB diagnostics and tilt controls are tracked separately on `feature/c3-desktop-controls`. Start with [AGENTS.md](../AGENTS.md), [PROJECT_SPEC.md](../PROJECT_SPEC.md), [STATUS.md](STATUS.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The next firmware milestone is to preserve the blind 5 identity through an upgrade and add separately selectable identities for the other blinds.
 
 ## Two-way bench history
 
