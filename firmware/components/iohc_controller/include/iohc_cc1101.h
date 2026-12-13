@@ -53,7 +53,8 @@ typedef struct {
     iohc_phase_t phase;
     iohc_send_result_t tx_result;
     iohc_reply_t acceptance;
-    bool rx_armed;
+    bool rx_armed, confirm_timed_out;
+    uint32_t tx_frequency_hz, rx_frequency_hz;
     uint64_t rx_after_tx_us, accepted_after_tx_us;
     uint32_t chunks, partial, empty, gaps;
     uint32_t valid_candidates, addressed_candidates, discovery_candidates;
@@ -73,6 +74,8 @@ typedef struct {
     size_t continuation_preamble_bytes;
     uint64_t deadline_us;
     iohc_exchange_diagnostics_t *diagnostics;
+    /* A nonzero wait allows key initiation after this much silence following 0x2C. */
+    uint32_t discovery_confirm_wait_us;
 } iohc_radio_exchange_t;
 
 typedef enum {

@@ -321,8 +321,11 @@ static iohc_radio_result_t run(iohc_cc1101_t *radio, iohc_controller_t *controll
     const cc1101_tuning_t *reply_tuning = plan->reply_tuning;
     iohc_radio_result_t result;
     for (;;) {
+        const uint32_t confirm_wait = controller && controller->phase == IOHC_WAIT_DISCOVERY_CONFIRM
+                                      ? plan->discovery_confirm_wait_us : 0;
         iohc_exchange_stage_t *stage = start_stage(controller ? plan->diagnostics : NULL,
                                                      controller, next.bytes[COMMAND_OFFSET]);
+        if (stage) stage->tx_frequency_hz = radio->tuning.actual.frequency_hz;
         const iohc_send_result_t sent = send(radio, &next, preamble, plan->deadline_us);
         if (stage) stage->tx_result = sent;
         if (sent != IOHC_SEND_OK) {
@@ -330,42 +333,42 @@ static iohc_radio_result_t run(iohc_cc1101_t *radio, iohc_controller_t *controll
                      sent == IOHC_SEND_DENIED ? IOHC_RADIO_TX_DENIED : IOHC_RADIO_IO_ERROR;
             break;
         }
-        const uint64_t tx_end_us = stage ? radio->io.now_us(radio->io.context) : 0;
+        const uint64_t tx_end_us = stage || confirm_wait ? radio->io.now_us(radio->io.context) : 0;
         if (!resume_rx(radio, reply_tuning)) {
             result = IOHC_RADIO_IO_ERROR;
             break;
         }
         if (stage) {
             stage->rx_armed = true;
+            stage->rx_frequency_hz = radio->tuning.actual.frequency_hz;
             stage->rx_after_tx_us = radio->io.now_us(radio->io.context) - tx_end_us;
         }
         reply_tuning = NULL;
         iohc_reply_t accepted = IOHC_IGNORED;
         exchange_rx_t rx = {controller, discovery_node, &next, &heard, &accepted, stage, tx_end_us};
+        uint64_t receive_deadline = plan->deadline_us;
+        if (confirm_wait && tx_end_us < receive_deadline && confirm_wait < receive_deadline - tx_end_us) {
+            receive_deadline = tx_end_us + confirm_wait;
+        }
         size_t bits = 0;
-        for (;;) {
-            if (radio->io.now_us(radio->io.context) >= plan->deadline_us) {
-                result = IOHC_RADIO_TIMEOUT;
-                goto finish;
-            }
+        bool received = false;
+        while (radio->io.now_us(radio->io.context) < receive_deadline) {
             const void *words;
             size_t count;
             bool discontinuity;
             const iohc_capture_result_t capture =
-                radio->io.capture(radio->io.context, plan->deadline_us, &words, &count, &discontinuity);
+                radio->io.capture(radio->io.context, receive_deadline, &words, &count, &discontinuity);
             const bool final = capture == IOHC_CAPTURE_READY;
+            if (capture == IOHC_CAPTURE_TIMEOUT) break;
             if (!final && capture != IOHC_CAPTURE_MORE) {
-                result = capture == IOHC_CAPTURE_TIMEOUT ? IOHC_RADIO_TIMEOUT : IOHC_RADIO_IO_ERROR;
+                result = IOHC_RADIO_IO_ERROR;
                 goto finish;
             }
             if (count > IOHC_RADIO_MAX_WORDS || (count && !words)) {
                 result = IOHC_RADIO_IO_ERROR;
                 goto finish;
             }
-            if (radio->io.now_us(radio->io.context) >= plan->deadline_us) {
-                result = IOHC_RADIO_TIMEOUT;
-                goto finish;
-            }
+            if (radio->io.now_us(radio->io.context) >= receive_deadline) break;
             if (stage) {
                 ++stage->chunks;
                 stage->partial += !final;
@@ -378,12 +381,27 @@ static iohc_radio_result_t run(iohc_cc1101_t *radio, iohc_controller_t *controll
                     result = IOHC_RADIO_IO_ERROR;
                     goto finish;
                 }
+                received = true;
                 break;
             }
             if (final && !radio->io.arm_rx(radio->io.context)) {
                 result = IOHC_RADIO_IO_ERROR;
                 goto finish;
             }
+        }
+        if (!received) {
+            if (receive_deadline == plan->deadline_us ||
+                radio->io.now_us(radio->io.context) >= plan->deadline_us) {
+                result = IOHC_RADIO_TIMEOUT;
+                break;
+            }
+            if (!radio->io.cancel_rx(radio->io.context) ||
+                !iohc_discovery_confirm_timeout(controller, &next)) {
+                result = IOHC_RADIO_IO_ERROR;
+                break;
+            }
+            if (stage) stage->confirm_timed_out = true;
+            accepted = IOHC_NEXT_FRAME;
         }
         if (!controller) {
             *reply = heard;

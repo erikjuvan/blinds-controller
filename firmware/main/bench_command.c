@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+static const uint32_t channels[] = {868250000, 868950000, 869850000};
+
 static int hex_value(char c)
 {
     if (c >= '0' && c <= '9') {
@@ -41,13 +43,22 @@ bool bench_trace_parse(const char *command, uint8_t *pa_byte)
     return parse_pa(command, "bench trace 0x", pa_byte);
 }
 
-bool bench_pair_parse(const char *command, uint8_t *pa_byte, uint8_t target[3])
+bool bench_pair_parse(const char *command, uint8_t *pa_byte, uint8_t target[3],
+                      uint32_t *reply_hz, bool *confirm_discovery)
 {
     static const char prefix[] = "bench pair 0x";
     const size_t offset = sizeof(prefix) - 1;
-    if (strlen(command) != offset + 9 || memcmp(command, prefix, offset)) return false;
+    if (strlen(command) < offset + 9 || memcmp(command, prefix, offset)) return false;
     const char *p = command + offset;
     if (p[2] != ' ') return false;
+    const char *suffix = p + 9;
+    uint32_t frequency = 0;
+    if (suffix[0] == ' ' && suffix[1] >= '1' && suffix[1] <= '3') {
+        frequency = channels[suffix[1] - '1'];
+        suffix += 2;
+    }
+    const bool confirm = strcmp(suffix, " confirm") == 0;
+    if (*suffix && !confirm) return false;
     const int high = hex_value(p[0]), low = hex_value(p[1]);
     if (high < 0 || low < 0) return false;
     uint8_t node[3];
@@ -61,6 +72,8 @@ bool bench_pair_parse(const char *command, uint8_t *pa_byte, uint8_t target[3])
     }
     *pa_byte = (uint8_t)(high * 16 + low);
     memcpy(target, node, sizeof(node));
+    *reply_hz = frequency;
+    *confirm_discovery = confirm;
     return true;
 }
 
@@ -86,7 +99,6 @@ bool bench_scan_parse(const char *command, uint32_t request_hz, bench_scan_t *sc
 
 bool scan_channels(const char *p, uint32_t request_hz, bench_scan_t *scan)
 {
-    static const uint32_t channels[] = {868250000, 868950000, 869850000};
     bench_scan_t plan = {0};
     unsigned tx = 0;
     while (tx < 3 && channels[tx] != request_hz) ++tx;

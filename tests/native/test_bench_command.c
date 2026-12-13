@@ -21,15 +21,31 @@ int main(void)
     assert(!bench_trace_parse("bench trace 0x50 123456", &pa));
     assert(!bench_discover_parse("bench trace 0x50", &pa));
     uint8_t node[3] = {0};
-    assert(bench_pair_parse("bench pair 0x50 1234aB", &pa, node));
-    assert(pa == 0x50 && node[0] == 0x12 && node[1] == 0x34 && node[2] == 0xab);
+    uint32_t reply_hz = 1;
+    bool confirm = true;
+    assert(bench_pair_parse("bench pair 0x50 1234aB", &pa, node, &reply_hz, &confirm));
+    assert(pa == 0x50 && node[0] == 0x12 && node[1] == 0x34 && node[2] == 0xab && !reply_hz);
+    assert(!confirm);
+    assert(bench_pair_parse("bench pair 0x50 1234aB 1", &pa, node, &reply_hz, &confirm));
+    assert(reply_hz == 868250000 && !confirm);
+    assert(bench_pair_parse("bench pair 0x50 1234aB 2", &pa, node, &reply_hz, &confirm));
+    assert(reply_hz == 868950000 && !confirm);
+    assert(bench_pair_parse("bench pair 0x50 1234aB 3", &pa, node, &reply_hz, &confirm));
+    assert(reply_hz == 869850000 && !confirm);
+    assert(bench_pair_parse("bench pair 0x50 1234aB confirm", &pa, node, &reply_hz, &confirm));
+    assert(!reply_hz && confirm);
+    assert(bench_pair_parse("bench pair 0x50 1234aB 3 confirm", &pa, node, &reply_hz, &confirm));
+    assert(reply_hz == 869850000 && confirm);
     const char *bad_pair[] = {"", "bench pair", "bench pair 0x50",
         "bench pair 0x50 00003b", "bench pair 0x50 ffffff", "bench pair 0xgg 123456",
         "bench pair 0x50 12345", "bench pair 0x50 12345g", "bench pair 0x50 123456 ",
-        "bench pair 0x50 123456\nbench pair 0x50 123456"};
+        "bench pair 0x50 123456\nbench pair 0x50 123456", "bench pair 0x50 123456 0",
+        "bench pair 0x50 123456 4", "bench pair 0x50 123456\n3", "bench pair 0x50 123456 3 ",
+        "bench pair 0x50 123456 3confirm", "bench pair 0x50 123456 confirm 3"};
     for (size_t i = 0; i < sizeof(bad_pair) / sizeof(*bad_pair); ++i) {
-        assert(!bench_pair_parse(bad_pair[i], &pa, node));
+        assert(!bench_pair_parse(bad_pair[i], &pa, node, &reply_hz, &confirm));
         assert(pa == 0x50 && node[0] == 0x12 && node[1] == 0x34 && node[2] == 0xab);
+        assert(reply_hz == 869850000 && confirm);
     }
     bench_scan_t scan = {0};
     assert(scan_channels("other", 868950000, &scan) && scan.count == 2);

@@ -508,16 +508,20 @@ static bool send_pair_diagnostics(const iohc_exchange_diagnostics_t *diagnostics
         if (!drain_trace_record()) return false;
         const iohc_exchange_stage_t *stage = &diagnostics->stages[i];
         reply("{\"type\":\"pair_stage\",\"stage\":%zu,\"phase\":%d,\"tx_command\":%u,"
-              "\"tx_result\":\"%s\",\"rx_armed\":%s,\"rx_after_tx_us\":%" PRIu64
+              "\"tx_result\":\"%s\",\"tx_frequency_hz\":%" PRIu32
+              ",\"rx_armed\":%s,\"rx_frequency_hz\":%" PRIu32 ",\"rx_after_tx_us\":%" PRIu64
               ",\"chunks\":%" PRIu32 ",\"partial\":%" PRIu32 ",\"empty\":%" PRIu32
               ",\"gaps\":%" PRIu32 ",\"valid_candidates\":%" PRIu32
               ",\"addressed_candidates\":%" PRIu32 ",\"discovery_candidates\":%" PRIu32
-              ",\"acceptance\":%d,\"accepted_command\":%u,\"accepted_after_tx_us\":%" PRIu64 "}\n",
+              ",\"acceptance\":%d,\"accepted_command\":%u,\"accepted_after_tx_us\":%" PRIu64
+              ",\"confirm_timed_out\":%s}\n",
               i + 1, (int)stage->phase, (unsigned)stage->tx_command, tx_status[stage->tx_result],
-              stage->rx_armed ? "true" : "false", stage->rx_after_tx_us, stage->chunks, stage->partial,
+              stage->tx_frequency_hz, stage->rx_armed ? "true" : "false", stage->rx_frequency_hz,
+              stage->rx_after_tx_us, stage->chunks, stage->partial,
               stage->empty, stage->gaps, stage->valid_candidates, stage->addressed_candidates,
               stage->discovery_candidates, (int)stage->acceptance,
-              (unsigned)stage->accepted_command, stage->accepted_after_tx_us);
+              (unsigned)stage->accepted_command, stage->accepted_after_tx_us,
+              stage->confirm_timed_out ? "true" : "false");
     }
     return drain_trace_record();
 }
@@ -527,7 +531,9 @@ static void bench_discover(const char *command)
     uint8_t pa;
     bench_scan_t plan_scan;
     uint8_t target[IOHC_NODE_SIZE];
-    const bool pair = bench_pair_parse(command, &pa, target);
+    uint32_t pair_reply_hz = 0;
+    bool confirm_discovery = false;
+    const bool pair = bench_pair_parse(command, &pa, target, &pair_reply_hz, &confirm_discovery);
     const bool tracing = bench_trace_parse(command, &pa);
     cc1101_tuning_t channels[3];
     const bool scan = bench_scan_parse(command, requested.frequency_hz, &plan_scan);
@@ -549,6 +555,16 @@ static void bench_discover(const char *command)
         error_reply("choose an io-homecontrol channel first");
         return;
     }
+    cc1101_tuning_t pair_reply_tuning;
+    const bool pair_retune = pair_reply_hz && pair_reply_hz != requested.frequency_hz;
+    if (pair_retune) {
+        cc1101_settings_t settings = requested;
+        settings.frequency_hz = pair_reply_hz;
+        if (!cc1101_tune(radio.crystal_hz, &settings, &pair_reply_tuning)) {
+            error_reply("invalid pairing reply channel");
+            return;
+        }
+    }
     uint8_t mac[6];
     if (esp_efuse_mac_get_default(mac) != ESP_OK) {
         error_reply("cannot read device identity");
@@ -562,7 +578,7 @@ static void bench_discover(const char *command)
     static iohc_controller_t controller;
     iohc_wire_frame_t initial;
     if (pair && (iohc_prepare_enrollment(&controller, own, target) != ESP_OK ||
-                 !iohc_begin_pairing(&controller, false, &initial))) {
+                 !iohc_begin_pairing(&controller, confirm_discovery, &initial))) {
         mbedtls_platform_zeroize(&controller, sizeof(controller));
         error_reply("pairing unavailable: check the target and saved controller state");
         return;
@@ -583,10 +599,12 @@ static void bench_discover(const char *command)
         outcome = iohc_cc1101_probe(adapter, own, plan_scan.preamble, esp_timer_get_time() + 2000000);
     } else if (opened == ESP_OK && pair) {
         const iohc_radio_exchange_t plan = {
+            .reply_tuning = pair_retune ? &pair_reply_tuning : NULL,
             .initial_preamble_bytes = 32,
             .continuation_preamble_bytes = 8,
             .deadline_us = (uint64_t)esp_timer_get_time() + 8000000,
             .diagnostics = &diagnostics,
+            .discovery_confirm_wait_us = confirm_discovery ? 1500000 : 0,
         };
         outcome = iohc_cc1101_exchange(adapter, &controller, &initial, &plan, &frame);
     } else if (opened == ESP_OK) {
@@ -670,7 +688,9 @@ static void handle_command(const char *command)
         encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
         reply("{\"type\":\"response\",\"ok\":true,\"schema\":1,\"firmware\":\"%s\","
 #ifdef IOHC_ENABLE_BENCH
-              "\"bench_scan\":true,\"bench_pair\":true,\"bench_trace\":true,\"capture_direct\":true,\"capture_split\":true,"
+              "\"bench_scan\":true,\"bench_pair\":true,\"bench_pair_reply_channel\":true,"
+              "\"bench_pair_discovery_confirm\":true,"
+              "\"bench_trace\":true,\"capture_direct\":true,\"capture_split\":true,"
 #endif
               "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
               "\"pins_valid\":%s}\n", app->version, sha, radio_ok ? "true" : "false",

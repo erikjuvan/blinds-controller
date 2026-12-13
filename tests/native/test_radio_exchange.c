@@ -20,7 +20,7 @@ typedef struct {
     bool busy, waveform_fails, idle_fails, armed;
     size_t queued, consumed;
     size_t chunk_words, offset, total, noise_chunks;
-    bool clean_first, gap_at_split, deny_followup;
+    bool clean_first, gap_at_split, deny_followup, silent_confirm;
     iohc_wire_frame_t incoming[5];
     uint32_t samples[256];
 } fake_t;
@@ -145,7 +145,8 @@ static iohc_capture_result_t fake_capture(void *context, uint64_t deadline, cons
     fake_t *f = context;
     assert(f->armed && f->state == RX);
     *discontinuity = false;
-    if (f->consumed == f->queued) {
+    if (f->consumed == f->queued ||
+        (f->silent_confirm && f->waveforms && f->tx_commands[f->waveforms - 1] == 0x2c)) {
         f->now = deadline;
         return IOHC_CAPTURE_TIMEOUT;
     }
@@ -276,7 +277,7 @@ int main(void)
     assert(cc1101_tune(26000000, &settings, &request_tune));
     settings.frequency_hz = 869850000;
     assert(cc1101_tune(26000000, &settings, &reply_tune));
-    iohc_radio_exchange_t plan = {&reply_tune, 16, 8, 200000, NULL};
+    iohc_radio_exchange_t plan = {&reply_tune, 16, 8, 200000, NULL, 0};
     fake_t fake;
     iohc_cc1101_t radio;
     cc1101_t chip;
@@ -353,7 +354,7 @@ int main(void)
      * discovery, a different motor, or a stale key confirmation cannot advance it. */
     init(&fake, &chip, &request_tune, &radio);
     iohc_exchange_diagnostics_t diagnostics;
-    plan = (iohc_radio_exchange_t){NULL, 32, 8, 8000000, &diagnostics};
+    plan = (iohc_radio_exchange_t){NULL, 32, 8, 8000000, &diagnostics, 0};
     assert(iohc_controller_init(&controller, own, target, key, false, false, fake_encrypt));
     assert(iohc_begin_pairing(&controller, false, &out));
     queue(&fake, target, 0x29, discovered, sizeof(discovered)); /* Corrupted by fake_capture. */
@@ -365,6 +366,8 @@ int main(void)
     assert(diagnostics.count == 1 && diagnostics.omitted == 0);
     const iohc_exchange_stage_t *stage = diagnostics.stages;
     assert(stage->tx_command == 0x28 && stage->tx_result == IOHC_SEND_OK && stage->rx_armed);
+    assert(stage->tx_frequency_hz == request_tune.actual.frequency_hz &&
+           stage->rx_frequency_hz == request_tune.actual.frequency_hz);
     assert(stage->phase == IOHC_WAIT_DISCOVERY && stage->acceptance == IOHC_IGNORED);
     assert(stage->chunks == 3 && stage->valid_candidates == 2 &&
            stage->addressed_candidates == 1 && stage->discovery_candidates == 1);
@@ -392,6 +395,7 @@ int main(void)
     assert(fake.state == RX && !fake.armed && controller.phase == IOHC_EXCHANGE_IDLE);
 
     init(&fake, &chip, &request_tune, &radio);
+    plan.reply_tuning = &reply_tune;
     assert(iohc_begin_pairing(&controller, false, &out));
     queue(&fake, other_motor, 0x29, discovered, sizeof(discovered));
     queue(&fake, target, 0x29, discovered, sizeof(discovered));
@@ -405,8 +409,16 @@ int main(void)
     assert(fake.state == RX && !fake.armed && controller.phase == IOHC_EXCHANGE_IDLE);
     assert(diagnostics.count == 3 && stage[1].accepted_command == 0x3c &&
            stage[2].accepted_command == 0x33 && stage[2].acceptance == IOHC_ENROLLED);
+    assert(!memcmp(fake.first_tx_freq, request_tune.freq, 3) &&
+           !memcmp(fake.last_tx_freq, reply_tune.freq, 3));
+    assert(stage[0].tx_frequency_hz == request_tune.actual.frequency_hz);
+    for (size_t i = 0; i < diagnostics.count; ++i) {
+        assert(stage[i].rx_frequency_hz == reply_tune.actual.frequency_hz);
+        if (i) assert(stage[i].tx_frequency_hz == reply_tune.actual.frequency_hz);
+    }
     /* The reply spans callbacks after more samples than a legacy RX buffer held. */
     init(&fake, &chip, &request_tune, &radio);
+    plan.reply_tuning = NULL;
     fake.clean_first = true;
     fake.noise_chunks = 12;
     fake.chunk_words = 40;
@@ -424,5 +436,36 @@ int main(void)
     assert(iohc_cc1101_discover(&radio, own, &plan, &reply) == IOHC_RADIO_TIMEOUT);
     assert(fake.arms == 2 && fake.strobes_tx == 1 && fake.state == RX && !fake.armed);
     test_passive_split(&radio);
+
+    const uint8_t confirm_replies[] = {0x2d, 0, 0xfe};
+    const uint8_t refused = 1;
+    for (size_t i = 0; i < sizeof(confirm_replies); ++i) {
+        init(&fake, &chip, &request_tune, &radio);
+        const uint8_t confirm_reply = confirm_replies[i];
+        fake.clean_first = true;
+        fake.silent_confirm = confirm_reply == 0;
+        plan.reply_tuning = &reply_tune;
+        plan.discovery_confirm_wait_us = 1500000;
+        assert(iohc_controller_init(&controller, own, target, key, false, false, fake_encrypt));
+        assert(iohc_begin_pairing(&controller, true, &out));
+        queue(&fake, target, 0x29, discovered, sizeof(discovered));
+        if (confirm_reply) {
+            queue(&fake, target, confirm_reply, &refused, confirm_reply == 0xfe);
+        }
+        queue(&fake, target, 0x3c, challenge, sizeof(challenge));
+        queue(&fake, target, 0x33, NULL, 0);
+        const iohc_radio_result_t outcome = iohc_cc1101_exchange(&radio, &controller, &out, &plan, &reply);
+        assert(fake.tx_commands[0] == 0x28 && fake.tx_commands[1] == 0x2c);
+        assert(stage[1].confirm_timed_out == fake.silent_confirm);
+        assert(stage[1].accepted_command == confirm_reply);
+        if (confirm_reply == 0xfe) {
+            assert(outcome == IOHC_RADIO_REFUSED && fake.waveforms == 2 && !controller.enrolled);
+        } else {
+            assert(outcome == IOHC_RADIO_ENROLLED && controller.enrolled);
+            assert(fake.waveforms == 4 && fake.tx_commands[2] == 0x31 && fake.tx_commands[3] == 0x32);
+            assert(stage[2].accepted_command == 0x3c && stage[3].accepted_command == 0x33);
+        }
+        assert(fake.state == RX && !fake.armed);
+    }
     return 0;
 }
