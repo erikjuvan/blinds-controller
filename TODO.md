@@ -12,7 +12,7 @@
 
 ## Situo controls in Python
 
-- [ ] Complete operator testing before merging the multi-channel Python panel. Passive checks covered all five channel records. The panel passed a live CH2 and CH4 UP/STOP check with all drives powered. [HW-100](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
+- [ ] Follow up on intermittent CH2 and CH3 response before merging the multi-channel Python panel. Compare panel transmit results, DevKit RF and observed movement with all five drives powered and the handset untouched during the initial checks. [HW-100](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
 - [x] Verify that an enrolled C3 channel can open a J406 programming window for a different identity. [Standalone opener and CH2 cleanup](docs/EXPERIMENTS.md#hw-096--ch1-opens-j406-programming-for-ch2-add-and-removal)
 - [ ] Low priority. Verify favorite recall and favorite save on one authorized drive before enabling them in the app. Document each result against the Situo capture. Keep enrollment and changes to the saved favorite explicit. [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5)
 

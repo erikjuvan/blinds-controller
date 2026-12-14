@@ -26,7 +26,7 @@ The one-way operations now use a transport-independent service. USB still invoke
 
 ## Desktop panel branch
 
-`feature/c3-multi-channel-panel` adds explicit CH1–CH5 selection, per-channel diagnostics and a separate programming setup tab. All 34 host tests passed under Xvfb, including button routing, channel locking, queued STOP and programming confirmation. A passive panel check read the correct identity and counter on each channel. During HW-100, the operator confirmed that CH2 and CH4 each raised and stopped only their matching blind through the panel. The DevKit decoded all four commands. Direct operator use of the panel is pending before merge. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Hardware check](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
+`feature/c3-multi-channel-panel` adds explicit CH1–CH5 selection, per-channel diagnostics and a separate programming setup tab. All 34 host tests passed under Xvfb, including button routing, channel locking, queued STOP and programming confirmation. A passive panel check read the correct identity and counter on each channel. During HW-100, the operator confirmed that CH2 and CH4 each raised and stopped only their matching blind through the panel. The DevKit decoded all four commands. In the subsequent manual test, CH2 was intermittently responsive and CH3 initially did not respond. Both worked on a later panel retry after normal use of the Situo. The cause remains open and the branch is unmerged. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Hardware check](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
 
 ## Verification
 

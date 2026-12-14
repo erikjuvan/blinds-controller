@@ -1032,6 +1032,8 @@ The C3 reported completing four RF copies per action. The DevKit independently d
 
 The passive panel check read all five channel records. The 34 host tests and seven native suites passed. The movement check covered UP and STOP on CH2 and CH4. The panel's tilt and programming actions were exercised in host tests. The desktop panel was opened for the operator's own check before merge.
 
+In the subsequent manual desktop check, the operator reported partial response on CH2 and no response on CH3. CH1, CH4 and CH5 behaved normally. The Situo then controlled blinds 2 and 3 normally, and both channels worked when retried through the panel. The manual check had no independent RF recording, and the panel result during the misses is unknown. The sequence of events does not establish that the handset restored C3 control. A follow-up should record the selected channel, command, panel result and counter, DevKit decode and motor response before trying the handset. Keep the movement direction clear of either end limit so an accepted command has observable room to move.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
