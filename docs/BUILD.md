@@ -196,6 +196,8 @@ iohc-control --port /dev/ttyACM0 --channel 5
 
 The Controls tab shows the selected target beside UP, DOWN, STOP and the two tilt directions. Each action checks the selected channel and source again before sending. While a motion command is being sent, STOP can queue for that exact target. The port and channel selectors stay locked until the command finishes. The reported transmit result counts RF copies. Check actual movement at the blind.
 
+Select **CH6 · All** to send UP, DOWN, STOP or a tilt step to the configured identities in CH1–CH5 order. The panel displays a separate transmit result for each blind. CH6 has no RF identity of its own and uses the existing five-channel firmware. If you press STOP before the group finishes sending a move, the panel cancels unsent movement commands and sends STOP to the blinds whose movement commands were attempted. The current USB request must finish or time out first. A standalone CH6 STOP sends the handset's MY/STOP action to each configured blind. A stationary blind can interpret that as favorite recall. Use a short movement with room on all five blinds when testing STOP. Setup and key display apply to the individual channels.
+
 Diagnostics show the selected channel's source and counter, radio, capture, RSSI and the latest transmission. Showing the key uses a separate USB request and the field clears on a channel or port change. The Setup tab exposes Open programming window and Send PROG with separate confirmation dialogs. Open the window with an enrolled channel. Send PROG from the identity being added or removed only after observing that the intended blind entered programming. [Bench command semantics](#one-way-controller-bench)
 
 ```text

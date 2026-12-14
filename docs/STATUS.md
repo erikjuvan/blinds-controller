@@ -30,6 +30,8 @@ The desktop panel on `develop` provides explicit CH1–CH5 selection, per-channe
 
 ## Verification
 
+The CH6 group panel is on `feature/c3-ch6-group-control`. It reuses CH1–CH5 and reports each RF transmit result. Offline tests cover group routing, partial failures and STOP cancellation. Group motion and timing still need hardware verification before merge. [Desktop panel commands](BUILD.md#python-desktop-panel)
+
 The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.
 
 The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF checks for architecture, pins, transport and bench feature isolation. All five native CTest suites passed in clean builds with and without UndefinedBehaviorSanitizer. The Python suite passed 26 tests. Passive status queries confirmed both connected boards in RX with capture inactive. The built C3 bench ELF matched the running image. The newly built DevKit ELF differs from the installed monitor image, which was retained and verified through USB.
