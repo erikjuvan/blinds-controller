@@ -3,6 +3,7 @@ import io
 import itertools
 import json
 import struct
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -14,6 +15,7 @@ from iohc_toolkit.analyzer import summarize
 from iohc_toolkit.capture import Recorder, export, load_records
 from iohc_toolkit.cli import main, record_session
 from iohc_toolkit.decoder import SYNC, BitStreamDecoder, crc_kermit, decode_records, parse_frame
+from iohc_toolkit import transport
 from iohc_toolkit.transport import LinkError, SerialLink
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -397,6 +399,30 @@ class SerialTests(unittest.TestCase):
                 serial_link.assert_called_once_with("C3", baudrate=115200)
                 request.assert_called_once_with(action.replace("-", " "))
                 self.assertEqual(json.loads(output.getvalue()), reply)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux USB Serial/JTAG handling")
+    def test_native_usb_selection_uses_resolved_port_and_usb_id(self):
+        native = SimpleNamespace(device="/dev/ttyACM0", vid=0x303A, pid=0x1001)
+        other = SimpleNamespace(device="/dev/ttyACM1", vid=0x2341, pid=0x0043)
+        stable_path = "/dev/serial/by-id/esp32-c3"
+        with patch.object(transport.os.path, "realpath", side_effect=lambda path:
+                          native.device if path == stable_path else path), \
+                patch.object(transport.list_ports, "comports", return_value=[native, other]):
+            self.assertIs(transport._serial_class(stable_path), transport._LinuxNativeUsbSerial)
+            self.assertIs(transport._serial_class(native.device), transport._LinuxNativeUsbSerial)
+            self.assertIs(transport._serial_class(other.device), transport.serial.Serial)
+            self.assertIs(transport._serial_class("/dev/ttyUSB0"), transport.serial.Serial)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux USB Serial/JTAG handling")
+    def test_native_usb_clears_dtr_and_rts_with_one_ioctl(self):
+        device = transport._LinuxNativeUsbSerial()
+        device.fd = 42
+        device.dtr = False
+        device.rts = False
+        with patch.object(transport.fcntl, "ioctl") as ioctl:
+            device._update_dtr_state()
+        tio = transport.termios
+        ioctl.assert_called_once_with(42, tio.TIOCMBIC, struct.pack("I", tio.TIOCM_DTR | tio.TIOCM_RTS))
 
     @patch("iohc_toolkit.transport.time.sleep")
     @patch("iohc_toolkit.transport.serial.Serial")

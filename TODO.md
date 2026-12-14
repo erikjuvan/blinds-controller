@@ -1,9 +1,5 @@
 # TODO
 
-## In progress
-
-- [ ] Investigate intermittent TCP connection delays and timeouts before the C3 receives an HTTP request. Reproduce with read-only requests and collect TCP handshake timing, ARP state and access-point events. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration) Branch `feature/c3-wifi-connection-delays`.
-
 ## Open tasks
 
 ### C3 control over Wi-Fi
@@ -37,6 +33,7 @@
 
 ### C3 control over Wi-Fi
 
+- [x] Investigate intermittent TCP connection delays and timeouts before the C3 receives an HTTP request. Reproduce with read-only requests and collect TCP handshake timing, ARP state and access-point events. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration) Branch `feature/c3-wifi-connection-delays`. [HW-109](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
 - [x] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot. Branch `feature/c3-wifi-verification`. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration)
 - [x] Match the USB diagnostic fields in the browser, show identity and transmission details per channel, and move Diagnostics below the control panel. Branch `feature/c3-browser-diagnostics-parity`. [HW-107](docs/EXPERIMENTS.md#hw-107--browser-and-usb-diagnostics-comparison)
 - [x] Flash the C3 browser Diagnostics build and verify live channel readback. Branch `feature/c3-diagnostics-deployment`. [HW-106](docs/EXPERIMENTS.md#hw-106--live-browser-diagnostics)
