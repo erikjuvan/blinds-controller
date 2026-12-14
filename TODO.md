@@ -1,5 +1,9 @@
 # TODO
 
+## In progress
+
+- [ ] Install the C3 browser build with an application-only flash. Confirm the page loads over the LAN and discovery matches the existing USB identities and counters. Branch `feature/c3-browser-deployment`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
