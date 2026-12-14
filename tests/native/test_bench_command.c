@@ -77,7 +77,7 @@ int main(void)
     assert(bench_oneway_parse("up 0x50", &action, &pa, &channel));
     assert(action == IOHC_1W_UP && pa == 0x50 && channel == 5);
     assert(bench_oneway_parse("prog 0x50 1", &action, &pa, &channel));
-    assert(action == IOHC_1W_REMOVE && channel == 1);
+    assert(action == IOHC_1W_PROGRAM && channel == 1);
     assert(bench_oneway_parse("tilt-close 0xAb 5", &action, &pa, &channel));
     assert(action == IOHC_1W_TILT_CLOSE && pa == 0xab && channel == 5);
     const char *invalid_oneway[] = {
