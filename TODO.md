@@ -12,7 +12,7 @@
 
 ## Situo controls in Python
 
-- [ ] Use the unmerged desktop-controls branch as the starting point for UP, DOWN, STOP and both tilt directions. Report transmit status separately from confirmed movement.
+- [x] Add and verify the multi-channel Python panel. The recorded CH2 and CH3 retest passed without handset use. If the intermittent behavior recurs, capture the panel result, the DevKit decode and the motor response before trying the handset. [HW-100](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
 - [x] Verify that an enrolled C3 channel can open a J406 programming window for a different identity. [Standalone opener and CH2 cleanup](docs/EXPERIMENTS.md#hw-096--ch1-opens-j406-programming-for-ch2-add-and-removal)
 - [ ] Low priority. Verify favorite recall and favorite save on one authorized drive before enabling them in the app. Document each result against the Situo capture. Keep enrollment and changes to the saved favorite explicit. [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5)
 

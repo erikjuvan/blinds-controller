@@ -1024,6 +1024,18 @@ The C3 reported transmitting the second CH1 opener at counter 20 and the removal
 
 The first DevKit session ended after a capture-statistics timeout, with 219 blocks and one wire fragment. It confirmed the five individual checks, first opener, CH2 add and the two-blind movement. The second opener and removal fall outside the independent decode and are supported by the C3 replies and physical observations. A fresh DevKit session decoded both cleanup checks and closed normally with 340 blocks and zero wire fragments. Private recordings and command results are under `captures/local/c3-command-service-20261214T093804Z/` and `captures/local/c3-command-service-20261214T094108Z/`.
 
+## HW-100 — Multi-channel Python panel through USB
+
+2026-12-14, about 10:01 UTC. All five drives remained powered. The panel sent commands on the HW-099 firmware over the C3 native USB link, with the C3 tuned to 868950104 Hz and the DevKit monitoring at 868994934 Hz. The test invoked the actual Tk channel selectors and UP and STOP buttons under Xvfb. It sent UP and STOP on CH2 at counters 25 and 26, then on CH4 at counters 9 and 10. The operator confirmed only blind 2 rose and stopped on the first check and only blind 4 rose and stopped on the second. Motor power and enrollment were left alone.
+
+The C3 reported completing four RF copies per action. The DevKit independently decoded CRC-valid copies of all four actions, with three CH2 UP, four CH2 STOP, three CH4 UP and two CH4 STOP frames. Their source IDs, payloads and counters matched the panel commands. Recording closed normally with 57 contiguous capture blocks and no reported drops or rearm errors. The monitor returned to idle RX. Raw capture, decode and timed panel action records are in `captures/local/c3-multi-channel-panel-20261214T095942Z/`.
+
+The passive panel check read all five channel records. The 34 host tests and seven native suites passed. The movement check covered UP and STOP on CH2 and CH4. The panel's tilt and programming actions were exercised in host tests. The desktop panel was opened for the operator's own check before merge.
+
+In the subsequent manual desktop check, the operator reported partial response on CH2 and no response on CH3. CH1, CH4 and CH5 behaved normally. The Situo then controlled blinds 2 and 3 normally, and both channels worked when retried through the panel. The manual check had no independent RF recording, and the panel result during the misses is unknown. The sequence of events does not establish that the handset restored C3 control.
+
+At about 10:08 UTC, the operator repeated the checks directly in the desktop panel with all drives powered and without using the Situo during this pass. CH2 rose, stopped on command, then descended to its lower limit and stopped there. CH3 rose and stopped, then descended and stopped on command. The DevKit decoded CRC-valid copies of every action, at CH2 counters 49–51 and CH3 counters 30–33. The capture completed with 103 blocks and zero reported drops or rearm errors. The monitor returned to idle RX. Raw capture and final decode are under `captures/local/c3-multi-channel-panel-20261214T100745Z/`. The initial intermittent behavior did not recur. If it returns, record the direction and available travel, panel result and counter, DevKit decode and motor response before trying the handset.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

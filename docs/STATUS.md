@@ -24,6 +24,10 @@ The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) m
 
 The one-way operations now use a transport-independent service. USB still invokes it on the application task. All three profiles built and passed symbol checks. Seven native suites passed with and without UndefinedBehaviorSanitizer, and 26 host tests passed. The application-only C3 flash preserved all five identities. Live checks verified movement on each matching blind, adding and removing a controller through the C3 opener, and counter persistence on reboot. [Command service architecture](ARCHITECTURE.md#one-way-controller) · [Hardware regression](EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb)
 
+## Desktop panel
+
+The desktop panel on `develop` provides explicit CH1–CH5 selection, per-channel diagnostics and a separate programming setup tab. All 34 host tests passed under Xvfb, including button routing, channel locking, queued STOP and programming confirmation. A passive panel check read the correct identity and counter on each channel. During HW-100, the operator confirmed that CH2 and CH4 each raised and stopped only their matching blind through the panel. The DevKit decoded all four commands. In the subsequent manual test, CH2 was intermittently responsive and CH3 initially did not respond. Both then passed an instrumented retest without handset use during the pass. The original misses were not recorded and their cause remains open. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Hardware check](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
+
 ## Verification
 
 The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.
@@ -33,6 +37,8 @@ The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF 
 Offline replay of HW-086 reproduced the saved decode exactly from 670 capture blocks. It recovered 37 CRC-valid frames, including 31 from the C3 and six from the Situo. The replay verified C3 enrollment traffic and the UP/STOP sequence progression through 12. The motor behavior comes from the operator's physical observations in HW-086. No RF transmit command, motor power change or flash was performed during this audit. [Test coverage](TEST_PLAN.md#one-way-controller-regression-checks) · [Running firmware details](HANDOFF.md#what-to-connect)
 
 ## Experiment history
+
+**2026-12-14.** [HW-100](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb) verified channel selection, UP and STOP through the Python panel on CH2 and CH4, with all five drives powered.
 
 **2026-12-14.** [HW-099](EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb) verified the refactored USB path for all five channels with all blinds powered. A temporary CH2 association on blind 1 was removed and the matching-only control was restored. All five counters survived reboot.
 
