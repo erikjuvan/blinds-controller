@@ -24,6 +24,10 @@ The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) m
 
 The one-way operations now use a transport-independent service. USB still invokes it on the application task. All three profiles built and passed symbol checks. Seven native suites passed with and without UndefinedBehaviorSanitizer, and 26 host tests passed. The application-only C3 flash preserved all five identities. Live checks verified movement on each matching blind, adding and removing a controller through the C3 opener, and counter persistence on reboot. [Command service architecture](ARCHITECTURE.md#one-way-controller) · [Hardware regression](EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb)
 
+## Desktop panel branch
+
+`feature/c3-multi-channel-panel` adds explicit CH1–CH5 selection, per-channel diagnostics and a separate programming setup tab. All 34 host tests passed under Xvfb, including button routing, channel locking, queued STOP and programming confirmation. A passive USB check through the panel read the correct identity and counter on every channel. Live panel movement checks are pending. [Desktop panel commands](BUILD.md#python-desktop-panel)
+
 ## Verification
 
 The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.

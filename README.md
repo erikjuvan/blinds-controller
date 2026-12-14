@@ -34,6 +34,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 | --- | --- |
 | [firmware/](firmware/) | ESP-IDF receiver profiles and the opt-in one-way and two-way controller bench |
 | [host/](host/) | Python CLI, original capture handling, decoder and Python tests |
+| [Python desktop panel](docs/BUILD.md#python-desktop-panel) | USB control and diagnostics for individual C3 channels |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
 | [Linux bench handoff](docs/HANDOFF.md) | Current hardware, passive preflight and how to preserve the working enrollment |

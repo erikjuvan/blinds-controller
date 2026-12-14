@@ -186,6 +186,18 @@ python -m unittest discover -s host/tests -v
 
 For the commands elsewhere in the docs, run `iohc` with the host environment active, or use `.\.venv\Scripts\iohc.exe` on Windows. The synthetic example works without a serial port.
 
+### Python desktop panel
+
+Install the host package as above and run `iohc-control` on a desktop with Python Tkinter available. The panel detects the C3 or accepts an explicit port. Use the five-channel SuperMini bench firmware. The C3's `info` reply reports `bench_oneway_channels: 5`.
+
+```sh
+iohc-control --port /dev/ttyACM0 --channel 5
+```
+
+The Controls tab shows the selected target beside UP, DOWN, STOP and the two tilt directions. Each action checks the selected channel and source again before sending. While a motion command is being sent, STOP can queue for that exact target. The port and channel selectors stay locked until the command finishes. The reported transmit result counts RF copies. Check actual movement at the blind.
+
+Diagnostics show the selected channel's source and counter, radio, capture, RSSI and the latest transmission. Showing the key uses a separate USB request and the field clears on a channel or port change. The Setup tab exposes Open programming window and Send PROG with separate confirmation dialogs. Open the window with an enrolled channel. Send PROG from the identity being added or removed only after observing that the intended blind entered programming. [Bench command semantics](#one-way-controller-bench)
+
 ```text
 iohc summarize captures/examples/synthetic.jsonl
 iohc decode captures/examples/synthetic.jsonl synthetic.frames.jsonl
