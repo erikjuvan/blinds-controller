@@ -39,7 +39,21 @@ python tests/check_firmware.py
 | `c3-supermini-usb-rx` | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
 | `c3-supermini-usb-rx-tx` | ESP32-C3 SuperMini | Native USB | RX and explicit RF transmission for one-way commands, discovery and experimental two-way pairing |
 
-Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan. The planned Wi-Fi profile is `c3-supermini-usb-wifi-rx-tx`.
+Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan.
+
+#### C3 Wi-Fi station
+
+Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the isolated configuration. Then run `idf.py -C firmware -B build/c3-supermini-usb-wifi-rx-tx menuconfig`. Under **C3 Wi-Fi station**, enter the SSID and an 8–63 byte passphrase for the local 2.4 GHz network. Rerun the build command after saving. The build configuration and application image contain the credentials. Use the same application-only flash procedure as the USB controller and substitute the Wi-Fi build directory.
+
+Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
+
+#### HTTP channel status
+
+The HTTP server starts with the Wi-Fi station and is available to clients on the local network without a token. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
+
+Send `GET /api/status?channel=1` to the C3. Use a channel from 1 through 5. The JSON contains the channel and identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP handler reads through the application-task dispatcher. If the dispatcher takes longer than 750 ms, the server replies with HTTP 503.
+
+The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
 

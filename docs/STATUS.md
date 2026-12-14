@@ -36,6 +36,12 @@ CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit 
 
 ## Verification
 
+The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
+
+The local `GET /api/status?channel=1` endpoint serves channels 1–5 without an HTTP token. All five responses matched USB both during passive capture and after a C3 reboot. Invalid channels and POST were rejected. The application-only flash and the reboot preserved all five IDs, keys and counters. [Endpoint usage](BUILD.md#http-channel-status)
+
+The earlier token-protected image served HTTP while USB `wifi-status` reported `connecting`. In the direct LAN build, USB reported `online` with the correct IPv4 address after both the flash and a separate reboot. The cause of the earlier discrepancy remains unconfirmed. Recovery from a dropped access-point link while the C3 stays powered remains to be tested. [Running firmware](HANDOFF.md#what-to-connect)
+
 The three USB profiles are `devkit-usb-rx`, `c3-supermini-usb-rx` and `c3-supermini-usb-rx-tx`. All three built and passed ELF checks for the reported profile, transport, pins and controller isolation. The partition tables match the previous builds. The build script accepts only these names, and all 41 Python host tests passed. [Firmware profiles](BUILD.md#firmware-profiles)
 
 Both boards were flashed application-only and reported the expected image hashes. The Python panel read all five C3 channels, and their IDs, keys and counters matched the pre-flash readback. Both radios passed passive capture start and stop and returned to idle RX. On the DevKit, opening directly at 921600 sometimes timed out. The host now opens at 115200, waits 0.5 seconds and switches to 921600 on the same connection. Three fresh connections passed the passive check. [Running firmware](HANDOFF.md#what-to-connect) · [C3 identity snapshot](C3_IDENTITIES.md)
@@ -276,5 +282,5 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-1. Add the opt-in `c3-supermini-usb-wifi-rx-tx` build and route HTTP blind commands through the application task. The sibling `esp32-blind-relay` project, at commit `e53c468`, provides a working ESP-IDF station reconnect and authenticated HTTP POST reference in `main/relay_main.c`.
+1. Add HTTP channel discovery and movement commands through the application-task dispatcher, then build the C3 browser controls. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
 2. Investigate intermittent CH6 STOP in a dedicated follow-up. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

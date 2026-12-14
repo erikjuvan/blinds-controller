@@ -8,7 +8,7 @@ from threading import Event
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from .transport import C3_SUPERMINI_USB_RX_TX, LinkError, SerialLink, devices
+from .transport import C3_USB_CONTROLLER_PROFILES, LinkError, SerialLink, devices
 
 CHANNELS = range(1, 6)
 GROUP_CHANNEL = 6
@@ -74,10 +74,10 @@ def read_identity(link, channel):
 def read_controller(port, channel):
     with SerialLink(port) as link:
         info = link.request("info")
-        if (info.get("profile") != C3_SUPERMINI_USB_RX_TX
+        if (info.get("profile") not in C3_USB_CONTROLLER_PROFILES
                 or not info.get("bench_oneway_status")
                 or info.get("bench_oneway_channels") != len(CHANNELS)):
-            raise LinkError(f"Use the five-channel {C3_SUPERMINI_USB_RX_TX} firmware.")
+            raise LinkError("Use a five-channel C3 SuperMini RX + TX profile.")
         if channel == GROUP_CHANNEL:
             identity = [read_identity(link, member) for member in CHANNELS]
         else:

@@ -19,7 +19,9 @@
 #define IOHC_STARTUP_HZ (868950000 + CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ)
 #elif CONFIG_IDF_TARGET_ESP32C3
 #define IOHC_STARTUP_HZ 868950000
-#ifdef IOHC_ENABLE_BENCH
+#if defined(IOHC_ENABLE_WIFI)
+#define IOHC_PROFILE "c3-supermini-usb-wifi-rx-tx"
+#elif defined(IOHC_ENABLE_BENCH)
 #define IOHC_PROFILE "c3-supermini-usb-rx-tx"
 #else
 #define IOHC_PROFILE "c3-supermini-usb-rx"
@@ -35,6 +37,13 @@
 #include "esp_rom_sys.h"
 #include "iohc_radio_esp.h"
 #include "oneway_service.h"
+#endif
+
+#ifdef IOHC_ENABLE_WIFI
+#include "http_status.h"
+#include "wifi_station.h"
+static esp_err_t wifi_start_result;
+static esp_err_t http_start_result = ESP_ERR_NOT_FOUND;
 #endif
 
 static cc1101_t radio;
@@ -767,6 +776,30 @@ static void bench_discover(const char *command)
 
 static void handle_command(const char *command)
 {
+#ifdef IOHC_ENABLE_WIFI
+    if (strcmp(command, "wifi status") == 0) {
+        const esp_ip4_addr_t ip = iohc_wifi_station_ipv4();
+        if (wifi_start_result == ESP_ERR_NOT_FOUND) {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"unconfigured\"}\n");
+        } else if (wifi_start_result != ESP_OK) {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"startup_error\",\"esp_error\":%d}\n",
+                  (int)wifi_start_result);
+        } else if (ip.addr == 0) {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"connecting\"}\n");
+        } else {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"online\",\"ipv4\":\"" IPSTR "\"}\n",
+                  IP2STR(&ip));
+        }
+        return;
+    }
+    if (strcmp(command, "http status") == 0) {
+        const char *state = http_start_result == ESP_OK ? "ready" :
+            http_start_result == ESP_ERR_NOT_FOUND ? "disabled" : "startup_error";
+        reply("{\"type\":\"response\",\"ok\":true,\"http\":\"%s\",\"esp_error\":%d}\n",
+              state, (int)http_start_result);
+        return;
+    }
+#endif
     if (strcmp(command, "info") == 0) {
         const esp_app_desc_t *app = esp_app_get_description();
         char sha[sizeof(app->app_elf_sha256) * 2 + 1];
@@ -924,6 +957,13 @@ void app_main(void)
 
 #ifdef IOHC_ENABLE_BENCH
     iohc_command_queue_init();
+#endif
+#ifdef IOHC_ENABLE_WIFI
+    wifi_start_result = iohc_wifi_station_start(CONFIG_IOHC_WIFI_SSID, CONFIG_IOHC_WIFI_PASSWORD);
+    if (wifi_start_result == ESP_OK) {
+        iohc_store_use_rf_entropy();
+        http_start_result = iohc_http_status_start();
+    }
 #endif
     static rf_block_t block;
     while (true) {

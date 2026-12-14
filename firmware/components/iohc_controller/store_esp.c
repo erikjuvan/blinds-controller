@@ -20,6 +20,19 @@ enum {
 
 static const char record_namespace[] = "iohc_ctrl";
 static const char record_name[] = "enrollment";
+static bool rf_entropy_available;
+
+void iohc_store_use_rf_entropy(void)
+{
+    rf_entropy_available = true;
+}
+
+static void fill_identity_random(void *data, size_t size)
+{
+    if (!rf_entropy_available) bootloader_random_enable();
+    esp_fill_random(data, size);
+    if (!rf_entropy_available) bootloader_random_disable();
+}
 
 enum {
     ONEWAY_ADDRESS = 1,
@@ -108,10 +121,7 @@ esp_err_t iohc_prepare_enrollment(iohc_controller_t *controller, const uint8_t o
     size_t size = sizeof(record);
     result = nvs_get_blob(handle, pending_name, record, &size);
     if (result == ESP_ERR_NVS_NOT_FOUND) {
-        // Activate the internal entropy source briefly. This profile uses no ADC or RF stack.
-        bootloader_random_enable();
-        esp_fill_random(record + KEY_OFFSET, IOHC_KEY_SIZE);
-        bootloader_random_disable();
+        fill_identity_random(record + KEY_OFFSET, IOHC_KEY_SIZE);
         if (iohc_controller_init(controller, own, target, record + KEY_OFFSET, false, false,
                                  iohc_esp_encrypt_block)) {
             result = write_record(handle, pending_name, controller);
@@ -203,9 +213,7 @@ esp_err_t iohc_reserve_oneway(unsigned channel, bool programming, iohc_oneway_id
     result = read_oneway_record(handle, name, record);
     if (result == ESP_ERR_NVS_NOT_FOUND && programming) {
         record[0] = RECORD_VERSION;
-        bootloader_random_enable();
-        esp_fill_random(record + ONEWAY_ADDRESS, IOHC_NODE_SIZE + IOHC_KEY_SIZE);
-        bootloader_random_disable();
+        fill_identity_random(record + ONEWAY_ADDRESS, IOHC_NODE_SIZE + IOHC_KEY_SIZE);
         /* Keep the locally generated address outside the known Situo group range. */
         record[ONEWAY_ADDRESS] = (record[ONEWAY_ADDRESS] & 0x3f) | 0x40;
         result = check_new_address(handle, channel, record + ONEWAY_ADDRESS);

@@ -3,6 +3,9 @@
 #include "esp_err.h"
 #include "iohc_controller.h"
 
+/* Set from the application task after the RF subsystem starts. */
+void iohc_store_use_rf_entropy(void);
+
 /* Call after initializing NVS. A missing record returns ESP_ERR_NVS_NOT_FOUND. */
 esp_err_t iohc_load_enrollment(iohc_controller_t *controller);
 

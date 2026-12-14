@@ -1,0 +1,79 @@
+#include "wifi_station.h"
+
+#include <stdatomic.h>
+#include <string.h>
+
+#include "esp_event.h"
+#include "esp_netif.h"
+#include "esp_wifi.h"
+#include "nvs_flash.h"
+
+static atomic_uint_least32_t station_ipv4;
+
+static void station_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    if (base == WIFI_EVENT && (id == WIFI_EVENT_STA_START || id == WIFI_EVENT_STA_DISCONNECTED)) {
+        atomic_store(&station_ipv4, 0);
+        esp_wifi_connect();
+    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        const ip_event_got_ip_t *event = data;
+        atomic_store(&station_ipv4, event->ip_info.ip.addr);
+    } else if (base == IP_EVENT && id == IP_EVENT_STA_LOST_IP) {
+        atomic_store(&station_ipv4, 0);
+    }
+}
+
+esp_ip4_addr_t iohc_wifi_station_ipv4(void)
+{
+    return (esp_ip4_addr_t){.addr = atomic_load(&station_ipv4)};
+}
+
+esp_err_t iohc_wifi_station_start(const char *ssid, const char *password)
+{
+    wifi_config_t config = {0};
+    const size_t ssid_len = strlen(ssid);
+    const size_t password_len = strlen(password);
+    if (!ssid_len && !password_len) return ESP_ERR_NOT_FOUND;
+    if (!ssid_len || ssid_len > sizeof(config.sta.ssid) ||
+        password_len < 8 || password_len >= sizeof(config.sta.password)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    memcpy(config.sta.ssid, ssid, ssid_len);
+    memcpy(config.sta.password, password, password_len);
+    config.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
+
+    esp_err_t result = nvs_flash_init();
+    if (result != ESP_OK) return result;
+    result = esp_netif_init();
+    if (result != ESP_OK) return result;
+    result = esp_event_loop_create_default();
+    if (result != ESP_OK) return result;
+
+    esp_netif_t *netif = esp_netif_create_default_wifi_sta();
+    const wifi_init_config_t wifi_init = WIFI_INIT_CONFIG_DEFAULT();
+    result = esp_wifi_init(&wifi_init);
+    if (result != ESP_OK) goto destroy_netif;
+    if ((result = esp_wifi_set_storage(WIFI_STORAGE_RAM)) != ESP_OK ||
+        (result = esp_wifi_set_mode(WIFI_MODE_STA)) != ESP_OK ||
+        (result = esp_wifi_set_config(WIFI_IF_STA, &config)) != ESP_OK ||
+        (result = esp_wifi_set_ps(WIFI_PS_NONE)) != ESP_OK) {
+        goto deinit_wifi;
+    }
+    result = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, station_event, NULL);
+    if (result != ESP_OK) goto deinit_wifi;
+    result = esp_event_handler_register(IP_EVENT, ESP_EVENT_ANY_ID, station_event, NULL);
+    if (result != ESP_OK) goto unregister_wifi_event;
+    result = esp_wifi_start();
+    if (result == ESP_OK) return ESP_OK;
+
+    esp_event_handler_unregister(IP_EVENT, ESP_EVENT_ANY_ID, station_event);
+unregister_wifi_event:
+    esp_event_handler_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, station_event);
+deinit_wifi:
+    esp_wifi_deinit();
+destroy_netif:
+    esp_netif_destroy_default_wifi(netif);
+    esp_event_loop_delete_default();
+    return result;
+}

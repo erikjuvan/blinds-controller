@@ -236,6 +236,7 @@ class FakeSerial:
 class ScanLink:
     def __init__(self, devkit=False):
         self.devkit = devkit
+        self.profile = None
         self.hz = 868995000 if devkit else 868950000
         self.active = False
         self.buffer = bytearray()
@@ -259,7 +260,7 @@ class ScanLink:
     def request(self, cmd, observe=None, timeout=4):
         self.commands.append(cmd)
         if cmd == "info":
-            return dict(profile="devkit-usb-rx" if self.devkit else "c3-supermini-usb-rx-tx",
+            return dict(profile=self.profile or ("devkit-usb-rx" if self.devkit else "c3-supermini-usb-rx-tx"),
                         schema=1, radio_ready=True, capture_ready=True, bench_scan=self.supported)
         if cmd.startswith("radio frequency "):
             assert not self.active
@@ -311,6 +312,7 @@ class DiscoveryScanTests(unittest.TestCase):
         self.assertEqual(self.probes(), ["bench scan 0x50 32 other"])
 
     def test_unexpected_and_corrupt_frames_preserved_before_valid_reply(self):
+        self.c3.profile = "c3-supermini-usb-wifi-rx-tx"
         good = with_crc(bytes.fromhex("c80011223344556629"))
         wires = [with_crc(bytes.fromhex("c800112233445566fe")),
                  with_crc(bytes.fromhex("c80012345644556629")), good[:-1] + bytes([good[-1] ^ 1]), good]
@@ -382,6 +384,20 @@ class DiscoveryScanTests(unittest.TestCase):
 
 
 class SerialTests(unittest.TestCase):
+    @patch("iohc_toolkit.cli.SerialLink")
+    def test_network_status_uses_usb(self, serial_link):
+        request = serial_link.return_value.__enter__.return_value.request
+        for action, reply in (("wifi-status", {"wifi": "online", "ipv4": "192.0.2.1"}),
+                              ("http-status", {"http": "ready", "esp_error": 0})):
+            with self.subTest(action=action):
+                serial_link.reset_mock()
+                request.return_value = reply
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main([action, "C3"]), 0)
+                serial_link.assert_called_once_with("C3", baudrate=115200)
+                request.assert_called_once_with(action.replace("-", " "))
+                self.assertEqual(json.loads(output.getvalue()), reply)
+
     @patch("iohc_toolkit.transport.time.sleep")
     @patch("iohc_toolkit.transport.serial.Serial")
     def test_devkit_switches_to_app_rate_after_open(self, serial_port, sleep):
