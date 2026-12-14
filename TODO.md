@@ -10,10 +10,6 @@
 
 [Current firmware boundaries and rationale](docs/ONE_WAY_QA.md#q19-can-the-c3-accept-commands-from-usb-and-a-future-http-interface)
 
-## In progress
-
-- [ ] Give USB and HTTP a shared execution path that serializes access to the CC1101, RMT capture and the stored identity. Keep the existing USB commands and response format working with the Python tools. Branch `feature/c3-shared-command-execution`.
-
 ## Known issues · separate follow-up
 
 - [ ] Investigate intermittent CH6 STOP on a dedicated branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
@@ -47,3 +43,4 @@
 ### Shared command service
 
 - [x] Extract the shared one-way command service and verify the existing USB interface. Validate movement on all five channels, C3 programming and counter persistence before merge. [HW-099](docs/EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb)
+- [x] Give USB and future HTTP a shared application-task execution path for CC1101, RMT capture and stored identity access. Preserve the USB interface. Verify panel movement on all five blinds and counter persistence after reboot. [Dispatcher verification](docs/STATUS.md#shared-command-service)
