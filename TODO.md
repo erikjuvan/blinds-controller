@@ -1,5 +1,9 @@
 # TODO
 
+## In progress
+
+- [ ] Flash the C3 browser Diagnostics build and verify live channel readback. Branch `feature/c3-diagnostics-deployment`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
