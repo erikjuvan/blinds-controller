@@ -11,6 +11,7 @@ MAX_LINE = 4096
 MAX_COMMAND = 90
 DEVKIT_USB_RX = "devkit-usb-rx"
 C3_SUPERMINI_USB_RX_TX = "c3-supermini-usb-rx-tx"
+C3_USB_CONTROLLER_PROFILES = (C3_SUPERMINI_USB_RX_TX, "c3-supermini-usb-wifi-rx-tx")
 DEVKIT_BAUDRATE = 921600
 
 

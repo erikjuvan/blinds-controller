@@ -39,7 +39,9 @@ python tests/check_firmware.py
 | `c3-supermini-usb-rx` | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
 | `c3-supermini-usb-rx-tx` | ESP32-C3 SuperMini | Native USB | RX and explicit RF transmission for one-way commands, discovery and experimental two-way pairing |
 
-Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan. The planned Wi-Fi profile is `c3-supermini-usb-wifi-rx-tx`.
+Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan.
+
+On the Wi-Fi feature branch, build `c3-supermini-usb-wifi-rx-tx` with `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx`. This checkpoint exercises the profile selection and USB interface. Station provisioning and HTTP are pending. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the profile and partition layout.
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
 

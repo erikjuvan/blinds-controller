@@ -1,4 +1,5 @@
-"""Verify all three stock firmware builds in the ESP-IDF Python environment."""
+"""Verify the stock profiles or the opt-in Wi-Fi profile in the ESP-IDF environment."""
+import argparse
 import json
 from pathlib import Path
 
@@ -46,6 +47,18 @@ def verify(profile, target, pins, bench=False):
 
 
 if __name__ == "__main__":
-    verify("devkit-usb-rx", "esp32", (18, 19, 23, 5, 21, 22))
-    verify("c3-supermini-usb-rx", "esp32c3", (4, 5, 6, 7, 3, 10))
-    verify("c3-supermini-usb-rx-tx", "esp32c3", (4, 5, 6, 7, 3, 10), bench=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wifi", action="store_true", help="check the opt-in Wi-Fi profile")
+    args = parser.parse_args()
+    c3_pins = (4, 5, 6, 7, 3, 10)
+    if args.wifi:
+        wifi = "c3-supermini-usb-wifi-rx-tx"
+        usb = "c3-supermini-usb-rx-tx"
+        verify(wifi, "esp32c3", c3_pins, bench=True)
+        partition = Path("partition_table/partition-table.bin")
+        if (ROOT / "build" / wifi / partition).read_bytes() != (ROOT / "build" / usb / partition).read_bytes():
+            raise ValueError(f"{wifi}: partition layout differs from {usb}")
+    else:
+        verify("devkit-usb-rx", "esp32", (18, 19, 23, 5, 21, 22))
+        verify("c3-supermini-usb-rx", "esp32c3", c3_pins)
+        verify("c3-supermini-usb-rx-tx", "esp32c3", c3_pins, bench=True)

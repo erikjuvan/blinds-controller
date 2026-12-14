@@ -13,12 +13,15 @@ import sys
 class BuildProfile:
     target: str
     enable_rf_transmit: bool
+    enable_wifi: bool = False
 
 
 PROFILES = {
     "devkit-usb-rx": BuildProfile(target="esp32", enable_rf_transmit=False),
     "c3-supermini-usb-rx": BuildProfile(target="esp32c3", enable_rf_transmit=False),
     "c3-supermini-usb-rx-tx": BuildProfile(target="esp32c3", enable_rf_transmit=True),
+    "c3-supermini-usb-wifi-rx-tx": BuildProfile(
+        target="esp32c3", enable_rf_transmit=True, enable_wifi=True),
 }
 
 
@@ -49,10 +52,11 @@ def main():
         python = str(Path(env["IDF_PYTHON_ENV_PATH"]) /
                      ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
     controller = "ON" if profile.enable_rf_transmit else "OFF"
+    wifi = "ON" if profile.enable_wifi else "OFF"
     subprocess.run([
         python, str(tools / "idf.py"), "-C", str(firmware), "-B", str(build),
         f"-DIDF_TARGET={target}", f"-DSDKCONFIG={(build / 'sdkconfig').as_posix()}",
-        f"-DIOHC_BUILD_CONTROLLER={controller}", "build",
+        f"-DIOHC_BUILD_CONTROLLER={controller}", f"-DIOHC_BUILD_WIFI={wifi}", "build",
     ], check=True, env=env)
 
 
