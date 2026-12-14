@@ -1074,6 +1074,12 @@ The first HTTP connection attempt after the flash timed out. The LAN page and AP
 
 The C3 served the revised page at its existing LAN address. Chrome rediscovered all five identities, and USB readback confirmed their saved IDs, keys and counters matched the pre-flash readback. The radio remained in idle RX. No commands were sent to the blinds during verification.
 
+## HW-106 — Live browser diagnostics
+
+2026-12-14. After the C3 was reconnected, esptool v4.14 wrote the verified 897,856-byte Diagnostics application at `0x10000`. USB confirmed ELF SHA-256 `9a6625d052dda8c68d53339337c0e17c26e0b06f8e8370eb8fee5ee1f58c8a7c` and idle RX with capture inactive. The five stored IDs, keys and counters matched their pre-flash readback.
+
+At `http://192.168.64.103/`, Chrome confirmed that Diagnostics starts collapsed, opens and closes, and shows all five source IDs and last reserved counters. The displayed values matched LAN discovery and USB readback. The verification used read-only requests.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
