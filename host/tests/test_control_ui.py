@@ -11,9 +11,9 @@ except ModuleNotFoundError as error:
     raise unittest.SkipTest("The optional desktop UI requires Tkinter.") from error
 
 
-def controller_info():
+def controller_info(profile="c3-supermini-usb-rx-tx"):
     return {
-        "profile": "supermini-bench", "bench_oneway_status": True,
+        "profile": profile, "bench_oneway_status": True,
         "bench_oneway_channels": 5, "bench_oneway_tilt": True, "bench_oneway_open_window": True,
         "firmware": "0.1.0", "elf_sha256": "0" * 64, "radio_ready": True, "capture_ready": True,
     }
@@ -43,13 +43,16 @@ class ControllerRequestsTest(unittest.TestCase):
         self.request = serial_link.start().return_value.__enter__.return_value.request
 
     def test_connect_reads_selected_channel_without_key_or_transmission(self):
-        replies = [controller_info(), identity(3), {"active": False}, {"marcstate": 13},
-                   {"rssi_half_dbm": -204}]
-        self.request.side_effect = replies
-        self.assertEqual(control_ui.read_controller("/dev/c3", 3), tuple(replies))
-        self.assertEqual([call.args[0] for call in self.request.call_args_list], [
-            "info", "bench oneway status 3", "capture statistics", "radio status", "radio rssi",
-        ])
+        for profile in ("c3-supermini-usb-rx-tx", "supermini-bench"):
+            with self.subTest(profile=profile):
+                self.request.reset_mock()
+                replies = [controller_info(profile), identity(3), {"active": False}, {"marcstate": 13},
+                           {"rssi_half_dbm": -204}]
+                self.request.side_effect = replies
+                self.assertEqual(control_ui.read_controller("/dev/c3", 3), tuple(replies))
+                self.assertEqual([call.args[0] for call in self.request.call_args_list], [
+                    "info", "bench oneway status 3", "capture statistics", "radio status", "radio rssi",
+                ])
 
     def test_each_control_routes_to_the_explicit_channel(self):
         for channel in control_ui.CHANNELS:

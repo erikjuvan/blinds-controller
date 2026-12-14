@@ -236,6 +236,7 @@ class FakeSerial:
 class ScanLink:
     def __init__(self, devkit=False):
         self.devkit = devkit
+        self.legacy_profile = False
         self.hz = 868995000 if devkit else 868950000
         self.active = False
         self.buffer = bytearray()
@@ -259,7 +260,9 @@ class ScanLink:
     def request(self, cmd, observe=None, timeout=4):
         self.commands.append(cmd)
         if cmd == "info":
-            return dict(profile="devkit-rx" if self.devkit else "supermini-bench",
+            profiles = ("supermini-bench", "devkit-rx") if self.legacy_profile else (
+                "c3-supermini-usb-rx-tx", "devkit-usb-rx")
+            return dict(profile=profiles[self.devkit],
                         schema=1, radio_ready=True, capture_ready=True, bench_scan=self.supported)
         if cmd.startswith("radio frequency "):
             assert not self.active
@@ -323,6 +326,7 @@ class DiscoveryScanTests(unittest.TestCase):
         self.assertEqual([f["raw_hex"] for f in frames], [w.hex() for w in wires])
 
     def test_monitor_reply_stops_attempts_and_restores_frequency(self):
+        self.c3.legacy_profile = self.devkit.legacy_profile = True
         self.devkit.pending = [at_clock(SYNC + cells(with_crc(bytes.fromhex("c80011223344556629"))))]
         self.assertEqual(self.scan("--monitor-port", "DEV", "--monitor-hz", "868295000",
                                    "--attempts", "3"), 0)

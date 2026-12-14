@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from .capture import Recorder, SCHEMA_VERSION, json_line, load_records, utc_now
 from .decoder import decode_records
-from .transport import LinkError
+from .transport import C3_SUPERMINI_USB_RX_TX, DEVKIT_USB_RX, LinkError, reports_profile
 
 CHANNELS = (868250000, 868950000, 869850000)
 
@@ -15,11 +15,11 @@ def preflight(link, profile):
     info = link.request("info")
     radio = link.request("radio status")
     stats = link.request("capture statistics")
-    if (info.get("profile") != profile or info.get("schema") != SCHEMA_VERSION
+    if (not reports_profile(info, profile) or info.get("schema") != SCHEMA_VERSION
             or not info.get("capture_ready") or not info.get("radio_ready")
             or stats.get("active") is not False or radio.get("marcstate") != 13):
         raise LinkError(f"expected idle {profile} in RX")
-    if profile == "supermini-bench" and info.get("bench_scan") is not True:
+    if profile == C3_SUPERMINI_USB_RX_TX and info.get("bench_scan") is not True:
         raise LinkError("C3 firmware does not support bench-scan")
     return info, radio, stats
 
@@ -30,7 +30,7 @@ def monitor(args, path, open_link, record_session):
         yield
         return
     with open_link(args.monitor_port, baudrate=921600) as link:
-        _, radio, _ = preflight(link, "devkit-rx")
+        _, radio, _ = preflight(link, DEVKIT_USB_RX)
         original = radio["requested_hz"]
         target = args.monitor_hz or original
         try:
@@ -53,7 +53,7 @@ def monitor(args, path, open_link, record_session):
         finally:
             if target != original:
                 link.request(f"radio frequency {original}")
-            if preflight(link, "devkit-rx")[1]["requested_hz"] != original:
+            if preflight(link, DEVKIT_USB_RX)[1]["requested_hz"] != original:
                 raise LinkError("monitor tuning was not restored")
 
 
@@ -95,7 +95,7 @@ def run_scan(args, open_link, record_session):
     results = []
     with open_link(args.port, baudrate=args.baud) as link, (args.output / "results.jsonl").open("xb") as log:
         for number in range(1, args.attempts + 1):
-            info, radio, before = preflight(link, "supermini-bench")
+            info, radio, before = preflight(link, C3_SUPERMINI_USB_RX_TX)
             if radio["requested_hz"] not in CHANNELS:
                 raise LinkError("select an io-homecontrol transmit channel first")
             path = args.output / f"{number}-c3.jsonl"
@@ -107,7 +107,7 @@ def run_scan(args, open_link, record_session):
                 complete, after = False, None
                 try:
                     response = link.request(cmd, output.observe, timeout=6)
-                    _, restored, after = preflight(link, "supermini-bench")
+                    _, restored, after = preflight(link, C3_SUPERMINI_USB_RX_TX)
                     if restored["requested_hz"] != radio["requested_hz"]:
                         raise LinkError("C3 tuning was not restored")
                     complete = True

@@ -15,14 +15,14 @@
 #include "sdkconfig.h"
 
 #if CONFIG_IDF_TARGET_ESP32
-#define IOHC_PROFILE "devkit-rx"
+#define IOHC_PROFILE "devkit-usb-rx"
 #define IOHC_STARTUP_HZ (868950000 + CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ)
 #elif CONFIG_IDF_TARGET_ESP32C3
 #define IOHC_STARTUP_HZ 868950000
 #ifdef IOHC_ENABLE_BENCH
-#define IOHC_PROFILE "supermini-bench"
+#define IOHC_PROFILE "c3-supermini-usb-rx-tx"
 #else
-#define IOHC_PROFILE "supermini-rx"
+#define IOHC_PROFILE "c3-supermini-usb-rx"
 #endif
 #endif
 

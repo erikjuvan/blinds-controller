@@ -1,5 +1,6 @@
 """Build a board profile with an isolated ESP-IDF configuration."""
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -7,22 +8,35 @@ import shutil
 import subprocess
 import sys
 
+
+@dataclass(frozen=True)
+class BuildProfile:
+    target: str
+    enable_rf_transmit: bool
+
+
 PROFILES = {
-    "devkit-rx": ("esp32", "OFF"),
-    "supermini-rx": ("esp32c3", "OFF"),
-    "supermini-bench": ("esp32c3", "ON"),
+    "devkit-usb-rx": BuildProfile(target="esp32", enable_rf_transmit=False),
+    "c3-supermini-usb-rx": BuildProfile(target="esp32c3", enable_rf_transmit=False),
+    "c3-supermini-usb-rx-tx": BuildProfile(target="esp32c3", enable_rf_transmit=True),
+}
+LEGACY_PROFILES = {
+    "devkit-rx": "devkit-usb-rx",
+    "supermini-rx": "c3-supermini-usb-rx",
+    "supermini-bench": "c3-supermini-usb-rx-tx",
 }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=PROFILES)
+    parser.add_argument("profile", choices=(*PROFILES, *LEGACY_PROFILES))
     args = parser.parse_args()
     if "IDF_PATH" not in os.environ:
         parser.error("activate ESP-IDF v5.5.6 first")
     firmware = Path(__file__).resolve().parent
     build = firmware.parent / "build" / args.profile
-    target, controller = PROFILES[args.profile]
+    profile = PROFILES[LEGACY_PROFILES.get(args.profile, args.profile)]
+    target = profile.target
     env = dict(os.environ, IDF_TARGET=target)
     tools = Path(env["IDF_PATH"]) / "tools"
     # EIM's C3-only PowerShell profile may omit a subsequently installed compiler.
@@ -39,6 +53,7 @@ def main():
     if env.get("IDF_PYTHON_ENV_PATH"):
         python = str(Path(env["IDF_PYTHON_ENV_PATH"]) /
                      ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
+    controller = "ON" if profile.enable_rf_transmit else "OFF"
     subprocess.run([
         python, str(tools / "idf.py"), "-C", str(firmware), "-B", str(build),
         f"-DIDF_TARGET={target}", f"-DSDKCONFIG={(build / 'sdkconfig').as_posix()}",

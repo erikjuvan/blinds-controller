@@ -4,7 +4,7 @@
 
 ### C3 control over Wi-Fi
 
-- [ ] Add an opt-in `supermini-wifi` build profile with station-mode provisioning, an authenticated HTTP API and USB diagnostics. Keep the current build profiles selectable. Check binary size and preserve the NVS partition layout. Make identity generation use the active Wi-Fi entropy source while Wi-Fi runs. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
+- [ ] Add an opt-in `c3-supermini-usb-wifi-rx-tx` build profile with station-mode provisioning, an authenticated HTTP API and USB diagnostics. Keep the current build profiles selectable. Check binary size and preserve the NVS partition layout. Make identity generation use the active Wi-Fi entropy source while Wi-Fi runs. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 - [ ] Expose channel discovery, status, UP, DOWN, STOP and both tilt directions over HTTP. Keep PROG an explicit enrollment operation. Map an RF send result to transmission status and use the same enrolled C3 identities across interfaces.
 - [ ] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot.
 
@@ -27,6 +27,10 @@
 - [ ] Design network capture streaming if remote RF diagnostics are needed.
 
 ## Completed
+
+### Firmware profiles
+
+- [x] Rename the existing profiles to identify the board, host interface and RF capability. Make RF transmit support explicit in the build profile map. [Firmware profiles](docs/BUILD.md#firmware-profiles)
 
 ### Multiple blind channels and desktop panel
 

@@ -27,6 +27,9 @@ def verify(profile, target, pins, bench=False):
     if not config.get(console) or config["FREERTOS_HZ"] != 1000:
         raise ValueError(f"{profile}: unexpected console or tick rate")
     with (build / "iohc_rx.elf").open("rb") as stream:
+        if f'"profile":"{profile}"'.encode("ascii") not in stream.read():
+            raise ValueError(f"{profile}: incorrect USB info profile")
+        stream.seek(0)
         elf = ELFFile(stream)
         if elf["e_machine"] != ("EM_XTENSA" if devkit else "EM_RISCV"):
             raise ValueError(f"{profile}: wrong ELF architecture")
@@ -42,6 +45,6 @@ def verify(profile, target, pins, bench=False):
 
 
 if __name__ == "__main__":
-    verify("devkit-rx", "esp32", (18, 19, 23, 5, 21, 22))
-    verify("supermini-rx", "esp32c3", (4, 5, 6, 7, 3, 10))
-    verify("supermini-bench", "esp32c3", (4, 5, 6, 7, 3, 10), bench=True)
+    verify("devkit-usb-rx", "esp32", (18, 19, 23, 5, 21, 22))
+    verify("c3-supermini-usb-rx", "esp32c3", (4, 5, 6, 7, 3, 10))
+    verify("c3-supermini-usb-rx-tx", "esp32c3", (4, 5, 6, 7, 3, 10), bench=True)

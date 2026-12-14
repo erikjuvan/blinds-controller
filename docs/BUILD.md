@@ -27,21 +27,23 @@ Install both the ESP32 and ESP32-C3 toolchains in ESP-IDF 5.5.6. For an existing
 Run these commands from the repository root in the SDK environment. Each profile keeps its own sdkconfig, ELF and flash files under `build/<profile>/`. The script only builds.
 
 ~~~text
-python firmware/build_profile.py supermini-rx
-python firmware/build_profile.py supermini-bench
-python firmware/build_profile.py devkit-rx
+python firmware/build_profile.py devkit-usb-rx
+python firmware/build_profile.py c3-supermini-usb-rx
+python firmware/build_profile.py c3-supermini-usb-rx-tx
 python tests/check_firmware.py
 ~~~
 
 | Profile | Board | Host connection | Radio |
 |---|---|---|---|
-| supermini-rx | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
-| supermini-bench | ESP32-C3 SuperMini | Native USB | RX with explicit one-way commands, discovery and experimental two-way pairing |
-| devkit-rx | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 921600 8N1 | Carrier-triggered receive diagnostics |
+| `devkit-usb-rx` | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 921600 8N1 | Carrier-triggered receive diagnostics |
+| `c3-supermini-usb-rx` | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
+| `c3-supermini-usb-rx-tx` | ESP32-C3 SuperMini | Native USB | RX and explicit RF transmission for one-way commands, discovery and experimental two-way pairing |
+
+The old build arguments `devkit-rx`, `supermini-rx` and `supermini-bench` still use their original output directories. New builds report the canonical name in USB `info`. The current Python tools accept both names, so they also work with installed firmware. The planned Wi-Fi profile is `c3-supermini-usb-wifi-rx-tx`.
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
 
-For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT below and run from `build/devkit-rx` in the SDK environment. Use the complete flash manifest because the bootloader offsets differ between chips.
+For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT below and run from `build/devkit-usb-rx` in the SDK environment. Use the complete flash manifest because the bootloader offsets differ between chips.
 
 ~~~text
 python -m esptool --chip esp32 -p PORT write_flash "@flash_args"
@@ -63,7 +65,7 @@ Replace `COM7` with the detected port (for example `/dev/ttyACM0` on Linux). `se
 
 ### Opt-in discovery bench
 
-From the repository root, build the bench firmware in a separate build directory with `idf.py -C firmware -B build/bench -DIOHC_BUILD_CONTROLLER=ON build`. Use `-DIOHC_BUILD_CONTROLLER=OFF` to return an existing CMake build directory to the default receive-only configuration.
+From the repository root, build `c3-supermini-usb-rx-tx` to enable the discovery bench commands. For a direct CMake build, `-DIOHC_BUILD_CONTROLLER=ON` enables these commands and `-DIOHC_BUILD_CONTROLLER=OFF` selects the receive-only configuration.
 
 On isolated bench equipment, with capture stopped, send `bench discover 0xNN` over USB or use `iohc bench-discover PORT --pa-byte 0xNN`. Substitute the serial port and a PA table byte verified for the module, channel and bench setup. The firmware uses the current io-homecontrol channel selected with `configure` (868.25, 868.95 or 869.85 MHz nominal). Each command attempts one discovery broadcast and reports the first eligible reply, `channel_busy` or `timeout`. The current bench profile uses a 32-byte preamble and a two-second transaction deadline. A reply includes the responding address and CRC-checked frame in hex.
 
@@ -75,7 +77,7 @@ On the C3 bench profile with capture stopped, send the exact USB command `captur
 
 ### Recorded discovery scan
 
-This is an **active** operation on the opt-in C3 bench build. Use `iohc bench-scan --help` to inspect arguments offline. Existing `bench-discover` behavior is unchanged. The new CLI checks for the `supermini-bench` profile and `bench_scan: true` before sending a probe. Older firmware needs a new build and flash. No DevKit update is required.
+This is an **active** operation on the opt-in `c3-supermini-usb-rx-tx` build. Use `iohc bench-scan --help` to inspect arguments offline. The CLI checks the C3 profile and `bench_scan: true` before sending a probe.
 
 For an authorized bench session supply the C3 port, a new output directory under `captures/local/` and an explicit `--pa-byte`. The C3 transmits on its current nominal channel. One attempt sends a single 0x28 request. No enrollment, confirmation or motion follows.
 
@@ -139,7 +141,7 @@ On the isolated test blind, open the programming window with the corresponding w
 
 ### Single-motor pairing
 
-For an existing bench installation with a matching partition table, identify the C3 with `python -m esptool --chip esp32c3 -p PORT read_mac`. Check the MAC against the known controller before flashing. From `build/supermini-bench`, run `python -m esptool --chip esp32c3 -p PORT -b 460800 write_flash "@app-flash_args"`. This writes only the application at `0x10000` and preserves NVS. Check that USB `info` reports the SHA-256 of the rebuilt `iohc_rx.elf`, then confirm radio RX (`marcstate` 13) and inactive capture.
+For an existing controller installation with a matching partition table, identify the C3 with `python -m esptool --chip esp32c3 -p PORT read_mac`. Check the MAC against the known controller before flashing. From `build/c3-supermini-usb-rx-tx`, run `python -m esptool --chip esp32c3 -p PORT -b 460800 write_flash "@app-flash_args"`. This writes only the application at `0x10000` and preserves NVS. Check that USB `info` reports the SHA-256 of the rebuilt `iohc_rx.elf`, then confirm radio RX (`marcstate` 13) and inactive capture.
 
 The C3 bench build exposes the USB command `bench pair 0xNN TARGET [REPLY_CHANNEL] [confirm]`. Use a PA byte appropriate to the frequencies used and an explicit six-digit node address. This operation can change motor enrollment. Run it only on the chosen motor with the required authorization and with capture stopped.
 

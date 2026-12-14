@@ -34,7 +34,7 @@ Run Codex from the controller checkout on the Linux laptop. Connect **both RF bo
 | ESP32 DevKit V1 with CC1101 | `devkit-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed with the existing +45 kHz trim. Running ELF SHA-256 `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. | Observed on `/dev/ttyUSB0`. Match the profile and tuning with `iohc`. |
 | ESP32 Wi-Fi relay | Used in the recovery and discovery bench work. The Linux sibling checkout contains `../esp32-blind-relay/relay.py`. HW-086 left motor power on throughout. | Use the current LAN address or hostname. [Relay repository](https://github.com/erikjuvan/esp32-blind-relay) |
 
-Use the firmware already on the boards. The Python CLI is sufficient for the move. Build and flash instructions are in [BUILD.md](BUILD.md#firmware), including app-only C3 flashing to preserve NVS if a firmware change is later required.
+Use the firmware already on the boards. New builds use the names `c3-supermini-usb-rx-tx` and `devkit-usb-rx`. The updated Python tools recognize both the installed and current names. Build and flash instructions include app-only C3 flashing to preserve NVS. [Firmware profiles](BUILD.md#firmware-profiles)
 
 ## Passive preflight
 

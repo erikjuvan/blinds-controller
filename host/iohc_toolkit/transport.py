@@ -9,6 +9,19 @@ from serial.tools import list_ports
 
 MAX_LINE = 4096
 MAX_COMMAND = 90
+DEVKIT_USB_RX = "devkit-usb-rx"
+C3_SUPERMINI_USB_RX = "c3-supermini-usb-rx"
+C3_SUPERMINI_USB_RX_TX = "c3-supermini-usb-rx-tx"
+
+_LEGACY_PROFILES = {
+    DEVKIT_USB_RX: "devkit-rx",
+    C3_SUPERMINI_USB_RX: "supermini-rx",
+    C3_SUPERMINI_USB_RX_TX: "supermini-bench",
+}
+
+
+def reports_profile(info: dict, profile: str) -> bool:
+    return info.get("profile") in (profile, _LEGACY_PROFILES.get(profile, profile))
 
 
 class LinkError(RuntimeError):
