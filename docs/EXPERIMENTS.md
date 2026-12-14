@@ -1103,6 +1103,18 @@ One initial ordering attempt submitted only the HTTP lead because TCP connection
 
 The private harness, original RF captures, HTTP and USB event timestamps and decoded frames are in `captures/local/c3-wifi-verification-20261214T205134Z/`. The bench used application firmware already on the boards.
 
+## HW-109 — USB open causes C3 TCP connection delay
+
+2026-12-14. Reproduced the HW-108 connection delay using read-only CH5 status requests, the existing C3 firmware `59c32a6e2fd8d7149e288ffffae7e21eccf940aa5dbfae6487e5b1ff6eb5f00c`, and the Linux bench laptop. Correlated the C3 uptime reported by USB `radio rssi` with Ethernet, ARP and TCP headers on the laptop's managed Wi-Fi interface. The host showed no reassociation events in the test window. The captured C3 ARP traffic used MAC `b8:1f:3f:2d:21:3c` throughout. AP-side event logs were unavailable.
+
+Three standard pySerial opens each left the C3 with 63–88 ms of uptime. The laptop retransmitted SYNs before the C3 responded, with 3.09–4.06 s from the start of the connection call to establishment. Three subsequent default-versus-atomic comparisons reproduced the delay on each default open. In each atomic trial the same C3 preserved its uptime and TCP connected in 6–18 ms while the USB port remained open.
+
+The Linux CDC-ACM opening sequence asserts both modem control lines. pySerial 3.5 then clears DTR and RTS in separate operations. The C3 resets in the intermediate state with RTS asserted and DTR clear. Clearing the pair together skips that state. The Linux host tool selects this behavior for the Espressif native USB Serial/JTAG device, USB ID `303a:1001`. [ESP32-C3 technical reference manual, §§30.3.1 and 30.4](https://documentation.espressif.com/esp32-c3_technical_reference_manual_en.pdf#page=771) · [pySerial 3.5 POSIX serial source](https://github.com/pyserial/pyserial/blob/v3.5/serial/serialposix.py)
+
+The production fix passed six open and close cycles alternating the stable symlink and `/dev/ttyACM0`. All 15 fresh TCP connections completed in 3.8–18.7 ms with zero SYN retransmissions. C3 uptime increased across every open. The C3 reported its correct IP over USB, and a passive capture start and stop were visible through HTTP while the CH5 status and counter stayed intact. The DevKit continued to use the standard USB bridge path. All 44 host tests passed. These checks cover Linux native USB opens and the observed bench delay.
+
+The private timing scripts, scoped network headers, neighbor changes, and host association state are in `captures/local/c3-wifi-connection-delays-20261214T210141Z/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

@@ -56,6 +56,8 @@ Diagnostics now sits below the control panel. It shows the selected channel's so
 
 The live C3 integration trial passed on CH5. USB and HTTP tilts used consecutive counters in both overlap orders. A client disconnect and retry kept one authenticated RF command for the original request. Active capture rejected HTTP transmission, and the next request worked after capture stopped. CH5 kept its identity, key and counter through reboot. One TCP connection stalled before the timed ordering trial and another timed out before the interrupted-request trial. The live comparison used captured RF as evidence. Physical response was outside the measured outcomes. [HW-108](EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration)
 
+The HW-108 TCP connection delay was reproduced on Linux each time the old USB transport opened the C3. The host now clears DTR and RTS together on the Espressif native USB port. Six reopen cycles preserved C3 uptime, and all 15 HTTP connections completed in under 19 ms. The onboard firmware remained the HW-107 build. [HW-109](EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
@@ -305,5 +307,4 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 ## Next steps
 
 1. Compare matched Somfy and C3 RF sequences for the intermittent individual command failures. [Diagnostic backlog](../TODO.md#known-issues--separate-follow-up)
-2. Reproduce the intermittent TCP connection delay and record the TCP handshake, ARP state and access-point events. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
-3. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)
+2. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)
