@@ -40,6 +40,14 @@ The opt-in C3 Wi-Fi build lists saved identities for CH1–CH5 and serves UP, DO
 
 All four firmware profiles passed the ESP-IDF v5.5.6 image checks. The C3 controller partition layouts match. Eight native suites passed with and without UndefinedBehaviorSanitizer, and 42 Python tests passed. The new image was not flashed. Live HTTP movement, interleaving with USB and recovery from interrupted requests remain to be verified. [Test plan](TEST_PLAN.md#one-way-controller-regression-checks)
 
+## Browser controls
+
+The opt-in Wi-Fi profile serves the controls at the C3's LAN address. CH1–CH5 select individual identities. CH6 sends the same action to each channel with a saved identity. STOP cancels unsent movement in the current group batch and sends STOP to the original target after the pending request finishes. [Browser controls](BUILD.md#browser-controls)
+
+The Wi-Fi and USB transmit profiles passed ELF and partition checks. The unconfigured Wi-Fi image is 894,928 bytes and leaves 153,648 bytes in the application partition. Eight native suites passed with and without UndefinedBehaviorSanitizer, and 42 Python tests passed. Headless Chrome exercised the page at desktop and mobile widths against a local HTTP stub. It verified all five actions, CH6 ordering, queued STOP, a missing identity and partial failures. Chrome repeated a POST after a dropped command connection, keeping its request ID. The native firmware test verified that a duplicate ID does not submit a second command. [Test plan](TEST_PLAN.md#one-way-controller-regression-checks)
+
+The browser firmware remains unflashed on the installation. Browser-to-C3 HTTP, USB coexistence and physical movement still require hardware verification.
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
@@ -288,5 +296,5 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-1. Build the C3 browser controls on the local HTTP API, then verify HTTP and USB ordering, interrupted requests, capture coexistence and counter continuity on the C3. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
+1. Verify HTTP and USB ordering, interrupted requests, capture coexistence and counter continuity on the C3 with the browser build. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
 2. Investigate intermittent CH6 STOP in a dedicated follow-up. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

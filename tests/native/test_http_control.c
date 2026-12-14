@@ -8,10 +8,14 @@
 #include "esp_http_server.h"
 #include "freertos/queue.h"
 
-static httpd_uri_t routes[3];
+const char _binary_blind_controls_html_start[] = "<html>Browser controls</html>";
+
+static httpd_uri_t routes[4];
 static size_t registered;
 static unsigned response_code, submissions;
 static char response[600];
+static bool frame_denied;
+static const char *request_id;
 static iohc_command_t submitted;
 static iohc_command_result_t next_result;
 static iohc_command_complete_t completion;
@@ -54,6 +58,10 @@ esp_err_t httpd_req_get_url_query_str(httpd_req_t *request, char *out, size_t si
 
 esp_err_t httpd_req_get_hdr_value_str(httpd_req_t *request, const char *key, char *out, size_t size)
 {
+    if (!strcmp(key, "X-IOHC-Request-ID")) {
+        if (!request->request_id) return ESP_ERR_NOT_FOUND;
+        return copy_if_fits(request->request_id, out, size);
+    }
     assert(!strcmp(key, "X-IOHC-Command"));
     return copy_if_fits(request->confirmation, out, size);
 }
@@ -61,7 +69,12 @@ esp_err_t httpd_req_get_hdr_value_str(httpd_req_t *request, const char *key, cha
 esp_err_t httpd_resp_set_hdr(httpd_req_t *request, const char *key, const char *value)
 {
     (void)request;
-    assert(!strcmp(key, "Cache-Control") && !strcmp(value, "no-store"));
+    if (!strcmp(key, "X-Frame-Options")) {
+        assert(!strcmp(value, "DENY"));
+        frame_denied = true;
+    } else {
+        assert(!strcmp(key, "Cache-Control") && !strcmp(value, "no-store"));
+    }
     return ESP_OK;
 }
 
@@ -75,7 +88,7 @@ esp_err_t httpd_resp_set_status(httpd_req_t *request, const char *status)
 esp_err_t httpd_resp_set_type(httpd_req_t *request, const char *type)
 {
     (void)request;
-    assert(!strcmp(type, "application/json"));
+    assert(!strcmp(type, "application/json") || !strcmp(type, "text/html; charset=utf-8"));
     return ESP_OK;
 }
 
@@ -137,8 +150,10 @@ bool iohc_command_submit(const iohc_command_t *command, iohc_command_complete_t 
 static void request(httpd_method_t method, const char *path, const char *query,
                     const char *confirmation, size_t body_size, unsigned expected)
 {
-    httpd_req_t req = {.query = query, .confirmation = confirmation, .content_len = body_size};
-    response_code = 0;
+    httpd_req_t req = {
+        .query = query, .confirmation = confirmation, .request_id = request_id, .content_len = body_size,
+    };
+    response_code = 200;
     response[0] = 0;
     for (size_t i = 0; i < registered; ++i) {
         if (routes[i].method == method && !strcmp(routes[i].uri, path)) {
@@ -152,7 +167,9 @@ static void request(httpd_method_t method, const char *path, const char *query,
 
 int main(void)
 {
-    assert(iohc_http_status_start() == ESP_OK && registered == 3);
+    assert(iohc_http_status_start() == ESP_OK && registered == 4);
+    request(HTTP_GET, "/", "", NULL, 0, 200);
+    assert(frame_denied && !strcmp(response, _binary_blind_controls_html_start) && submissions == 0);
 
     request(HTTP_GET, "/api/command", "channel=1&action=up", "1", 0, 405);
     request(HTTP_POST, "/api/command", "channel=1&action=up", NULL, 0, 403);
@@ -198,6 +215,19 @@ int main(void)
         assert(!strcmp(response, "{\"channel\":5,\"result\":\"sent\",\"source\":\"490005\","
                       "\"copies_sent\":4,\"last_reserved_sequence\":123,\"rx_restored\":true}"));
     }
+
+    unsigned before_replay = submissions;
+    request_id = "bad-id";
+    request(HTTP_POST, "/api/command", queries[0], "1", 0, 400);
+    assert(submissions == before_replay);
+    request_id = "0123456789abcdef0123456789abcdef";
+    request(HTTP_POST, "/api/command", queries[0], "1", 0, 200);
+    request(HTTP_POST, "/api/command", queries[0], "1", 0, 409);
+    assert(submissions == before_replay + 1 && strstr(response, "duplicate_command"));
+    request_id = "0123456789abcdef0123456789abcdee";
+    request(HTTP_POST, "/api/command", queries[0], "1", 0, 200);
+    assert(submissions == before_replay + 2);
+    request_id = NULL;
 
     next_result.oneway.send_result = IOHC_SEND_DENIED;
     next_result.oneway.copies_sent = 2;

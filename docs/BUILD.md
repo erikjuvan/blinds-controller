@@ -47,6 +47,8 @@ Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the
 
 Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
 
+The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
+
 #### HTTP channel status
 
 The HTTP server starts with the Wi-Fi station and is available to clients on the local network without a token. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
@@ -65,9 +67,17 @@ A completed attempt returns HTTP 200 with `result` equal to `sent`, `channel_bus
 
 A request rejected before transmission reports `not_sent`. Operating outside 868.95 MHz or with capture active or draining returns 409. A command that cannot start within 400 ms will not transmit. If an accepted request has no reply after 1.5 seconds, HTTP 504 reports `unknown`. An interrupted HTTP connection can also leave the result unknown, so do not automatically repeat the command.
 
-The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
+Clients can send `X-IOHC-Request-ID` with a fresh 32-character lowercase hex value per action. The C3 remembers the last 32 supplied IDs in memory. A repeated ID returns HTTP 409 with `result: unknown` and sends no RF. This covers immediate transport retries during the same uptime. A request without an ID uses the original API behavior.
 
-The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
+#### Browser controls
+
+Open the C3's LAN IPv4 address in a browser using HTTP. Choose CH1–CH5 for an individual blind or CH6 All blinds for a group action. The page uses the saved channel identities and sends one request per eligible channel in order. **CW** tilts toward closed and **CCW** tilts toward open, matching the desktop panel.
+
+STOP remains available while movement or tilt is active. It finishes the current HTTP request, skips any remaining movement requests and then sends STOP to the original target. On CH6 that means every channel with a saved identity. The result list shows the transmitter outcome for each channel. It cannot verify that a motor moved or stopped. The page sends a new request ID with each command and shows an unconfirmed result if the response is lost.
+
+### DevKit receive profile
+
+The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. All C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
 
 For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT below and run from `build/devkit-usb-rx` in the SDK environment. Use the complete flash manifest because the bootloader offsets differ between chips.
 
