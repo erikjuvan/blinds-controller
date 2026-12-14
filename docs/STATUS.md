@@ -306,5 +306,7 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
+The current C3 and CC1101 bench setup drew about 525 mW on average, and the operator reported no perceptible browser response delay. The next power-saving trial is an opt-in minimum Wi-Fi modem sleep comparison against this baseline. [Power-saving baseline and test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+
 1. Compare matched Somfy and C3 RF sequences for the intermittent individual command failures. [Diagnostic backlog](../TODO.md#known-issues--separate-follow-up)
 2. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)
