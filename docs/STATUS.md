@@ -24,7 +24,7 @@ The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) m
 
 The one-way operations now use a transport-independent service. USB still invokes it on the application task. All three profiles built and passed symbol checks. Seven native suites passed with and without UndefinedBehaviorSanitizer, and 26 host tests passed. The application-only C3 flash preserved all five identities. Live checks verified movement on each matching blind, adding and removing a controller through the C3 opener, and counter persistence on reboot. [Command service architecture](ARCHITECTURE.md#one-way-controller) · [Hardware regression](EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb)
 
-The shared command execution branch routes USB one-way commands and status through an application-task dispatcher and adds a bounded queue for the future HTTP adapter. All three builds and ELF checks passed, and their partition tables match the previous builds byte for byte. Seven native suites passed with and without UndefinedBehaviorSanitizer, and all 40 Python host tests passed. The queue checks cover ordering, capture conflicts and shared counters. Hardware and live HTTP verification are pending.
+The shared command execution branch routes USB one-way commands and status through an application-task dispatcher and adds a bounded queue for the future HTTP adapter. The queue checks cover ordering, capture conflicts and shared counters. The C3 application-only flash preserved all five IDs, keys and counters, and the panel readback and passive capture passed. Motor response and live HTTP verification are pending. [Running firmware](HANDOFF.md#what-to-connect)
 
 ## Desktop panel
 
