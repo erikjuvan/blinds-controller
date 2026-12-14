@@ -6,7 +6,7 @@ The two receiver profiles listen, sample RSSI and record demodulated pulse timin
 
 The [C3 USB RX + TX profile](docs/BUILD.md#one-way-controller-bench) supports five independent one-way identities. CH1–CH5 each control their matching blind with all five drives powered, alongside the original Situo. CH5 survived the application upgrade and reboot, and CH1 passed unpairing and re-enrollment. CH1 can also open a programming window without the Situo. [Working baseline](docs/STATUS.md#verified-baseline) · [Hardware trial](docs/EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered)
 
-The opt-in C3 Wi-Fi profile provides local HTTP channel discovery, status and individual movement commands using the same stored identities as USB. [Wi-Fi setup and HTTP API](docs/BUILD.md#http-channel-status)
+The opt-in C3 Wi-Fi profile serves a browser panel with movement and tilt controls for CH1–CH5 and CH6 All blinds. It uses the same stored identities as USB. [Browser controls](docs/BUILD.md#browser-controls) · [HTTP API](docs/BUILD.md#http-channel-status)
 
 ## Getting started
 

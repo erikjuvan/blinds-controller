@@ -10,6 +10,7 @@ typedef void *httpd_handle_t;
 typedef struct {
     const char *query;
     const char *confirmation;
+    const char *request_id;
     size_t content_len;
 } httpd_req_t;
 

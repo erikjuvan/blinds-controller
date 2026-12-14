@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blind controls</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #172a36;
+      background: #f2f5f4;
+      --muted: #4a606b;
+      --line: #cfdbdb;
+      --accent: #006451;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 2rem, 52rem); margin: clamp(1.5rem, 6vw, 4rem) auto; }
+    h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.05; letter-spacing: -.05em; }
+    h1, h2, p { margin: 0; }
+    h2 { font-size: 1.25rem; letter-spacing: -.025em; }
+    button {
+      font: inherit;
+      font-weight: 650;
+      color: inherit;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      min-height: 3rem;
+      cursor: pointer;
+    }
+    button:hover:enabled { background: #eaf3f0; border-color: var(--accent); }
+    button:focus-visible { outline: 3px solid #006451; outline-offset: 3px; }
+    button:disabled { opacity: .55; cursor: default; }
+    .heading, .card-top, .result-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+    .refresh { padding: .5rem .85rem; }
+    .targets {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: .5rem;
+      margin: 1.25rem 0;
+    }
+    .targets button { display: grid; place-content: center; min-height: 3.75rem; }
+    .targets small { font-size: .72rem; color: var(--muted); }
+    .targets button[aria-pressed="true"] { background: #d7eee6; border-color: var(--accent); }
+    .card { background: #fff; padding: clamp(1rem, 4vw, 1.75rem); border: 1px solid var(--line); border-radius: 1rem; }
+    #availability { color: var(--muted); font-size: .9rem; }
+    .controls { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; margin-top: 1.25rem; }
+    fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    legend { margin-bottom: .5rem; padding: 0; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .buttons { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: .45rem; }
+    .buttons button { min-height: 4.5rem; display: grid; place-content: center; gap: .15rem; }
+    .icon { font-size: 1.25rem; line-height: 1; }
+    .stop { background: #fff0ec; color: #922f26; border-color: #e9bfb7; }
+    .stop:hover:enabled { background: #ffdfd8; border-color: #922f26; }
+    .feedback { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.15rem; }
+    .feedback h2 { font-size: 1rem; }
+    #message { color: var(--muted); margin-top: .35rem; overflow-wrap: anywhere; }
+    #results { list-style: none; padding: 0; margin: .55rem 0 0; }
+    .result-line { padding: .55rem 0; border-top: 1px solid var(--line); font-size: .9rem; }
+    .result-line span { color: var(--muted); }
+    @media (max-width: 36rem) {
+      .targets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="heading">
+      <h1>Blind controls</h1>
+      <button class="refresh" type="button" id="refresh" disabled>Refresh channels</button>
+    </div>
+
+    <div class="targets" role="group" aria-label="Blind channel">
+      <button type="button" data-channel="1" aria-pressed="true" disabled>CH1</button>
+      <button type="button" data-channel="2" aria-pressed="false" disabled>CH2</button>
+      <button type="button" data-channel="3" aria-pressed="false" disabled>CH3</button>
+      <button type="button" data-channel="4" aria-pressed="false" disabled>CH4</button>
+      <button type="button" data-channel="5" aria-pressed="false" disabled>CH5</button>
+      <button type="button" data-channel="6" aria-pressed="false" disabled>CH6 <small>All blinds</small></button>
+    </div>
+
+    <section class="card" aria-labelledby="selected">
+      <div class="card-top">
+        <h2 id="selected">CH1</h2>
+        <p id="availability">Loading channels…</p>
+      </div>
+      <div class="controls">
+        <fieldset>
+          <legend>Movement</legend>
+          <div class="buttons">
+            <button type="button" data-action="up" disabled><span class="icon" aria-hidden="true">↑</span>UP</button>
+            <button type="button" class="stop" data-action="stop" disabled><span class="icon" aria-hidden="true">■</span>STOP</button>
+            <button type="button" data-action="down" disabled><span class="icon" aria-hidden="true">↓</span>DOWN</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Slat tilt</legend>
+          <div class="buttons">
+            <button type="button" data-action="tilt-close" aria-label="CW, tilt toward closed" disabled><span class="icon" aria-hidden="true">↻</span>CW</button>
+            <button type="button" data-action="tilt-open" aria-label="CCW, tilt toward open" disabled><span class="icon" aria-hidden="true">↺</span>CCW</button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="feedback">
+        <h2>Transmission</h2>
+        <p id="message" role="status">Results appear after you send a command.</p>
+        <ul id="results"></ul>
+      </div>
+      <noscript><p>Enable JavaScript to control the blinds.</p></noscript>
+    </section>
+  </main>
+
+  <script>
+    const channels = [1, 2, 3, 4, 5];
+    const channelButtons = document.querySelectorAll("[data-channel]");
+    const actionButtons = document.querySelectorAll("[data-action]");
+    const refresh = document.getElementById("refresh");
+    const selected = document.getElementById("selected");
+    const availability = document.getElementById("availability");
+    const message = document.getElementById("message");
+    const results = document.getElementById("results");
+    const labels = {up: "UP", stop: "STOP", down: "DOWN", "tilt-close": "CW", "tilt-open": "CCW"};
+    const sendResults = {sent: "Sent", channel_busy: "Channel busy", timeout: "RF timeout", radio_error: "Radio error"};
+    const rejections = {
+      requires_idle_capture_at_868950000: "capture must be idle at 868.95 MHz",
+      radio_unavailable: "radio unavailable",
+      command_unavailable: "command unavailable",
+      dispatcher_unavailable: "controller busy",
+      start_deadline_expired: "controller did not start in time",
+    };
+
+    let target = 1;
+    let identities = null;
+    let loading = false;
+    let activeAction = null;
+    let stopQueued = false;
+
+    function channelLabel(channel) {
+      return channel === 6 ? "CH6 · All blinds" : "CH" + channel;
+    }
+
+    function members() {
+      return target === 6 ? channels : [target];
+    }
+
+    function render() {
+      const busy = loading || activeAction !== null;
+      const memberCount = members().filter(channel => identities?.has(channel)).length;
+      selected.textContent = channelLabel(target);
+      availability.textContent = loading ? "Loading channels…" : !identities ? "Channels unavailable"
+        : target === 6 ? memberCount + " of 5 identities saved"
+        : memberCount ? "Identity saved" : "No saved identity";
+
+      refresh.disabled = busy;
+      for (const button of channelButtons) {
+        button.disabled = busy;
+        button.setAttribute("aria-pressed", Number(button.dataset.channel) === target);
+      }
+      for (const button of actionButtons) {
+        const canQueueStop = button.dataset.action === "stop" && activeAction !== "stop" && !stopQueued;
+        button.disabled = !memberCount || loading || (activeAction !== null && !canQueueStop);
+      }
+    }
+
+    async function readJson(path, options) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3500);
+      try {
+        const response = await fetch(path, {...options, cache: "no-store", signal: controller.signal});
+        return {ok: response.ok, body: await response.json()};
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    async function loadChannels() {
+      loading = true;
+      results.replaceChildren();
+      render();
+      try {
+        const {ok, body} = await readJson("/api/channels");
+        if (!ok || !Array.isArray(body.channels) || body.channels.length !== channels.length ||
+            !channels.every(channel => body.channels.some(item =>
+              item.channel === channel && typeof item.has_identity === "boolean"))) {
+          throw new Error("Invalid channel list");
+        }
+        identities = new Set(body.channels.filter(item => item.has_identity).map(item => item.channel));
+        message.textContent = "Results appear after you send a command.";
+      } catch {
+        identities = null;
+        message.textContent = "Could not read the channel list. Refresh channels to reconnect.";
+      } finally {
+        loading = false;
+        render();
+      }
+    }
+
+    async function send(channel, action) {
+      try {
+        const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          byte => byte.toString(16).padStart(2, "0")).join("");
+        const {body} = await readJson("/api/command?channel=" + channel + "&action=" + action, {
+          method: "POST",
+          headers: {"X-IOHC-Command": "1", "X-IOHC-Request-ID": id},
+        });
+        if (body.result === "not_sent") {
+          const reason = Object.hasOwn(rejections, body.error) ? rejections[body.error] : "request rejected";
+          return {detail: "Not sent · " + reason, sent: false};
+        }
+        if (body.channel !== channel || !Object.hasOwn(sendResults, body.result) ||
+            !Number.isInteger(body.copies_sent) || body.copies_sent < 0 || body.copies_sent > 4 ||
+            typeof body.rx_restored !== "boolean") {
+          return {detail: "Transmission unconfirmed", sent: false};
+        }
+        const detail = sendResults[body.result] + " · " + body.copies_sent + "/4 copies" +
+          (body.rx_restored ? "" : " · diagnostic RX unavailable");
+        return {detail, sent: body.result === "sent" && body.copies_sent === 4 && body.rx_restored};
+      } catch {
+        return {detail: "Transmission unconfirmed", sent: false};
+      }
+    }
+
+    function showResult(channel, action, detail) {
+      const row = document.createElement("li");
+      row.className = "result-line";
+      const label = document.createElement("strong");
+      label.textContent = channelLabel(channel) + " · " + labels[action];
+      const result = document.createElement("span");
+      result.textContent = detail;
+      row.append(label, result);
+      results.append(row);
+    }
+
+    async function runAction(action, group) {
+      activeAction = action;
+      message.textContent = "Sending " + labels[action] + " to " + channelLabel(target) + "…";
+      render();
+      let sent = 0;
+      let eligible = 0;
+      for (const channel of group) {
+        if (!identities.has(channel)) {
+          showResult(channel, action, "No saved identity");
+          continue;
+        }
+        eligible++;
+        if (stopQueued) {
+          showResult(channel, action, "Skipped for STOP");
+          continue;
+        }
+        const result = await send(channel, action);
+        if (result.sent) sent++;
+        showResult(channel, action, result.detail);
+      }
+      message.textContent = labels[action] + " · " + sent + " of " + eligible + " transmissions completed.";
+    }
+
+    async function control(action) {
+      if (activeAction !== null) {
+        if (action === "stop" && activeAction !== "stop" && !stopQueued) {
+          stopQueued = true;
+          message.textContent = "STOP queued. Waiting for the current request.";
+          render();
+        }
+        return;
+      }
+
+      const group = members();
+      results.replaceChildren();
+      try {
+        await runAction(action, group);
+        if (stopQueued) {
+          // Finish the in-flight request before sending STOP to the original target.
+          stopQueued = false;
+          await runAction("stop", group);
+        }
+      } finally {
+        activeAction = null;
+        stopQueued = false;
+        render();
+      }
+    }
+
+    for (const button of channelButtons) {
+      button.onclick = () => {
+        target = Number(button.dataset.channel);
+        render();
+      };
+    }
+    for (const button of actionButtons) {
+      button.onclick = () => control(button.dataset.action);
+    }
+    refresh.onclick = loadChannels;
+    loadChannels();
+  </script>
+</body>
+</html>

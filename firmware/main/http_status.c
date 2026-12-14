@@ -15,6 +15,8 @@ enum {
     COMMAND_START_TIMEOUT_US = 400000,
     BENCH_PA = 0x50,
     STATUS_JSON_SIZE = 96,
+    REQUEST_ID_LENGTH = 32,
+    RECENT_REQUESTS = 32,
 };
 
 typedef enum {
@@ -27,6 +29,8 @@ static QueueHandle_t command_reply;
 static StaticQueue_t command_reply_state;
 static uint8_t command_reply_storage[sizeof(iohc_command_result_t)];
 static bool command_pending;
+static char recent_requests[RECENT_REQUESTS][REQUEST_ID_LENGTH + 1];
+static size_t next_request_id;
 
 static void complete_command(void *context, const iohc_command_result_t *result)
 {
@@ -185,6 +189,29 @@ static esp_err_t send_command_result(httpd_req_t *request, unsigned channel,
     return send_json(request, restored ? "200 OK" : "500 Internal Server Error", response);
 }
 
+typedef enum {
+    REQUEST_NEW,
+    REQUEST_INVALID,
+    REQUEST_DUPLICATE,
+} request_id_state_t;
+
+static request_id_state_t remember_request(httpd_req_t *request)
+{
+    char id[REQUEST_ID_LENGTH + 1];
+    const esp_err_t error = httpd_req_get_hdr_value_str(request, "X-IOHC-Request-ID", id, sizeof(id));
+    if (error == ESP_ERR_NOT_FOUND) return REQUEST_NEW;
+    if (error != ESP_OK || strlen(id) != REQUEST_ID_LENGTH ||
+        strspn(id, "0123456789abcdef") != REQUEST_ID_LENGTH) {
+        return REQUEST_INVALID;
+    }
+    for (size_t i = 0; i < RECENT_REQUESTS; ++i) {
+        if (strcmp(id, recent_requests[i]) == 0) return REQUEST_DUPLICATE;
+    }
+    memcpy(recent_requests[next_request_id], id, sizeof(id));
+    next_request_id = (next_request_id + 1) % RECENT_REQUESTS;
+    return REQUEST_NEW;
+}
+
 static esp_err_t post_command(httpd_req_t *request)
 {
     httpd_resp_set_hdr(request, "Cache-Control", "no-store");
@@ -211,6 +238,17 @@ static esp_err_t post_command(httpd_req_t *request)
                          "{\"result\":\"not_sent\",\"error\":\"invalid_command\"}");
     }
 
+    switch (remember_request(request)) {
+    case REQUEST_INVALID:
+        return send_json(request, "400 Bad Request",
+                         "{\"result\":\"not_sent\",\"error\":\"invalid_request_id\"}");
+    case REQUEST_DUPLICATE:
+        return send_json(request, "409 Conflict",
+                         "{\"result\":\"unknown\",\"error\":\"duplicate_command\"}");
+    case REQUEST_NEW:
+        break;
+    }
+
     const iohc_command_t command = {
         .type = IOHC_COMMAND_ONEWAY,
         .oneway = {
@@ -232,6 +270,16 @@ static esp_err_t post_command(httpd_req_t *request)
     return ESP_FAIL;
 }
 
+extern const char _binary_blind_controls_html_start[];
+
+static esp_err_t get_controls(httpd_req_t *request)
+{
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(request, "X-Frame-Options", "DENY");
+    httpd_resp_set_type(request, "text/html; charset=utf-8");
+    return httpd_resp_sendstr(request, _binary_blind_controls_html_start);
+}
+
 esp_err_t iohc_http_status_start(void)
 {
     command_reply = xQueueCreateStatic(1, sizeof(iohc_command_result_t),
@@ -245,6 +293,7 @@ esp_err_t iohc_http_status_start(void)
     esp_err_t result = httpd_start(&server, &config);
     if (result != ESP_OK) return result;
     const httpd_uri_t routes[] = {
+        {.uri = "/", .method = HTTP_GET, .handler = get_controls},
         {.uri = "/api/status", .method = HTTP_GET, .handler = get_status},
         {.uri = "/api/channels", .method = HTTP_GET, .handler = get_channels},
         {.uri = "/api/command", .method = HTTP_POST, .handler = post_command},

@@ -14,7 +14,8 @@ BENCH = {"bench_discover_parse", "bench_scan_parse", "bench_pair_parse", "bench_
          "iohc_oneway_frame", "iohc_reserve_oneway", "iohc_cc1101_send_oneway",
          "iohc_oneway_execute", "iohc_restore_diagnostic_rx", "iohc_command_execute",
          "iohc_command_queue_init", "iohc_command_service_next"}
-WIFI = {"iohc_wifi_station_start", "esp_wifi_start", "iohc_http_status_start", "httpd_start"}
+WIFI = {"iohc_wifi_station_start", "esp_wifi_start", "iohc_http_status_start", "httpd_start",
+        "_binary_blind_controls_html_start"}
 
 
 def verify(profile, target, pins, bench=False, wifi=False):
@@ -58,6 +59,7 @@ if __name__ == "__main__":
         wifi = "c3-supermini-usb-wifi-rx-tx"
         usb = "c3-supermini-usb-rx-tx"
         verify(wifi, "esp32c3", c3_pins, bench=True, wifi=True)
+        verify(usb, "esp32c3", c3_pins, bench=True)
         partition = Path("partition_table/partition-table.bin")
         if (ROOT / "build" / wifi / partition).read_bytes() != (ROOT / "build" / usb / partition).read_bytes():
             raise ValueError(f"{wifi}: partition layout differs from {usb}")
