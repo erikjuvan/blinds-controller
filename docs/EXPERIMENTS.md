@@ -1044,6 +1044,14 @@ The host measured 756 ms from the UP click to the last C3 reply and 757 ms from 
 
 The DevKit decoded three copies of CH3 STOP at counter 35. They matched the expected payload and authenticated against the saved CH3 key. All 29 decoded command copies across the group also authenticated against their corresponding keys. The DevKit recorded 151 blocks with zero reported drops or rearm errors. Its capture confirms the frames at the monitor's location. Whether blind 3 received them remains unknown. Final C3 counters were 26, 53, 35, 21 and 75. A private USB backup was refreshed and both boards returned to idle RX. Raw capture, decode and timed panel events are under `captures/local/c3-ch6-group-control-20261214T102120Z/`.
 
+## HW-102 — Individual CH3 DOWN and STOP at five seconds
+
+2026-12-14, about 10:36 UTC. Blind 3 started at its upper limit after HW-101. All five drives remained powered. A Linux USB protocol error during preflight prevented the panel from reading the C3. Resetting the C3 native USB device restored access. Readback confirmed the same firmware, CH3 identity, counter 35 and idle RX before transmitting.
+
+The test invoked DOWN and STOP in the individual CH3 panel with a nominal five-second interval. The operator confirmed only blind 3 descended and that it stopped on the C3 command. The C3 reported four copies of each action. At the DevKit, the first decoded STOP followed the first decoded DOWN by 4.970 s. The DevKit decoded two CRC-valid DOWN copies at counter 36 and four CRC-valid STOP copies at 37. The recording completed with 26 blocks and zero reported drops or rearm errors. Raw capture, decode and timed panel events are under `captures/local/c3-ch6-group-control-20261214T103451Z/`.
+
+This confirms individual CH3 control with the longer interval. The prior group trial differed in direction, elapsed time and transmissions on other channels. It remains open whether the earlier miss was due to timing, reception or another factor. A matched CH3-only trial in the same direction with an interval near one second would help test the timing hypothesis.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

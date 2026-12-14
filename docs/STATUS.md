@@ -40,6 +40,8 @@ Offline replay of HW-086 reproduced the saved decode exactly from 670 capture bl
 
 ## Experiment history
 
+**2026-12-14.** [HW-102](EXPERIMENTS.md#hw-102--individual-ch3-down-and-stop-at-five-seconds) verified single-channel CH3 DOWN and STOP about five seconds apart. This leaves the cause of the earlier group STOP miss open.
+
 **2026-12-14.** [HW-101](EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) verified CH6 UP motion on all five blinds. CH3 missed or did not act on STOP despite valid RF at the DevKit. The other four stopped.
 
 **2026-12-14.** [HW-100](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb) verified channel selection, UP and STOP through the Python panel on CH2 and CH4, with all five drives powered.
