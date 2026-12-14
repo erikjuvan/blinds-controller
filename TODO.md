@@ -12,7 +12,6 @@
 
 ## In progress
 
-- [ ] Remove legacy build arguments and USB profile names. Update the scripts and Python tools, reflash both USB boards with the current names, and verify C3 enrollment and counter continuity. Branch `feature/remove-legacy-profiles`.
 - [ ] Give USB and HTTP a shared execution path that serializes access to the CC1101, RMT capture and the stored identity. Keep the existing USB commands and response format working with the Python tools. Branch `feature/c3-shared-command-execution`.
 
 ## Known issues · separate follow-up
@@ -32,6 +31,7 @@
 ### Firmware profiles
 
 - [x] Rename the existing profiles to identify the board, host interface and RF capability. Make RF transmit support explicit in the build profile map. [Firmware profiles](docs/BUILD.md#firmware-profiles)
+- [x] Remove legacy build arguments and USB profile names. Update the scripts and Python tools, reflash both USB boards with the current names, and verify C3 enrollment and counter continuity. [Verification](docs/STATUS.md#verification)
 
 ### Multiple blind channels and desktop panel
 
