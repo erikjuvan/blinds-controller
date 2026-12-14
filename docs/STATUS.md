@@ -58,7 +58,7 @@ The live C3 integration trial passed on CH5. USB and HTTP tilts used consecutive
 
 The HW-108 TCP connection delay was reproduced on Linux each time the old USB transport opened the C3. The host now clears DTR and RTS together on the Espressif native USB port. Six reopen cycles preserved C3 uptime, and all 15 HTTP connections completed in under 19 ms. The onboard firmware remained the HW-107 build. [HW-109](EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
 
-The opt-in minimum Wi-Fi modem sleep test image is installed on the C3. USB confirmed the active mode and all five identities, keys and counters. LAN readback confirmed the browser and channel status. The idle-current comparison and physical STOP timing are pending. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
+The opt-in minimum Wi-Fi modem sleep test image is installed on the C3. USB confirmed the active mode and all five identities, keys and counters. LAN readback confirmed the browser and channel status. The operator measured about 42 mA at idle, down from 105 mA, and reported no perceptible change in browser or API response after 30 seconds idle. AP reconnect and physical STOP timing are pending. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 
 ## Verification
 
@@ -308,7 +308,7 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-The current C3 and CC1101 bench setup drew about 525 mW on average, and the operator reported no perceptible browser response delay. The next power-saving trial is an opt-in minimum Wi-Fi modem sleep comparison against this baseline. [Power-saving baseline and test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+The C3 and CC1101 bench setup drew about 525 mW at baseline and 210 mW at idle with minimum Wi-Fi modem sleep. Check AP reconnect and individual and CH6 STOP timing before completing the modem-sleep trial. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 
 1. Compare matched Somfy and C3 RF sequences for the intermittent individual command failures. [Diagnostic backlog](../TODO.md#known-issues--separate-follow-up)
 2. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

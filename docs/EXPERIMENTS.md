@@ -1123,7 +1123,9 @@ A three-second passive RF capture recorded 438 blocks with zero drops or rearm e
 
 The same Linux host made three fresh HTTP requests to `/api/status?channel=1` in each mode, with 30 seconds between requests. All six succeeded. Total times were 296, 12 and 17 ms on the baseline and 157, 59 and 93 ms with minimum modem sleep. The first baseline request followed the pre-flash partition read and reset. The access point beacon and DTIM intervals were outside this check.
 
-Private bench readbacks and HTTP timing data are under `captures/local/c3-wifi-min-modem/` in the main checkout. The previous application used for the baseline matches the rollback image under `build/c3-browser-diagnostics-parity-verified/`. The current comparison with USB disconnected, AP reconnect, new identity creation and physical STOP timing remain to be tested.
+2026-12-15. The operator reported about 42 mA average at idle and 50 mA during normal browser use. The Fluke 175 showed 42 mA minimum and 117 mA maximum during rapid refreshes. With no browser or API activity, displayed current typically varied between 41 and 47 mA with occasional readings of 70–90 mA. The separately reported 42 mA minimum and the approximate display range came from the operator's observations. At 5.00 V, the idle reading corresponds to about 210 mW, a 60% reduction from the 105 mA (525 mW) baseline. The operator reported no perceptible change in page or API response during normal use and after 30 seconds idle. The current variations are consistent with the station periodically waking for Wi-Fi traffic, though the meter readings do not identify which events caused the rises. The 117 mA reading is the observed meter maximum.
+
+Private bench readbacks and HTTP timing data are under `captures/local/c3-wifi-min-modem/` in the main checkout. The previous application used for the baseline matches the rollback image under `build/c3-browser-diagnostics-parity-verified/`. AP reconnect, new identity creation and physical STOP timing remain to be tested.
 
 ## EXP-001 — Reference CC1101 receive and activity
 
