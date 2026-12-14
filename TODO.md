@@ -1,9 +1,5 @@
 # TODO
 
-## In progress
-
-- [ ] Match the USB diagnostic fields in the browser, show identity and transmission details per channel, and move Diagnostics below the control panel. Branch `feature/c3-browser-diagnostics-parity`.
-
 ## Open tasks
 
 ### C3 control over Wi-Fi
@@ -28,6 +24,7 @@
 
 ### C3 control over Wi-Fi
 
+- [x] Match the USB diagnostic fields in the browser, show identity and transmission details per channel, and move Diagnostics below the control panel. Branch `feature/c3-browser-diagnostics-parity`. [HW-107](docs/EXPERIMENTS.md#hw-107--browser-and-usb-diagnostics-comparison)
 - [x] Flash the C3 browser Diagnostics build and verify live channel readback. Branch `feature/c3-diagnostics-deployment`. [HW-106](docs/EXPERIMENTS.md#hw-106--live-browser-diagnostics)
 - [x] Add a collapsible diagnostics panel below the browser channel selector, closed by default. Branch `feature/c3-browser-diagnostics`. [Verification](docs/STATUS.md#browser-controls)
 - [x] Rename the browser slat controls to Tilt Up and Tilt Down with filled triangles. Make the UP and DOWN travel arrows more prominent. Branch `feature/c3-browser-direction-labels`. [HW-105](docs/EXPERIMENTS.md#hw-105--browser-direction-labels)
