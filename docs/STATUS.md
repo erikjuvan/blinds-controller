@@ -64,6 +64,10 @@ The browser Diagnostics panel and USB CLI expose system uptime, reset reason, Wi
 
 The firmware reports its build-time Git commit and tracked-tree dirty state through USB and HTTP. The browser and Python desktop Diagnostics show the short revision. Incremental builds followed the checked-out commit, and live readback matched the flashed image. [HW-112](EXPERIMENTS.md#hw-112--flashed-firmware-git-provenance)
 
+## Controller enclosure
+
+The operator accepted the printed [SuperMini and CC1101 enclosure v1](../enclosure/README.md) for the current setup. The PCBs fit slightly tight, and the lid and base do not snap together cleanly. CAD checks verified latch engagement and opening clearance, and both parts generated Cura toolpaths with supports disabled. Keep PCB insertion clearance and latch fit as the first items to revisit if a new revision is needed.
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
