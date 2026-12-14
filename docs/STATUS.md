@@ -38,7 +38,7 @@ CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit 
 
 The opt-in C3 Wi-Fi build lists saved identities for CH1–CH5 and serves UP, DOWN, STOP and both tilt directions over HTTP. USB and HTTP use the same dispatcher, identities and counters. Discovery reads local storage, and the movement reply reports the transmit outcome and diagnostic RX recovery. Enrollment uses the existing explicit USB operation. [Endpoint usage](BUILD.md#http-channel-status)
 
-All four firmware profiles passed the ESP-IDF v5.5.6 image checks. The C3 controller partition layouts match. Eight native suites passed with and without UndefinedBehaviorSanitizer, and 42 Python tests passed. The new image was not flashed. Live HTTP movement, interleaving with USB and recovery from interrupted requests remain to be verified. [Test plan](TEST_PLAN.md#one-way-controller-regression-checks)
+All four firmware profiles passed the ESP-IDF v5.5.6 image checks. The C3 controller partition layouts match. Eight native suites passed with and without UndefinedBehaviorSanitizer, and 42 Python tests passed. Firmware verification at that stage was offline. The later browser deployment and live integration checks are recorded below. [Test plan](TEST_PLAN.md#one-way-controller-regression-checks)
 
 ## Browser controls
 
@@ -46,13 +46,15 @@ The opt-in Wi-Fi profile serves the controls at the C3's LAN address. CH1–CH5 
 
 The Wi-Fi and USB transmit profiles passed ELF and partition checks. The unconfigured Wi-Fi image is 894,928 bytes and leaves 153,648 bytes in the application partition. Eight native suites passed with and without UndefinedBehaviorSanitizer, and 42 Python tests passed. Headless Chrome exercised the page at desktop and mobile widths against a local HTTP stub. It verified all five actions, CH6 ordering, queued STOP, a missing identity and partial failures. Chrome repeated a POST after a dropped command connection, keeping its request ID. The native firmware test verified that a duplicate ID does not submit a second command. [Test plan](TEST_PLAN.md#one-way-controller-regression-checks)
 
-An application-only flash installed the browser build. Chrome loaded and refreshed the page at `http://192.168.64.103/`, and LAN discovery matched all five USB identities and counters. All saved keys and counters survived the flash. USB Wi-Fi status reported `connecting` while the page was reachable. Live movement and the mixed-interface integration checks remain open. [HW-104](EXPERIMENTS.md#hw-104--c3-browser-deployment-and-read-only-lan-check)
+An application-only flash installed the browser build. Chrome loaded and refreshed the page at `http://192.168.64.103/`, and LAN discovery matched all five USB identities and counters. All saved keys and counters survived the flash. USB Wi-Fi status reported `connecting` while the page was reachable. This was a read-only deployment check. [HW-104](EXPERIMENTS.md#hw-104--c3-browser-deployment-and-read-only-lan-check)
 
 The deployed page now labels the slat actions Tilt Up and Tilt Down and uses heavier travel arrows. Browser routing passed against a local stub, and live LAN discovery and USB identity readback passed after the app-only flash. [HW-105](EXPERIMENTS.md#hw-105--browser-direction-labels)
 
 The latest Wi-Fi build adds a Diagnostics panel below the channel selector. It opens on demand and shows the saved source IDs and last reserved counters for CH1–CH5. Desktop and mobile Chrome checks against a local stub verified default collapse, toggling without requests, refresh and counter updates from transmission replies. The configured firmware built under ESP-IDF v5.5.6 and contains the verified page. The application-only flash preserved all five saved identities and counters. Chrome verified the toggle and live channel records after the flash. [HW-106](EXPERIMENTS.md#hw-106--live-browser-diagnostics) [Browser controls](BUILD.md#browser-controls)
 
 Diagnostics now sits below the control panel. It shows the selected channel's source, counter and latest browser transmission, with a row per channel in CH6. Shared radio, capture, RSSI and firmware fields match the USB diagnostics. Both C3 controller images passed their checks, and all eight native suites passed with and without UndefinedBehaviorSanitizer. Live Chrome and USB checks verified the panel and passive capture updates after the app-only flash. [HW-107](EXPERIMENTS.md#hw-107--browser-and-usb-diagnostics-comparison)
+
+The live C3 integration trial passed on CH5. USB and HTTP tilts used consecutive counters in both overlap orders. A client disconnect and retry kept one authenticated RF command for the original request. Active capture rejected HTTP transmission, and the next request worked after capture stopped. CH5 kept its identity, key and counter through reboot. One TCP connection stalled before the timed ordering trial and another timed out before the interrupted-request trial. The live comparison used captured RF as evidence. Physical response was outside the measured outcomes. [HW-108](EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration)
 
 ## Verification
 
@@ -302,5 +304,6 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-1. Verify HTTP and USB ordering, interrupted requests, capture coexistence and counter continuity with the installed browser build. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
-2. Investigate intermittent CH6 STOP in a dedicated follow-up. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)
+1. Compare matched Somfy and C3 RF sequences for the intermittent individual command failures. [Diagnostic backlog](../TODO.md#known-issues--separate-follow-up)
+2. Reproduce the intermittent TCP connection delay and record the TCP handshake, ARP state and access-point events. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
+3. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

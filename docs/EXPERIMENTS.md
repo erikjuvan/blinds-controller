@@ -1086,6 +1086,23 @@ At `http://192.168.64.103/`, Chrome confirmed that Diagnostics starts collapsed,
 
 Chrome opened Diagnostics below the control panel, verified the closed default, and showed the expected CH3 and CH6 records. The HTTP radio frequency and state, capture state and drops, and full firmware hash matched USB. RSSI was available in RX. Starting and stopping a passive USB capture was reflected in the HTTP snapshot. The radio finished in idle RX. All five stored IDs, keys and counters matched their pre-flash readback. The live test sent no blind commands. Latest transmission rendering was checked against a local browser stub.
 
+## HW-108 — Live C3 USB and Wi-Fi integration
+
+2026-12-14, approximately 20:51–20:55 UTC. Used the installed C3 browser firmware `59c32a6e2fd8d7149e288ffffae7e21eccf940aa5dbfae6487e5b1ff6eb5f00c` at 868950104 Hz and the independent receive-only DevKit `bd31fb6bbb24add4b6df40cf31113aeee608ede0036ad2a482e9aa7d0cbb223e` at 868994934 Hz. All live requests addressed the enrolled CH5 identity `51039D` and used individual tilt steps. The first USB and HTTP readbacks agreed on counter 119.
+
+| Check | Result |
+| --- | --- |
+| Capture coexistence | While passive capture ran on the C3, HTTP diagnostics reported active capture and the tilt request returned HTTP 409. Counter 119 stayed unchanged through capture stop. A fresh HTTP tilt reserved 120. The DevKit decoded and authenticated three copies of 120, the only CH5 counter in this window. |
+| Overlapping USB and HTTP | The HTTP-first pair was submitted 26.8 ms apart and went out as counters 122 and 123. The USB-first pair was submitted 26.2 ms apart and went out as 124 and 125. Both requests in each pair were pending before the lead response. Both interfaces reported four copies per command, and the DevKit authenticated 3, 4, 3 and 4 copies in counter order. |
+| Interrupted HTTP request | The client reset its TCP connection 35 ms after sending the POST, before a response was readable. A fresh status read showed 126. Repeating the request with its original ID returned HTTP 409 with `duplicate_command` and left the counter at 126. A fresh request ID used 127. The DevKit authenticated exactly four copies each of 126 and 127. |
+| Reboot continuity | A diagnostic radio reset advanced the configuration ID from 1 to 2. An esptool `read_mac` with hard reset restarted the C3 and returned the configuration ID to 1. USB and HTTP both still showed CH5 `51039D` at counter 127, and the saved key matched. The next HTTP tilt used 128, and the DevKit authenticated all four copies. |
+
+All completed comparison windows had zero DevKit drops and zero rearm errors. Both boards finished in idle RX. This verifies transport behavior and authenticated RF at the monitor. Physical slat response remains unobserved, and the intermittent individual and group STOP issues remain separate.
+
+One initial ordering attempt submitted only the HTTP lead because TCP connection setup took over three seconds. The C3 reserved 121, and the DevKit decoded four CRC-valid copies. The paired retry established TCP before starting the timed window. A separate read-only preflight also timed out during TCP connection setup before sending its HTTP request. Six subsequent status requests completed in about 11–19 ms. The cause of the intermittent connection delays remains open.
+
+The private harness, original RF captures, HTTP and USB event timestamps and decoded frames are in `captures/local/c3-wifi-verification-20261214T205134Z/`. The bench used application firmware already on the boards.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
