@@ -385,14 +385,18 @@ class DiscoveryScanTests(unittest.TestCase):
 
 class SerialTests(unittest.TestCase):
     @patch("iohc_toolkit.cli.SerialLink")
-    def test_wifi_status_uses_usb(self, serial_link):
+    def test_network_status_uses_usb(self, serial_link):
         request = serial_link.return_value.__enter__.return_value.request
-        request.return_value = {"wifi": "online", "ipv4": "192.0.2.1"}
-        with redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(main(["wifi-status", "C3"]), 0)
-        serial_link.assert_called_once_with("C3", baudrate=115200)
-        request.assert_called_once_with("wifi status")
-        self.assertEqual(json.loads(output.getvalue())["ipv4"], "192.0.2.1")
+        for action, reply in (("wifi-status", {"wifi": "online", "ipv4": "192.0.2.1"}),
+                              ("http-status", {"http": "ready", "esp_error": 0})):
+            with self.subTest(action=action):
+                serial_link.reset_mock()
+                request.return_value = reply
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main([action, "C3"]), 0)
+                serial_link.assert_called_once_with("C3", baudrate=115200)
+                request.assert_called_once_with(action.replace("-", " "))
+                self.assertEqual(json.loads(output.getvalue()), reply)
 
     @patch("iohc_toolkit.transport.time.sleep")
     @patch("iohc_toolkit.transport.serial.Serial")

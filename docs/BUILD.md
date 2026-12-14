@@ -47,6 +47,12 @@ On the Wi-Fi feature branch, run `python firmware/build_profile.py c3-supermini-
 
 Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
 
+#### Authenticated channel status
+
+Set **HTTP access key** in the **C3 Wi-Fi station** menu to a random value of 32–64 hexadecimal characters, then rebuild. An empty key keeps the server disabled. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
+
+Send `GET /api/status?channel=1` with `Authorization: Bearer <key>` to the C3. Use a channel from 1 through 5. The JSON contains the channel and identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP handler reads through the application-task dispatcher. If the dispatcher takes longer than 750 ms, the server replies with HTTP 503. Use this plain HTTP endpoint on a trusted LAN.
+
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.

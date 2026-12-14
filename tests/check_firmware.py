@@ -14,7 +14,7 @@ BENCH = {"bench_discover_parse", "bench_scan_parse", "bench_pair_parse", "bench_
          "iohc_oneway_frame", "iohc_reserve_oneway", "iohc_cc1101_send_oneway",
          "iohc_oneway_execute", "iohc_restore_diagnostic_rx", "iohc_command_execute",
          "iohc_command_queue_init", "iohc_command_service_next"}
-WIFI = {"iohc_wifi_station_start", "esp_wifi_start"}
+WIFI = {"iohc_wifi_station_start", "esp_wifi_start", "iohc_http_status_start", "httpd_start"}
 
 
 def verify(profile, target, pins, bench=False, wifi=False):

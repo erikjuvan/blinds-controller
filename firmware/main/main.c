@@ -40,8 +40,10 @@
 #endif
 
 #ifdef IOHC_ENABLE_WIFI
+#include "http_status.h"
 #include "wifi_station.h"
 static esp_err_t wifi_start_result;
+static esp_err_t http_start_result = ESP_ERR_NOT_FOUND;
 #endif
 
 static cc1101_t radio;
@@ -790,6 +792,13 @@ static void handle_command(const char *command)
         }
         return;
     }
+    if (strcmp(command, "http status") == 0) {
+        const char *state = http_start_result == ESP_OK ? "ready" :
+            http_start_result == ESP_ERR_NOT_FOUND ? "disabled" : "startup_error";
+        reply("{\"type\":\"response\",\"ok\":true,\"http\":\"%s\",\"esp_error\":%d}\n",
+              state, (int)http_start_result);
+        return;
+    }
 #endif
     if (strcmp(command, "info") == 0) {
         const esp_app_desc_t *app = esp_app_get_description();
@@ -951,7 +960,10 @@ void app_main(void)
 #endif
 #ifdef IOHC_ENABLE_WIFI
     wifi_start_result = iohc_wifi_station_start(CONFIG_IOHC_WIFI_SSID, CONFIG_IOHC_WIFI_PASSWORD);
-    if (wifi_start_result == ESP_OK) iohc_store_use_rf_entropy();
+    if (wifi_start_result == ESP_OK) {
+        iohc_store_use_rf_entropy();
+        http_start_result = iohc_http_status_start(CONFIG_IOHC_HTTP_ACCESS_KEY);
+    }
 #endif
     static rf_block_t block;
     while (true) {

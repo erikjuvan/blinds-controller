@@ -13,5 +13,6 @@ endif()
 
 if(IOHC_BUILD_WIFI)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE IOHC_ENABLE_WIFI=1)
-    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::wifi_station)
+    target_sources(${COMPONENT_LIB} PRIVATE "http_status.c")
+    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::wifi_station idf::esp_http_server)
 endif()
