@@ -39,7 +39,7 @@ python tests/check_firmware.py
 | `c3-supermini-usb-rx` | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
 | `c3-supermini-usb-rx-tx` | ESP32-C3 SuperMini | Native USB | RX and explicit RF transmission for one-way commands, discovery and experimental two-way pairing |
 
-The old build arguments `devkit-rx`, `supermini-rx` and `supermini-bench` still use their original output directories. New builds report the canonical name in USB `info`. The current Python tools accept both names, so they also work with installed firmware. The planned Wi-Fi profile is `c3-supermini-usb-wifi-rx-tx`.
+Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan. The planned Wi-Fi profile is `c3-supermini-usb-wifi-rx-tx`.
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
 
@@ -49,7 +49,7 @@ For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT
 python -m esptool --chip esp32 -p PORT write_flash "@flash_args"
 ~~~
 
-After boot use `iohc --baud 921600 info PORT`, `iohc --baud 921600 status PORT` and `iohc --baud 921600 capture PORT captures/local/devkit.jsonl --label working_remote --seconds 60` with a known remote. Place the baud option before the subcommand. The default 115200 still applies to the C3 and older DevKit builds. The [DevKit wiring](HARDWARE.md#second-receiver--esp32-devkit-v1) uses different pins from the SuperMini. The receiver can return an empty recording if carrier sense never asserts.
+After boot use `iohc --baud 921600 info PORT`, `iohc --baud 921600 status PORT` and `iohc --baud 921600 capture PORT captures/local/devkit.jsonl --label working_remote --seconds 60` with a known remote. Place the baud option before the subcommand. At 921600 the host opens at 115200, allows the ESP32 to boot and switches to the application rate on the same connection. The C3 uses the default 115200. The [DevKit wiring](HARDWARE.md#second-receiver--esp32-devkit-v1) uses different pins from the SuperMini. The receiver can return an empty recording if carrier sense never asserts.
 
 ### Single SuperMini build and flash
 

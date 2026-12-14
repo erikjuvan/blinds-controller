@@ -1,6 +1,6 @@
 # C3 enrolled channel identities
 
-Live USB readback completed at `2026-12-14T12:30:48Z`. The IDs match the verified enrollments in [project status](STATUS.md#verified-baseline).
+Live USB readback completed at `2026-12-14T12:53:33Z`. The IDs match the verified enrollments in [project status](STATUS.md#verified-baseline).
 
 | Channel | Blind | Source ID (hex) | Key (hex) | Last reserved counter (decimal) |
 | --- | --- | --- | --- | ---: |

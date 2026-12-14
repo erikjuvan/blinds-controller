@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from .capture import Recorder, SCHEMA_VERSION, json_line, load_records, utc_now
 from .decoder import decode_records
-from .transport import C3_SUPERMINI_USB_RX_TX, DEVKIT_USB_RX, LinkError, reports_profile
+from .transport import C3_SUPERMINI_USB_RX_TX, DEVKIT_BAUDRATE, DEVKIT_USB_RX, LinkError
 
 CHANNELS = (868250000, 868950000, 869850000)
 
@@ -15,7 +15,7 @@ def preflight(link, profile):
     info = link.request("info")
     radio = link.request("radio status")
     stats = link.request("capture statistics")
-    if (not reports_profile(info, profile) or info.get("schema") != SCHEMA_VERSION
+    if (info.get("profile") != profile or info.get("schema") != SCHEMA_VERSION
             or not info.get("capture_ready") or not info.get("radio_ready")
             or stats.get("active") is not False or radio.get("marcstate") != 13):
         raise LinkError(f"expected idle {profile} in RX")
@@ -29,7 +29,7 @@ def monitor(args, path, open_link, record_session):
     if not args.monitor_port:
         yield
         return
-    with open_link(args.monitor_port, baudrate=921600) as link:
+    with open_link(args.monitor_port, baudrate=DEVKIT_BAUDRATE) as link:
         _, radio, _ = preflight(link, DEVKIT_USB_RX)
         original = radio["requested_hz"]
         target = args.monitor_hz or original

@@ -30,11 +30,11 @@ Run Codex from the controller checkout on the Linux laptop. Connect **both RF bo
 
 | Device | Expected setup | Linux identification |
 | --- | --- | --- |
-| ESP32-C3 SuperMini with CC1101 | `supermini-bench`, native USB, 115200 baud, 868950104 Hz programmed. The HW-099 ELF SHA-256 is `16823c80b5f783115296eb85da5532afc5285a5c887a4bbf66905767e467eb5e`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. |
-| ESP32 DevKit V1 with CC1101 | `devkit-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed with the existing +45 kHz trim. Running ELF SHA-256 `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. | Observed on `/dev/ttyUSB0`. Match the profile and tuning with `iohc`. |
+| ESP32-C3 SuperMini with CC1101 | `c3-supermini-usb-rx-tx`, native USB, 115200 baud, 868950104 Hz programmed. Running dispatcher ELF SHA-256 `41db8648fa03bf98ae81c1109367191d3790bba630c662c348769644a7986103`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. |
+| ESP32 DevKit V1 with CC1101 | `devkit-usb-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed with the existing +45 kHz trim. Running ELF SHA-256 `bd31fb6bbb24add4b6df40cf31113aeee608ede0036ad2a482e9aa7d0cbb223e`. | Observed on `/dev/ttyUSB0`. Match the profile and tuning with `iohc`. |
 | ESP32 Wi-Fi relay | Used in the recovery and discovery bench work. The Linux sibling checkout contains `../esp32-blind-relay/relay.py`. HW-086 left motor power on throughout. | Use the current LAN address or hostname. [Relay repository](https://github.com/erikjuvan/esp32-blind-relay) |
 
-Use the firmware already on the boards. New builds use the names `c3-supermini-usb-rx-tx` and `devkit-usb-rx`. The updated Python tools recognize both the installed and current names. Build and flash instructions include app-only C3 flashing to preserve NVS. [Firmware profiles](BUILD.md#firmware-profiles)
+Use the firmware already on the boards. Both boards received application-only flashes during the profile-name migration. The C3 retained every enrolled ID, key and counter. Build and flash instructions include app-only C3 flashing to preserve NVS. [Firmware profiles](BUILD.md#firmware-profiles)
 
 ## Passive preflight
 

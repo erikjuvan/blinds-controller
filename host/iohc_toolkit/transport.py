@@ -10,18 +10,8 @@ from serial.tools import list_ports
 MAX_LINE = 4096
 MAX_COMMAND = 90
 DEVKIT_USB_RX = "devkit-usb-rx"
-C3_SUPERMINI_USB_RX = "c3-supermini-usb-rx"
 C3_SUPERMINI_USB_RX_TX = "c3-supermini-usb-rx-tx"
-
-_LEGACY_PROFILES = {
-    DEVKIT_USB_RX: "devkit-rx",
-    C3_SUPERMINI_USB_RX: "supermini-rx",
-    C3_SUPERMINI_USB_RX_TX: "supermini-bench",
-}
-
-
-def reports_profile(info: dict, profile: str) -> bool:
-    return info.get("profile") in (profile, _LEGACY_PROFILES.get(profile, profile))
+DEVKIT_BAUDRATE = 921600
 
 
 class LinkError(RuntimeError):
@@ -45,11 +35,20 @@ def record_from_line(line: bytes) -> dict | None:
 
 class SerialLink:
     def __init__(self, port: str, baudrate: int = 115200):
-        self.port = serial.Serial(baudrate=baudrate, timeout=0.1, write_timeout=2)
+        devkit = baudrate == DEVKIT_BAUDRATE
+        self.port = serial.Serial(baudrate=115200 if devkit else baudrate, timeout=0.1, write_timeout=2)
         self.port.dtr = False
         self.port.rts = False
         self.port.port = port
         self.port.open()
+        if devkit:
+            # Give the ESP32 time to boot before switching its CP210x connection to the app rate.
+            try:
+                time.sleep(0.5)
+                self.port.baudrate = baudrate
+            except BaseException:
+                self.port.close()
+                raise
         self.buffer = bytearray()
 
     def __enter__(self):

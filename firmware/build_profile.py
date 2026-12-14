@@ -20,22 +20,17 @@ PROFILES = {
     "c3-supermini-usb-rx": BuildProfile(target="esp32c3", enable_rf_transmit=False),
     "c3-supermini-usb-rx-tx": BuildProfile(target="esp32c3", enable_rf_transmit=True),
 }
-LEGACY_PROFILES = {
-    "devkit-rx": "devkit-usb-rx",
-    "supermini-rx": "c3-supermini-usb-rx",
-    "supermini-bench": "c3-supermini-usb-rx-tx",
-}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=(*PROFILES, *LEGACY_PROFILES))
+    parser.add_argument("profile", choices=PROFILES)
     args = parser.parse_args()
     if "IDF_PATH" not in os.environ:
         parser.error("activate ESP-IDF v5.5.6 first")
     firmware = Path(__file__).resolve().parent
     build = firmware.parent / "build" / args.profile
-    profile = PROFILES[LEGACY_PROFILES.get(args.profile, args.profile)]
+    profile = PROFILES[args.profile]
     target = profile.target
     env = dict(os.environ, IDF_TARGET=target)
     tools = Path(env["IDF_PATH"]) / "tools"
