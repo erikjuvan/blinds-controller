@@ -35,6 +35,21 @@ iohc_command_status_t iohc_command_read_status(unsigned channel, uint8_t key[IOH
     return status;
 }
 
+static iohc_command_channels_t read_channels(const iohc_oneway_service_t *service)
+{
+    iohc_command_channels_t result = {0};
+    if (!*service->radio_ready) {
+        result.error = ESP_ERR_INVALID_STATE;
+        return result;
+    }
+    for (unsigned i = 0; i < IOHC_COMMAND_CHANNEL_COUNT; ++i) {
+        result.channels[i] = iohc_command_read_status(IOHC_ONEWAY_FIRST_CHANNEL + i, NULL);
+        result.error = result.channels[i].error;
+        if (result.error != ESP_OK) break;
+    }
+    return result;
+}
+
 iohc_command_result_t iohc_command_execute(const iohc_oneway_service_t *service,
                                            const iohc_command_t *command)
 {
@@ -44,6 +59,8 @@ iohc_command_result_t iohc_command_execute(const iohc_oneway_service_t *service,
             return (iohc_command_result_t){.status.error = ESP_ERR_INVALID_STATE};
         }
         return (iohc_command_result_t){.status = iohc_command_read_status(command->status_channel, NULL)};
+    case IOHC_COMMAND_CHANNELS:
+        return (iohc_command_result_t){.channels = read_channels(service)};
     case IOHC_COMMAND_ONEWAY:
         return (iohc_command_result_t){.oneway = iohc_oneway_execute(service, &command->oneway)};
     }

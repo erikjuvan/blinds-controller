@@ -5,6 +5,7 @@
 
 typedef enum {
     IOHC_COMMAND_STATUS,
+    IOHC_COMMAND_CHANNELS,
     IOHC_COMMAND_ONEWAY,
 } iohc_command_type_t;
 
@@ -23,8 +24,16 @@ typedef struct {
     uint16_t last_reserved_sequence;
 } iohc_command_status_t;
 
+enum { IOHC_COMMAND_CHANNEL_COUNT = IOHC_ONEWAY_LAST_CHANNEL - IOHC_ONEWAY_FIRST_CHANNEL + 1 };
+
+typedef struct {
+    esp_err_t error;
+    iohc_command_status_t channels[IOHC_COMMAND_CHANNEL_COUNT];
+} iohc_command_channels_t;
+
 typedef union {
     iohc_command_status_t status;
+    iohc_command_channels_t channels;
     iohc_oneway_result_t oneway;
 } iohc_command_result_t;
 

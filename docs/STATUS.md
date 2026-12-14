@@ -24,7 +24,7 @@ The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) m
 
 The one-way operations now use a transport-independent service. USB still invokes it on the application task. All three profiles built and passed symbol checks. Seven native suites passed with and without UndefinedBehaviorSanitizer, and 26 host tests passed. The application-only C3 flash preserved all five identities. Live checks verified movement on each matching blind, adding and removing a controller through the C3 opener, and counter persistence on reboot. [Command service architecture](ARCHITECTURE.md#one-way-controller) · [Hardware regression](EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb)
 
-The application-task dispatcher routes USB one-way commands and status and provides a bounded queue for the future HTTP adapter. The native queue checks cover ordering, capture conflicts and shared counters. After the application-only flash, the operator reported that all five blinds responded through the Python panel. A subsequent C3 reboot preserved all five IDs, keys and counters. Live HTTP verification remains pending. [Running firmware](HANDOFF.md#what-to-connect) · [C3 identity snapshot](C3_IDENTITIES.md)
+The application-task dispatcher routes USB one-way commands and status and provides a bounded queue for the future HTTP adapter. The native queue checks cover ordering, capture conflicts and shared counters. After the application-only flash, the operator reported that all five blinds responded through the Python panel. A subsequent C3 reboot preserved all five IDs, keys and counters. The first live HTTP status checks are recorded below. [Running firmware](HANDOFF.md#what-to-connect) · [C3 identity snapshot](C3_IDENTITIES.md)
 
 ## Desktop panel
 
@@ -33,6 +33,12 @@ The desktop panel on `develop` provides explicit CH1–CH5 selection, per-channe
 ## CH6 group control
 
 CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit result. The host suite has 40 tests, including group routing, partial failures and STOP cancellation. Blind 3 missed group STOP after UP in HW-101. In HW-103 all five stopped after UP, and blind 1 continued to its lower limit in the DOWN pass. In both misses, the DevKit decoded and authenticated the expected STOP. The cause remains open. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Two-second retest](EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
+
+## HTTP control API
+
+The opt-in C3 Wi-Fi build lists saved identities for CH1–CH5 and serves UP, DOWN, STOP and both tilt directions over HTTP. USB and HTTP use the same dispatcher, identities and counters. Discovery reads local storage, and the movement reply reports the transmit outcome and diagnostic RX recovery. Enrollment uses the existing explicit USB operation. [Endpoint usage](BUILD.md#http-channel-status)
+
+All four firmware profiles passed the ESP-IDF v5.5.6 image checks. The C3 controller partition layouts match. Eight native suites passed with and without UndefinedBehaviorSanitizer, and 42 Python tests passed. The new image was not flashed. Live HTTP movement, interleaving with USB and recovery from interrupted requests remain to be verified. [Test plan](TEST_PLAN.md#one-way-controller-regression-checks)
 
 ## Verification
 
@@ -282,5 +288,5 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-1. Add HTTP channel discovery and movement commands through the application-task dispatcher, then build the C3 browser controls. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
+1. Build the C3 browser controls on the local HTTP API, then verify HTTP and USB ordering, interrupted requests, capture coexistence and counter continuity on the C3. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
 2. Investigate intermittent CH6 STOP in a dedicated follow-up. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

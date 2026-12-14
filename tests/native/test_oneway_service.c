@@ -169,6 +169,7 @@ static void test_command_execution(void)
         .type = IOHC_COMMAND_ONEWAY, .oneway = {.action = IOHC_1W_STOP, .channel = 4, .pa = 0x50},
     };
     const iohc_command_t status = {.type = IOHC_COMMAND_STATUS, .status_channel = 4};
+    const iohc_command_t list = {.type = IOHC_COMMAND_CHANNELS};
     completion_t blocked = {0}, before = {0}, sent = {0}, after = {0}, rejected = {0};
     assert(!iohc_command_submit(&move, record_completion, &rejected));
     iohc_command_queue_init();
@@ -205,6 +206,15 @@ static void test_command_execution(void)
     assert(after.result.status.source[2] == 4 && after.result.status.last_reserved_sequence == 2);
     iohc_command_service_next(&service);
     assert(completions == 4 && rejected.order == 0);
+
+    const iohc_command_channels_t snapshot = iohc_command_execute(&service, &list).channels;
+    assert(snapshot.error == ESP_OK && !snapshot.channels[0].has_identity);
+    assert(snapshot.channels[3].has_identity && snapshot.channels[3].last_reserved_sequence == 2);
+
+    iohc_command_t expired = stop;
+    expired.oneway.start_deadline_us = tick_us;
+    assert(iohc_command_execute(&service, &expired).oneway.outcome == IOHC_ONEWAY_REQUEST_EXPIRED);
+    assert(reserved[4] == 2);
 
     uint8_t key[IOHC_KEY_SIZE] = {0};
     const iohc_command_status_t local = iohc_command_read_status(4, key);

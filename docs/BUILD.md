@@ -51,7 +51,19 @@ Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. T
 
 The HTTP server starts with the Wi-Fi station and is available to clients on the local network without a token. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
 
-Send `GET /api/status?channel=1` to the C3. Use a channel from 1 through 5. The JSON contains the channel and identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP handler reads through the application-task dispatcher. If the dispatcher takes longer than 750 ms, the server replies with HTTP 503.
+| Request | Behavior |
+| --- | --- |
+| `GET /api/channels` | Lists CH1–CH5 with their saved identity status. The read uses local storage and sends no RF. |
+| `GET /api/status?channel=1` | Returns the status for one channel. |
+| `POST /api/command?channel=1&action=stop` | Requests an RF command. Send an empty body and the header `X-IOHC-Command: 1`. |
+
+Discovery and status list identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP server returns 503 if a status read takes more than 750 ms.
+
+Use a channel from 1 through 5 and one of `up`, `down`, `stop`, `tilt-open` or `tilt-close` in the query order shown above. Movement shares the USB controller's saved identities and counters and uses the bench PA byte `0x50`. Enrollment remains on USB. Any LAN client that can reach the C3 can use this API. The command header prevents ordinary cross-origin forms and simple requests from issuing commands, and the server does not allow cross-origin preflight.
+
+A completed attempt returns HTTP 200 with `result` equal to `sent`, `channel_busy`, `timeout` or `radio_error`. It includes the number of copies sent, source, last reserved counter and `rx_restored`. The result describes the local transmitter. If restoring diagnostic RX fails, HTTP 500 returns the same fields with `rx_restored: false`.
+
+A request rejected before transmission reports `not_sent`. Operating outside 868.95 MHz or with capture active or draining returns 409. A command that cannot start within 400 ms will not transmit. If an accepted request has no reply after 1.5 seconds, HTTP 504 reports `unknown`. An interrupted HTTP connection can also leave the result unknown, so do not automatically repeat the command.
 
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 

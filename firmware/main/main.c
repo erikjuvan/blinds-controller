@@ -601,6 +601,7 @@ static void bench_oneway(const char *command)
     case IOHC_ONEWAY_CAPTURE_UNAVAILABLE:
         error_reply("one-way bench requires 868.95 MHz and idle capture");
         return;
+    case IOHC_ONEWAY_REQUEST_EXPIRED:
     case IOHC_ONEWAY_REQUEST_UNAVAILABLE:
         error_reply("one-way command unavailable: check identity, storage and capture");
         return;
@@ -612,12 +613,10 @@ static void bench_oneway(const char *command)
     }
     char source[7];
     encode_hex(source, result.source, sizeof(result.source));
-    const char *status = result.send_result == IOHC_SEND_OK ? "sent" :
-        result.send_result == IOHC_SEND_DENIED ? "channel_busy" :
-        result.send_result == IOHC_SEND_EXPIRED ? "timeout" : "radio_error";
     reply("{\"type\":\"response\",\"ok\":true,\"result\":\"%s\","
           "\"source\":\"%s\",\"channel\":%u,\"copies_sent\":%u,\"last_reserved_sequence\":%u}\n",
-          status, source, request->channel, result.copies_sent, (unsigned)result.last_reserved_sequence);
+          iohc_oneway_send_status(result.send_result), source, request->channel,
+          result.copies_sent, (unsigned)result.last_reserved_sequence);
 }
 
 static void bench_discover(const char *command)
