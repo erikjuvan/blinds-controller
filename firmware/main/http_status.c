@@ -7,30 +7,13 @@
 #include "esp_http_server.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
-#include "mbedtls/constant_time.h"
-#include "mbedtls/platform_util.h"
 
-enum { MIN_KEY_LENGTH = 32, MAX_KEY_LENGTH = 64, STATUS_TIMEOUT_MS = 750 };
+enum { STATUS_TIMEOUT_MS = 750 };
 
 static QueueHandle_t status_reply;
 static StaticQueue_t status_reply_state;
 static uint8_t status_reply_storage[sizeof(iohc_command_status_t)];
 static bool status_pending;
-
-static bool authorized(httpd_req_t *request)
-{
-    const char prefix[] = "Bearer ";
-    const char *key = request->user_ctx;
-    const size_t key_length = strlen(key);
-    char header[MAX_KEY_LENGTH + sizeof(prefix)];
-    const bool match =
-        httpd_req_get_hdr_value_len(request, "Authorization") == sizeof(prefix) - 1 + key_length &&
-        httpd_req_get_hdr_value_str(request, "Authorization", header, sizeof(header)) == ESP_OK &&
-        memcmp(header, prefix, sizeof(prefix) - 1) == 0 &&
-        mbedtls_ct_memcmp(header + sizeof(prefix) - 1, key, key_length) == 0;
-    mbedtls_platform_zeroize(header, sizeof(header));
-    return match;
-}
 
 static void complete_status(void *context, const iohc_command_result_t *result)
 {
@@ -46,11 +29,6 @@ static esp_err_t controller_unavailable(httpd_req_t *request)
 static esp_err_t get_status(httpd_req_t *request)
 {
     httpd_resp_set_hdr(request, "Cache-Control", "no-store");
-    if (!authorized(request)) {
-        httpd_resp_send_err(request, HTTPD_403_FORBIDDEN, "Invalid access key");
-        return ESP_FAIL;
-    }
-
     const char channel_parameter[] = "channel=";
     char query[sizeof(channel_parameter) + 1];
     if (request->content_len || httpd_req_get_url_query_len(request) != sizeof(query) - 1 ||
@@ -94,14 +72,8 @@ static esp_err_t get_status(httpd_req_t *request)
     return httpd_resp_sendstr(request, response);
 }
 
-esp_err_t iohc_http_status_start(const char *access_key)
+esp_err_t iohc_http_status_start(void)
 {
-    const size_t key_length = strlen(access_key);
-    if (!key_length) return ESP_ERR_NOT_FOUND;
-    if (key_length < MIN_KEY_LENGTH || key_length > MAX_KEY_LENGTH ||
-        strspn(access_key, "0123456789abcdefABCDEF") != key_length) {
-        return ESP_ERR_INVALID_ARG;
-    }
     status_reply = xQueueCreateStatic(1, sizeof(iohc_command_status_t),
                                      status_reply_storage, &status_reply_state);
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
@@ -113,7 +85,7 @@ esp_err_t iohc_http_status_start(const char *access_key)
     esp_err_t result = httpd_start(&server, &config);
     if (result != ESP_OK) return result;
     const httpd_uri_t status_route = {
-        .uri = "/api/status", .method = HTTP_GET, .handler = get_status, .user_ctx = (void *)access_key,
+        .uri = "/api/status", .method = HTTP_GET, .handler = get_status,
     };
     result = httpd_register_uri_handler(server, &status_route);
     if (result != ESP_OK) httpd_stop(server);

@@ -36,13 +36,11 @@ CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit 
 
 ## Verification
 
-The Wi-Fi feature branch has menuconfig station credentials, reconnect handling and the `iohc wifi-status` USB diagnostic. Both C3 controller images passed ELF checks, including station-code isolation, and their partition tables match byte for byte. The configured Wi-Fi image is 833,968 bytes and leaves 214,608 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
+The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
 
-The station-only build joined Wi-Fi after an application-only flash and a reboot. The Python panel read all five channel records and passive USB capture worked while Wi-Fi was online. Recovery from a dropped access-point link while the C3 stays powered remains to be tested. [Running firmware](HANDOFF.md#what-to-connect)
+The local `GET /api/status?channel=1` endpoint serves channels 1–5 without an HTTP token. All five responses matched USB both during passive capture and after a C3 reboot. Invalid channels and POST were rejected. The application-only flash and the reboot preserved all five IDs, keys and counters. [Endpoint usage](BUILD.md#http-channel-status)
 
-The authenticated `GET /api/status?channel=1` endpoint passed live checks after the application-only upgrade. All five channel responses matched USB. Missing, incorrect and overlong bearer keys, invalid channel queries and POST were rejected. Concurrent status requests worked during USB capture, and the server handled a later request after an early client disconnect. The IDs, keys and counters remained unchanged. The configured HTTP image is 880,048 bytes, leaving 168,528 bytes in the application partition. The partition tables match. Seven native suites and all 42 host tests passed. [Endpoint usage](BUILD.md#authenticated-channel-status)
-
-The HTTP build replies correctly over Wi-Fi while USB `wifi-status` still reports `connecting`. USB `http-status` reports `ready`. The C3's network peer MAC matched its eFuse MAC. Reading the IPv4 address directly from ESP-NETIF in two trial images also reported no address through USB, so the original station diagnostic implementation was retained. The next implementation checkpoint is the HTTP movement endpoints. [Running firmware](HANDOFF.md#what-to-connect)
+The earlier token-protected image served HTTP while USB `wifi-status` reported `connecting`. In the direct LAN build, USB reported `online` with the correct IPv4 address after both the flash and a separate reboot. The cause of the earlier discrepancy remains unconfirmed. Recovery from a dropped access-point link while the C3 stays powered remains to be tested. [Running firmware](HANDOFF.md#what-to-connect)
 
 The three USB profiles are `devkit-usb-rx`, `c3-supermini-usb-rx` and `c3-supermini-usb-rx-tx`. All three built and passed ELF checks for the reported profile, transport, pins and controller isolation. The partition tables match the previous builds. The build script accepts only these names, and all 41 Python host tests passed. [Firmware profiles](BUILD.md#firmware-profiles)
 
@@ -284,5 +282,5 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-1. Add the opt-in `c3-supermini-usb-wifi-rx-tx` build and route HTTP blind commands through the application task. The sibling `esp32-blind-relay` project, at commit `e53c468`, provides a working ESP-IDF station reconnect and authenticated HTTP POST reference in `main/relay_main.c`.
+1. Add HTTP channel discovery and movement commands through the application-task dispatcher, then build the C3 browser controls. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
 2. Investigate intermittent CH6 STOP in a dedicated follow-up. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

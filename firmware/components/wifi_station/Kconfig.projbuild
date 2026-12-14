@@ -12,11 +12,4 @@ config IOHC_WIFI_PASSWORD
     help
         WPA2 or WPA3 network passphrase, 8 to 63 bytes.
 
-config IOHC_HTTP_ACCESS_KEY
-    string "HTTP access key"
-    default ""
-    help
-        Random 32 to 64 hexadecimal characters for bearer authentication.
-        Leave empty to keep the HTTP server disabled.
-
 endmenu

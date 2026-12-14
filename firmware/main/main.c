@@ -962,7 +962,7 @@ void app_main(void)
     wifi_start_result = iohc_wifi_station_start(CONFIG_IOHC_WIFI_SSID, CONFIG_IOHC_WIFI_PASSWORD);
     if (wifi_start_result == ESP_OK) {
         iohc_store_use_rf_entropy();
-        http_start_result = iohc_http_status_start(CONFIG_IOHC_HTTP_ACCESS_KEY);
+        http_start_result = iohc_http_status_start();
     }
 #endif
     static rf_block_t block;

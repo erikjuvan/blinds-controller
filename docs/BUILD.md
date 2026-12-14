@@ -43,15 +43,15 @@ Each build reports its profile name in USB `info`. Install the current Python pa
 
 #### C3 Wi-Fi station
 
-On the Wi-Fi feature branch, run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the isolated configuration. Then run `idf.py -C firmware -B build/c3-supermini-usb-wifi-rx-tx menuconfig`. Under **C3 Wi-Fi station**, enter the SSID and an 8–63 byte passphrase for the local 2.4 GHz network. Rerun the build command after saving. The build configuration and application image contain the credentials. Use the same application-only flash procedure as the USB controller and substitute the Wi-Fi build directory.
+Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the isolated configuration. Then run `idf.py -C firmware -B build/c3-supermini-usb-wifi-rx-tx menuconfig`. Under **C3 Wi-Fi station**, enter the SSID and an 8–63 byte passphrase for the local 2.4 GHz network. Rerun the build command after saving. The build configuration and application image contain the credentials. Use the same application-only flash procedure as the USB controller and substitute the Wi-Fi build directory.
 
 Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
 
-#### Authenticated channel status
+#### HTTP channel status
 
-Set **HTTP access key** in the **C3 Wi-Fi station** menu to a random value of 32–64 hexadecimal characters, then rebuild. An empty key keeps the server disabled. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
+The HTTP server starts with the Wi-Fi station and is available to clients on the local network without a token. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
 
-Send `GET /api/status?channel=1` with `Authorization: Bearer <key>` to the C3. Use a channel from 1 through 5. The JSON contains the channel and identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP handler reads through the application-task dispatcher. If the dispatcher takes longer than 750 ms, the server replies with HTTP 503. Use this plain HTTP endpoint on a trusted LAN.
+Send `GET /api/status?channel=1` to the C3. Use a channel from 1 through 5. The JSON contains the channel and identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP handler reads through the application-task dispatcher. If the dispatcher takes longer than 750 ms, the server replies with HTTP 503.
 
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 
