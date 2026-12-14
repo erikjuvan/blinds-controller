@@ -1,9 +1,5 @@
 # TODO
 
-## In progress
-
-- [ ] Add a collapsible diagnostics panel below the browser channel selector, closed by default. Branch `feature/c3-browser-diagnostics`.
-
 ## Open tasks
 
 ### C3 control over Wi-Fi
@@ -28,6 +24,7 @@
 
 ### C3 control over Wi-Fi
 
+- [x] Add a collapsible diagnostics panel below the browser channel selector, closed by default. Branch `feature/c3-browser-diagnostics`. [Verification](docs/STATUS.md#browser-controls)
 - [x] Rename the browser slat controls to Tilt Up and Tilt Down with filled triangles. Make the UP and DOWN travel arrows more prominent. Branch `feature/c3-browser-direction-labels`. [HW-105](docs/EXPERIMENTS.md#hw-105--browser-direction-labels)
 - [x] Install the C3 browser build with an application-only flash. Confirm the page loads over the LAN and discovery matches the existing USB identities and counters. Branch `feature/c3-browser-deployment`. [HW-104](docs/EXPERIMENTS.md#hw-104--c3-browser-deployment-and-read-only-lan-check)
 - [x] Serve a basic browser control page from the C3 over HTTP. Provide UP, STOP, DOWN, CW and CCW controls for CH1–CH5 and CH6 All blinds. Use the local HTTP API and apply each CH6 action to all five enrolled channels. Branch `feature/c3-browser-controls`. [Verification](docs/STATUS.md#browser-controls)
