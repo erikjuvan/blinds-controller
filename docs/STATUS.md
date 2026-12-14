@@ -50,6 +50,8 @@ An application-only flash installed the browser build. Chrome loaded and refresh
 
 The deployed page now labels the slat actions Tilt Up and Tilt Down and uses heavier travel arrows. Browser routing passed against a local stub, and live LAN discovery and USB identity readback passed after the app-only flash. [HW-105](EXPERIMENTS.md#hw-105--browser-direction-labels)
 
+The latest Wi-Fi build adds a Diagnostics panel below the channel selector. It opens on demand and shows the saved source IDs and last reserved counters for CH1–CH5. Desktop and mobile Chrome checks against a local stub verified default collapse, toggling without requests, refresh and counter updates from transmission replies. The configured firmware built under ESP-IDF v5.5.6 and contains the verified page. The C3 was unavailable over USB and LAN. The pending application-only flash image and manifest are in the private local directory `build/c3-browser-diagnostics-ready/`. [Browser controls](BUILD.md#browser-controls)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
@@ -298,5 +300,5 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-1. Verify HTTP and USB ordering, interrupted requests, capture coexistence and counter continuity on the C3 with the browser build. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
+1. Flash the Diagnostics build when the C3 is available. Verify HTTP and USB ordering, interrupted requests, capture coexistence and counter continuity with the browser build. [Wi-Fi backlog](../TODO.md#c3-control-over-wi-fi)
 2. Investigate intermittent CH6 STOP in a dedicated follow-up. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

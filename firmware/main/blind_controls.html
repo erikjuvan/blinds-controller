@@ -31,7 +31,7 @@
       cursor: pointer;
     }
     button:hover:enabled { background: #eaf3f0; border-color: var(--accent); }
-    button:focus-visible { outline: 3px solid #006451; outline-offset: 3px; }
+    button:focus-visible, summary:focus-visible { outline: 3px solid #006451; outline-offset: 3px; }
     button:disabled { opacity: .55; cursor: default; }
     .heading, .card-top, .result-line {
       display: flex;
@@ -50,6 +50,20 @@
     .targets button { display: grid; place-content: center; min-height: 3.75rem; }
     .targets small { font-size: .72rem; color: var(--muted); }
     .targets button[aria-pressed="true"] { background: #d7eee6; border-color: var(--accent); }
+    .diagnostics {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: .75rem;
+      margin-bottom: 1.25rem;
+      padding: 0 1rem;
+    }
+    .diagnostics summary { cursor: pointer; font-weight: 650; padding: .8rem 0; }
+    .diagnostics summary::marker { color: var(--accent); }
+    .diagnostics table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    .diagnostics th, .diagnostics td { border-top: 1px solid var(--line); padding: .55rem .25rem; text-align: left; }
+    .diagnostics thead th { color: var(--muted); }
+    .diagnostics tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    #diagnostics-status { color: var(--muted); padding-bottom: .8rem; }
     .card { background: #fff; padding: clamp(1rem, 4vw, 1.75rem); border: 1px solid var(--line); border-radius: 1rem; }
     #availability { color: var(--muted); font-size: .9rem; }
     .controls { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; margin-top: 1.25rem; }
@@ -96,6 +110,17 @@
       <button type="button" data-channel="6" aria-pressed="false" disabled>CH6 <small>All blinds</small></button>
     </div>
 
+    <details class="diagnostics">
+      <summary>Diagnostics</summary>
+      <p id="diagnostics-status">Loading channel status…</p>
+      <table id="diagnostics-table" aria-label="Saved channel status" hidden>
+        <thead>
+          <tr><th scope="col">Channel</th><th scope="col">Source ID</th><th scope="col">Last reserved counter</th></tr>
+        </thead>
+        <tbody id="diagnostics-rows"></tbody>
+      </table>
+    </details>
+
     <section class="card" aria-labelledby="selected">
       <div class="card-top">
         <h2 id="selected">CH1</h2>
@@ -136,6 +161,9 @@
     const availability = document.getElementById("availability");
     const message = document.getElementById("message");
     const results = document.getElementById("results");
+    const diagnosticsStatus = document.getElementById("diagnostics-status");
+    const diagnosticsTable = document.getElementById("diagnostics-table");
+    const diagnosticsRows = document.getElementById("diagnostics-rows");
     const labels = {up: "UP", stop: "STOP", down: "DOWN", "tilt-open": "Tilt Up", "tilt-close": "Tilt Down"};
     const sendResults = {sent: "Sent", channel_busy: "Channel busy", timeout: "RF timeout", radio_error: "Radio error"};
     const rejections = {
@@ -179,6 +207,27 @@
       }
     }
 
+    function renderDiagnostics() {
+      diagnosticsTable.hidden = loading || !identities;
+      diagnosticsStatus.hidden = !diagnosticsTable.hidden;
+      if (diagnosticsTable.hidden) {
+        diagnosticsStatus.textContent = loading ? "Loading channel status…" : "Channel status unavailable.";
+        return;
+      }
+
+      diagnosticsRows.replaceChildren();
+      for (const channel of channels) {
+        const identity = identities.get(channel);
+        const row = diagnosticsRows.insertRow();
+        const label = document.createElement("th");
+        label.scope = "row";
+        label.textContent = channelLabel(channel);
+        row.append(label);
+        row.insertCell().textContent = identity ? identity.source ?? "—" : "No saved identity";
+        row.insertCell().textContent = identity?.last_reserved_sequence ?? "—";
+      }
+    }
+
     async function readJson(path, options) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 3500);
@@ -194,6 +243,7 @@
       loading = true;
       results.replaceChildren();
       render();
+      renderDiagnostics();
       try {
         const {ok, body} = await readJson("/api/channels");
         if (!ok || !Array.isArray(body.channels) || body.channels.length !== channels.length ||
@@ -201,7 +251,7 @@
               item.channel === channel && typeof item.has_identity === "boolean"))) {
           throw new Error("Invalid channel list");
         }
-        identities = new Set(body.channels.filter(item => item.has_identity).map(item => item.channel));
+        identities = new Map(body.channels.filter(item => item.has_identity).map(item => [item.channel, item]));
         message.textContent = "Results appear after you send a command.";
       } catch {
         identities = null;
@@ -209,6 +259,7 @@
       } finally {
         loading = false;
         render();
+        renderDiagnostics();
       }
     }
 
@@ -228,6 +279,12 @@
             !Number.isInteger(body.copies_sent) || body.copies_sent < 0 || body.copies_sent > 4 ||
             typeof body.rx_restored !== "boolean") {
           return {detail: "Transmission unconfirmed", sent: false};
+        }
+        const identity = identities.get(channel);
+        if (typeof body.source === "string" && Number.isInteger(body.last_reserved_sequence)) {
+          identity.source = body.source;
+          identity.last_reserved_sequence = body.last_reserved_sequence;
+          renderDiagnostics();
         }
         const detail = sendResults[body.result] + " · " + body.copies_sent + "/4 copies" +
           (body.rx_restored ? "" : " · diagnostic RX unavailable");
