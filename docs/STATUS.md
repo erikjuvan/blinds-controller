@@ -8,7 +8,7 @@ The original Situo controls all five upstairs blinds on their matching groups. [
 | --- | --- | --- |
 | 1 | 1 · `C439BE` | CH1 · `47B1A5` · UP/STOP, unpair and re-enrollment verified |
 | 2 | 2 · `C439BF` | CH2 · `59D0FB` · UP/STOP verified |
-| 3 | 3 · `C439C0` | CH3 · `75D7B9` · identity saved, enrollment unverified |
+| 3 | 3 · `C439C0` | CH3 · `689A9D` · UP/STOP verified on the standard firmware |
 | 4 | 4 · `C439C1` | CH4 · `52F807` · UP/STOP verified |
 | 5 | 5 · `C439C2` | CH5 · `51039D` · UP and STOP verified before and after C3 reboot |
 
@@ -16,7 +16,7 @@ The Situo sources are handset identities, and `A38F05` is blind 5's separately o
 
 The short-preamble first trial and the long-preamble command check before enrollment both produced no movement. The long-preamble image plus a fresh enrollment then worked. The capture confirms the difference in preamble and the successful outcome. It leaves open whether the longer preamble, enrollment timing or both accounted for the difference. [Side-by-side comparison](EXPERIMENTS.md#what-changed-between-the-two-one-way-attempts)
 
-The channel trial verified UP and STOP. CH3 enrollment, CH6 group control, favorite, position feedback and two-way enrollment are open. C3 tilt is supported by the bench build and was outside this channel trial.
+All five individual C3 channels now have verified UP and STOP with all drives powered. CH6 group control, favorite, position feedback and two-way enrollment are open. C3 tilt is supported by the bench build and was outside this channel trial.
 
 The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) maps the original handset gestures to blind 5 motion and the captured RF payloads.
 
@@ -29,6 +29,8 @@ The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF 
 Offline replay of HW-086 reproduced the saved decode exactly from 670 capture blocks. It recovered 37 CRC-valid frames, including 31 from the C3 and six from the Situo. The replay verified C3 enrollment traffic and the UP/STOP sequence progression through 12. The motor behavior comes from the operator's physical observations in HW-086. No RF transmit command, motor power change or flash was performed during this audit. [Test coverage](TEST_PLAN.md#one-way-controller-regression-checks) · [Running firmware details](HANDOFF.md#what-to-connect)
 
 ## Experiment history
+
+**2026-12-14.** [HW-098](EXPERIMENTS.md#hw-098--fresh-ch3-identity-restores-c3-control-of-blind-3) confirmed ordinary Situo channel 3 control from the C3 location. A fresh C3 CH3 identity enrolled and controlled only blind 3. The original identity was archived, and the fresh one passed UP/STOP after restoring the standard firmware. All five matching C3 channels are verified across the bench trials.
 
 **2026-12-13 to 2026-12-14.** [HW-097](EXPERIMENTS.md#hw-097--enroll-the-remaining-c3-blind-channels) verified C3 CH2 and CH4 with all drives powered. Two attempts at CH3 enrollment did not produce confirmed C3 control despite valid RF at the DevKit. The operator restored Situo channel 3 and separately verified channel 4 could be added and removed on blind 3. CH3 is the remaining C3 enrollment gap.
 

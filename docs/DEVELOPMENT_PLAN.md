@@ -21,7 +21,7 @@ Current state and next actions are tracked in [STATUS.md](STATUS.md). Exact vali
 
 M8 verified separate C3 identities on CH1 and CH5 with all five drives powered. The existing blind 5 identity and counter survived the app upgrade and reboot. CH1 was unpaired, re-enrolled with its saved identity, and verified again after reboot. Start any expansion with the verified channel-aware bench build. [Working baseline](STATUS.md#verified-baseline) · [One-way architecture](ARCHITECTURE.md#one-way-controller)
 
-For M9, CH2 and CH4 have been verified with all drives powered. Diagnose and finish CH3 enrollment on blind 3. Compare the known-working Situo from the C3 location and retain the saved CH3 identity until its state is resolved. Confirm only the intended blind enters programming before sending any enrollment gesture. Implement the desktop target selector and test CH6 group movement and STOP timing separately. A one-way controller can report that it sent a command. Motor-reported position, tilt and status require separate verification before an integration exposes them as measured state.
+M9 has verified ordinary UP and STOP for all five individual channels with all drives powered. CH3 used a fresh identity after the same-location Situo comparison. The prior identity is archived. Confirm only the intended blind enters programming before sending any enrollment gesture. Implement the desktop target selector and test CH6 group movement and STOP timing separately. A one-way controller can report that it sent a command. Motor-reported position, tilt and status require separate verification before an integration exposes them as measured state.
 
 ## First active trial upstairs
 
