@@ -64,6 +64,7 @@ typedef enum {
     IOHC_1W_ADD,
     IOHC_1W_REMOVE,
     IOHC_1W_OPEN_WINDOW,
+    IOHC_1W_PROGRAM, /* Gesture handled by the service, with REMOVE and ADD frames. */
 } iohc_oneway_action_t;
 
 bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,

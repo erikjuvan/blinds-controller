@@ -30,7 +30,7 @@ Run Codex from the controller checkout on the Linux laptop. Connect **both RF bo
 
 | Device | Expected setup | Linux identification |
 | --- | --- | --- |
-| ESP32-C3 SuperMini with CC1101 | `supermini-bench`, native USB, 115200 baud, 868950104 Hz programmed. The HW-096 ELF SHA-256 is `0197defe41e13631e57e032b8c21ab18149690a762fff5bab10941b26d54d347`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. |
+| ESP32-C3 SuperMini with CC1101 | `supermini-bench`, native USB, 115200 baud, 868950104 Hz programmed. The HW-099 ELF SHA-256 is `16823c80b5f783115296eb85da5532afc5285a5c887a4bbf66905767e467eb5e`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. |
 | ESP32 DevKit V1 with CC1101 | `devkit-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed with the existing +45 kHz trim. Running ELF SHA-256 `9bb669b6ad7dba94dc5d4959c6bd1b44ba1fc50b5762fabd7b8d3a09c76f9528`. | Observed on `/dev/ttyUSB0`. Match the profile and tuning with `iohc`. |
 | ESP32 Wi-Fi relay | Used in the recovery and discovery bench work. The Linux sibling checkout contains `../esp32-blind-relay/relay.py`. HW-086 left motor power on throughout. | Use the current LAN address or hostname. [Relay repository](https://github.com/erikjuvan/esp32-blind-relay) |
 

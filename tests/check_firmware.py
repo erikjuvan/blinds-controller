@@ -10,7 +10,8 @@ PINS = ("SCLK", "MISO", "MOSI", "CS", "DATA", "CARRIER")
 BENCH = {"bench_discover_parse", "bench_scan_parse", "bench_pair_parse", "bench_trace_parse",
          "iohc_prepare_enrollment", "iohc_save_enrollment", "iohc_cc1101_probe",
          "iohc_cc1101_discover", "iohc_esp_radio_open", "iohc_esp_radio_open_passive",
-         "iohc_oneway_frame", "iohc_reserve_oneway", "iohc_cc1101_send_oneway"}
+         "iohc_oneway_frame", "iohc_reserve_oneway", "iohc_cc1101_send_oneway",
+         "iohc_oneway_execute", "iohc_restore_diagnostic_rx"}
 
 
 def verify(profile, target, pins, bench=False):

@@ -33,6 +33,7 @@
 #include "esp_mac.h"
 #include "esp_rom_sys.h"
 #include "iohc_radio_esp.h"
+#include "oneway_service.h"
 #endif
 
 static cc1101_t radio;
@@ -42,6 +43,20 @@ static cc1101_tuning_t tuned;
 static uint32_t config_id;
 static bool pins_ok, radio_ok, capture_ok, stop_pending;
 static char request_id[9];
+
+#ifdef IOHC_ENABLE_BENCH
+static const iohc_oneway_service_t oneway_service = {
+    .radio = &radio,
+    .requested = &requested,
+    .tuning = &tuned,
+    .config_id = &config_id,
+    .radio_ready = &radio_ok,
+    .capture_ready = &capture_ok,
+    .capture_stopping = &stop_pending,
+    .data_pin = CONFIG_IOHC_GPIO_DATA,
+    .carrier_pin = CONFIG_IOHC_GPIO_CARRIER,
+};
+#endif
 
 static const char *modulation_name(cc1101_modulation_t modulation)
 {
@@ -310,13 +325,7 @@ static bool restore_receive(bool released, const bench_scan_t *plan,
             while (rf_capture_pop(&discard)) {}
         }
     }
-    radio_ok = released && cc1101_start(&radio, &tuned);
-    if (radio_ok) {
-        ++config_id;
-        // A stopped scan already owns an initialized receive channel.
-        if (!capture_ok) capture_ok = rf_capture_init(CONFIG_IOHC_GPIO_DATA) == ESP_OK;
-    }
-    if (!radio_ok || !capture_ok) {
+    if (!iohc_restore_diagnostic_rx(&oneway_service, released)) {
         error_reply("could not restore diagnostic receive mode. Use radio reset");
         return false;
     }
@@ -566,69 +575,36 @@ static void bench_oneway(const char *command)
         return;
     }
 
-    iohc_oneway_action_t action;
-    uint8_t pa;
-    if (!bench_oneway_parse(command, &action, &pa, &channel)) {
+    iohc_oneway_request_t request;
+    if (!bench_oneway_parse(command, &request.action, &request.pa, &request.channel)) {
         error_reply("expected one-way action with 0xNN [channel], or status/key [channel]; open-window needs channel");
         return;
     }
-    if (requested.frequency_hz != 868950000 || !capture_ok || rf_capture_active() ||
-        rf_capture_pending() || stop_pending) {
+    const iohc_oneway_result_t result = iohc_oneway_execute(&oneway_service, &request);
+    switch (result.outcome) {
+    case IOHC_ONEWAY_RADIO_UNAVAILABLE:
+        error_reply("radio unavailable. Check wiring and use radio reset");
+        return;
+    case IOHC_ONEWAY_CAPTURE_UNAVAILABLE:
         error_reply("one-way bench requires 868.95 MHz and idle capture");
         return;
-    }
-
-    const bool programming = action == IOHC_1W_REMOVE;
-    const size_t count = programming ? 2 : 1;
-    iohc_oneway_identity_t identity = {0};
-    iohc_wire_frame_t frames[2] = {0};
-    const esp_err_t reserved = iohc_reserve_oneway(channel, programming, &identity);
-    const bool built = reserved == ESP_OK &&
-        iohc_oneway_frame(&frames[0], action, identity.own, identity.key,
-                          identity.sequence, iohc_esp_encrypt_block) &&
-        (!programming ||
-         iohc_oneway_frame(&frames[1], IOHC_1W_ADD, identity.own, identity.key,
-                           (uint16_t)(identity.sequence + 1), iohc_esp_encrypt_block));
-    char source[7];
-    encode_hex(source, identity.own, IOHC_NODE_SIZE);
-    const unsigned last_sequence = identity.sequence + (programming ? 1u : 0u);
-    mbedtls_platform_zeroize(&identity, sizeof(identity));
-    if (!built || rf_capture_deinit() != ESP_OK) {
-        mbedtls_platform_zeroize(frames, sizeof(frames));
+    case IOHC_ONEWAY_REQUEST_UNAVAILABLE:
         error_reply("one-way command unavailable: check identity, storage and capture");
         return;
+    case IOHC_ONEWAY_RESTORE_FAILED:
+        error_reply("could not restore diagnostic receive mode. Use radio reset");
+        return;
+    case IOHC_ONEWAY_COMPLETE:
+        break;
     }
-
-    capture_ok = false;
-    iohc_cc1101_t *adapter;
-    iohc_send_result_t result = IOHC_SEND_FAULT;
-    unsigned transmitted = 0;
-    if (iohc_esp_radio_open(&radio, &tuned, pa, CONFIG_IOHC_GPIO_DATA,
-                            CONFIG_IOHC_GPIO_CARRIER, &adapter) == ESP_OK) {
-        const uint64_t deadline = (uint64_t)esp_timer_get_time() + 1000000;
-        int64_t next_copy_us = 0;
-        result = IOHC_SEND_OK;
-        for (size_t frame = 0; frame < count && result == IOHC_SEND_OK; ++frame) {
-            for (unsigned copy = 0; copy < 4; ++copy) {
-                /* Keep the prior C3 copy cadence with the longer preamble. */
-                const int64_t wait_us = next_copy_us - esp_timer_get_time();
-                if (wait_us > 0) esp_rom_delay_us((uint32_t)wait_us);
-                next_copy_us = esp_timer_get_time() + 30000;
-                result = iohc_cc1101_send_oneway(adapter, &frames[frame], deadline);
-                if (result != IOHC_SEND_OK) break;
-                ++transmitted;
-            }
-        }
-    }
-    mbedtls_platform_zeroize(frames, sizeof(frames));
-    const bool released = iohc_esp_radio_close() == ESP_OK;
-    if (!restore_receive(released, NULL, NULL, 0, NULL)) return;
-    const char *status = result == IOHC_SEND_OK ? "sent" :
-        result == IOHC_SEND_DENIED ? "channel_busy" :
-        result == IOHC_SEND_EXPIRED ? "timeout" : "radio_error";
+    char source[7];
+    encode_hex(source, result.source, sizeof(result.source));
+    const char *status = result.send_result == IOHC_SEND_OK ? "sent" :
+        result.send_result == IOHC_SEND_DENIED ? "channel_busy" :
+        result.send_result == IOHC_SEND_EXPIRED ? "timeout" : "radio_error";
     reply("{\"type\":\"response\",\"ok\":true,\"result\":\"%s\","
           "\"source\":\"%s\",\"channel\":%u,\"copies_sent\":%u,\"last_reserved_sequence\":%u}\n",
-          status, source, channel, transmitted, last_sequence);
+          status, source, request.channel, result.copies_sent, (unsigned)result.last_reserved_sequence);
 }
 
 static void bench_discover(const char *command)
