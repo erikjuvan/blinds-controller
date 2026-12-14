@@ -30,7 +30,7 @@ The desktop panel on `develop` provides explicit CH1–CH5 selection, per-channe
 
 ## Verification
 
-The CH6 group panel is on `feature/c3-ch6-group-control`. It reuses CH1–CH5 and reports each RF transmit result. Offline tests cover group routing, partial failures and STOP cancellation. Group motion and timing still need hardware verification before merge. [Desktop panel commands](BUILD.md#python-desktop-panel)
+The CH6 group panel is on `feature/c3-ch6-group-control`. It reuses CH1–CH5 and reports each RF transmit result. Offline tests cover group routing, partial failures and STOP cancellation. In HW-101 all five blinds rose, and blind 3 continued to its upper limit while the other four stopped. The DevKit decoded and authenticated CH3 STOP, so the open question is reception or acceptance at blind 3. Group STOP needs further hardware verification before merge. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Hardware check](EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop)
 
 The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.
 
@@ -39,6 +39,8 @@ The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF 
 Offline replay of HW-086 reproduced the saved decode exactly from 670 capture blocks. It recovered 37 CRC-valid frames, including 31 from the C3 and six from the Situo. The replay verified C3 enrollment traffic and the UP/STOP sequence progression through 12. The motor behavior comes from the operator's physical observations in HW-086. No RF transmit command, motor power change or flash was performed during this audit. [Test coverage](TEST_PLAN.md#one-way-controller-regression-checks) · [Running firmware details](HANDOFF.md#what-to-connect)
 
 ## Experiment history
+
+**2026-12-14.** [HW-101](EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) verified CH6 UP motion on all five blinds. CH3 missed or did not act on STOP despite valid RF at the DevKit. The other four stopped.
 
 **2026-12-14.** [HW-100](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb) verified channel selection, UP and STOP through the Python panel on CH2 and CH4, with all five drives powered.
 
