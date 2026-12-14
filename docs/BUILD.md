@@ -73,6 +73,8 @@ Clients can send `X-IOHC-Request-ID` with a fresh 32-character lowercase hex val
 
 Open the C3's LAN IPv4 address in a browser using HTTP. Choose CH1–CH5 for an individual blind or CH6 All blinds for a group action. The page uses the saved channel identities and sends one request per eligible channel in order. **Tilt Up** tilts the slats toward open. **Tilt Down** tilts them toward closed.
 
+Open **Diagnostics** below the channel selector to see the saved source ID and last reserved counter for CH1–CH5. The panel starts collapsed and uses the discovery response already loaded by the page. **Refresh channels** reads the latest values from the C3, including changes made through USB.
+
 STOP remains available while movement or tilt is active. It finishes the current HTTP request, skips any remaining movement requests and then sends STOP to the original target. On CH6 that means every channel with a saved identity. The result list shows the transmitter outcome for each channel. It cannot verify that a motor moved or stopped. The page sends a new request ID with each command and shows an unconfirmed result if the response is lost.
 
 ### DevKit receive profile
