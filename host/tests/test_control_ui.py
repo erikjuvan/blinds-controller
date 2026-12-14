@@ -24,6 +24,18 @@ def identity(channel, sequence=12):
             "last_reserved_sequence": sequence}
 
 
+def sent(channel, sequence=13):
+    return {**identity(channel, sequence), "result": "sent", "copies_sent": 4}
+
+
+def group():
+    port = "/dev/c3"
+    return control_ui.GroupTarget(port, tuple(
+        control_ui.Target(port, channel, identity(channel)["source"])
+        for channel in control_ui.CHANNELS
+    ))
+
+
 class ControllerRequestsTest(unittest.TestCase):
     def setUp(self):
         serial_link = patch.object(control_ui, "SerialLink")
@@ -89,6 +101,69 @@ class ControllerRequestsTest(unittest.TestCase):
         self.assertEqual(control_ui.read_key(target), dummy_key.upper())
         self.request.assert_called_once_with("bench oneway key 4")
 
+    def test_group_discovery_reads_all_five_individual_channels(self):
+        records = [identity(channel) for channel in control_ui.CHANNELS]
+        self.request.side_effect = [controller_info(), *records, {"active": False}, {}]
+        self.assertEqual(control_ui.read_controller("/dev/c3", 6)[1], records)
+        requests = [call.args[0] for call in self.request.call_args_list]
+        self.assertEqual(requests[1:6], [f"bench oneway status {n}" for n in range(1, 6)])
+
+    def test_group_routes_each_control_without_a_sixth_identity(self):
+        for action in control_ui.CONTROL_LABELS:
+            with self.subTest(action=action):
+                self.request.reset_mock()
+                self.request.side_effect = [
+                    reply for n in range(1, 6) for reply in (identity(n), sent(n))
+                ]
+                outcomes = control_ui.transmit_group(group(), action, 0x50, threading.Event())
+                self.assertEqual([outcome.sent for outcome in outcomes], [True] * 5)
+                self.assertEqual([call.args[0] for call in self.request.call_args_list][1::2],
+                                 [f"bench oneway {action} 0x50 {n}" for n in range(1, 6)])
+        self.request.reset_mock()
+        with self.assertRaises(ValueError):
+            control_ui.transmit_group(group(), "prog", 0x50, threading.Event())
+        self.request.assert_not_called()
+
+    def test_group_reports_partial_failure_and_continues(self):
+        target = group()
+        members = (*target.members[:3], control_ui.Target(target.port, 4, None), target.members[4])
+        target = control_ui.GroupTarget(target.port, members)
+        self.request.side_effect = [identity(1), sent(1), identity(2, 65534),
+                                    identity(3), control_ui.LinkError("timeout"),
+                                    identity(5), {**sent(5), "copies_sent": 2}]
+        outcomes = control_ui.transmit_group(target, "up", 0x50, threading.Event())
+        self.assertEqual([outcome.sent for outcome in outcomes], [True, False, False, False, False])
+        self.assertEqual([outcome.attempted for outcome in outcomes],
+                         [True, False, True, False, True])
+        self.assertIn("counter for STOP", outcomes[1].detail)
+        self.assertIn("unconfirmed", outcomes[2].detail)
+        self.assertIn("no saved identity", outcomes[3].detail)
+        self.assertIn("2/4 copies", outcomes[4].detail)
+
+    def test_group_stop_interrupts_between_status_and_the_next_move(self):
+        cancel = threading.Event()
+        replies = iter([identity(1), sent(1), identity(2)])
+
+        def request(command, **_kwargs):
+            if command == "bench oneway status 2":
+                cancel.set()
+            return next(replies)
+
+        self.request.side_effect = request
+        outcomes = control_ui.transmit_group(group(), "up", 0x50, cancel)
+        self.assertEqual([outcome.attempted for outcome in outcomes],
+                         [True, False, False, False, False])
+        self.assertEqual([call.args[0] for call in self.request.call_args_list],
+                         ["bench oneway status 1", "bench oneway up 0x50 1",
+                          "bench oneway status 2"])
+
+    def test_group_port_failure_records_no_attempted_moves(self):
+        with patch.object(control_ui, "SerialLink", side_effect=OSError("disconnected")):
+            outcomes = control_ui.transmit_group(group(), "up", 0x50, threading.Event())
+        self.assertEqual(len(outcomes), 5)
+        self.assertTrue(all(not outcome.attempted for outcome in outcomes))
+        self.assertIn("USB unavailable", outcomes[0].detail)
+
 
 class DesktopPanelTest(unittest.TestCase):
     def setUp(self):
@@ -115,7 +190,8 @@ class DesktopPanelTest(unittest.TestCase):
 
     @staticmethod
     def read_controller(port, channel):
-        return (controller_info(), identity(channel), {"active": False},
+        records = [identity(n) for n in range(1, 6)] if channel == 6 else identity(channel)
+        return (controller_info(), records, {"active": False},
                 {"marcstate": 13, "requested_hz": 868950000, "frequency_hz": 868950104}, {})
 
     def transmit(self, target, action, pa_byte):
@@ -160,6 +236,34 @@ class DesktopPanelTest(unittest.TestCase):
             self.spin_until(lambda: self.panel.pending is None)
         self.assertEqual(self.sent, [(target, "open-window")])
         self.assertIn("CH5 · Blind 5", confirm.call_args.args[1])
+
+    def test_group_stop_cancels_unstarted_members_and_keeps_results(self):
+        self.panel.channel_buttons[5].invoke()
+        self.spin_until(lambda: self.panel.pending is None)
+        self.assertEqual(self.panel.selected_label.get(), "CH6 · All blinds")
+        for button in (*self.panel.setup_buttons.values(), self.panel.key_button):
+            self.assertIn("disabled", button.state())
+
+        started = threading.Event()
+
+        def transmit_group(target, action, _pa, cancel):
+            self.sent.append((target, action))
+            if action == "up":
+                started.set()
+                self.assertTrue(cancel.wait(3))
+                first, *rest = target.members
+                return [control_ui.GroupOutcome(first, "timeout", attempted=True),
+                        *(control_ui.GroupOutcome(n, "skipped after STOP") for n in rest)]
+            return [control_ui.GroupOutcome(n, "sent", True, True, 14) for n in target.members]
+
+        with patch.object(control_ui, "transmit_group", side_effect=transmit_group):
+            self.panel.buttons["up"].invoke()
+            self.spin_until(started.is_set)
+            self.panel.buttons["stop"].invoke()
+            self.spin_until(lambda: self.panel.pending is None and len(self.sent) == 2)
+        self.assertEqual(self.sent[1], (control_ui.GroupTarget("/dev/c3", group().members[:1]), "stop"))
+        self.assertIn("CH2 · skipped after STOP", self.panel.group_summary.get())
+        self.assertIn("STOP · full transmissions 1/1", self.panel.group_summary.get())
 
 
 if __name__ == "__main__":
