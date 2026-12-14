@@ -1,5 +1,9 @@
 # TODO
 
+## In progress
+
+- [ ] Add a collapsible diagnostics panel below the browser channel selector, closed by default. Branch `feature/c3-browser-diagnostics`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
