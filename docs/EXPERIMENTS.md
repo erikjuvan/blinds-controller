@@ -1004,6 +1004,16 @@ The DevKit decoded four CRC-valid copies of each standalone opener and at least 
 
 The DevKit recording completed with 3,598 blocks, zero reported drops or rearm errors, zero sequence gaps and zero wire fragments. Offline replay decoded 72 CRC-valid C3 frames across CH2–CH4. All decoded C3 MACs matched the saved identity records, and each decoded `0x30` carried the corresponding wrapped key. This verifies the content as received at the DevKit, with motor reception still unknown. A private USB backup contains all five identities and their final reserved counters. CH3's local identity exists and enrollment is unverified. CH1, CH2, CH4 and CH5 have verified ordinary C3 control across the bench trials.
 
+## HW-098 — Fresh CH3 identity restores C3 control of blind 3
+
+2026-12-14, about 08:57–09:04 UTC. With all five blinds powered, the operator held the Situo next to the C3 antenna and verified that its channel 3 moved and stopped only blind 3. The DevKit recovered associated UP and MY/STOP companion traffic. A USB disconnect interrupted an earlier arming attempt. The monitor reconnected at a different Linux port and the test used its stable serial-by-ID path.
+
+The C3 radio placement and RF settings were held constant from HW-097. The application-only trial build (`8ea807daac5831199089c3dc0a28711336b5fd73aafa38e3c57a4698d216a4f4`) stored a fresh CH3 identity in `oneway3trial`, separate from the original `75D7B9` record. After the Situo opened a window on blind 3, the C3 enrolled the fresh source `689A9D` at counters 1/2. Only blind 3 gave the enrollment jog. The operator confirmed only blind 3 moved and stopped on C3 UP/STOP at 3/4 and the Situo still worked.
+
+A temporary adoption build (`c6a1f761a024569361d1ce725a56f200f5af29414239654ccb84c84bf9d28f15`) committed an archive of the original record at `oneway3orig`, then copied the working identity with counter 4 to the normal CH3 record. The original standard ELF (`0197defe41e13631e57e032b8c21ab18149690a762fff5bab10941b26d54d347`) was restored to the app partition. Readback matched the adopted CH3 identity and all four other channel records. The operator confirmed only blind 3 rose and stopped on the standard firmware at counters 5/6. Both boards returned to idle RX. No motor power was switched. The archived original identity has no verified motor association and was retained without another RF attempt.
+
+The DevKit decoded both enrollment frame types and each C3 UP/STOP action. Its recording completed with 713 blocks, zero gaps, zero wire fragments and zero reported drops or rearm errors. Success with a fresh identity at the same placement supports an identity-specific explanation for HW-097. It cannot separate the address, key, initial sequence, prior motor association state or a transient reception difference. The current five-channel credentials and counters were saved privately. Originals and decodes are under `captures/local/c3-blind3-identity-compare-20261214T085729Z/`. The one-off trial utility is preserved on `feature/c3-ch3-identity-trial` at `d687b20`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
