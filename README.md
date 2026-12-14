@@ -6,13 +6,15 @@ The two receiver profiles listen, sample RSSI and record demodulated pulse timin
 
 The [C3 USB RX + TX profile](docs/BUILD.md#one-way-controller-bench) supports five independent one-way identities. CH1–CH5 each control their matching blind with all five drives powered, alongside the original Situo. CH5 survived the application upgrade and reboot, and CH1 passed unpairing and re-enrollment. CH1 can also open a programming window without the Situo. [Working baseline](docs/STATUS.md#verified-baseline) · [Hardware trial](docs/EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered)
 
+The opt-in C3 Wi-Fi profile provides local HTTP channel discovery, status and individual movement commands using the same stored identities as USB. [Wi-Fi setup and HTTP API](docs/BUILD.md#http-channel-status)
+
 ## Getting started
 
 1. Install ESP-IDF **v5.5.6**, build the receiver and install the Python CLI using the [Windows and Linux instructions](docs/BUILD.md).
 2. Select a [firmware profile](docs/BUILD.md#firmware-profiles), flash the bare board and confirm `iohc ports` and `iohc info PORT`. Disconnect USB before wiring the [SuperMini](docs/HARDWARE.md#wiring) or [DevKit V1](docs/HARDWARE.md#second-receiver--esp32-devkit-v1).
 3. Reconnect USB, check `iohc status PORT`, `iohc registers PORT` and `iohc rssi PORT --watch`, then follow the [passive diagnostic procedure](docs/DIAGNOSTICS.md).
 
-For the DevKit V1, put `--baud 921600` before each serial subcommand, as in `iohc --baud 921600 info PORT`. The DevKit starts at 868.995 MHz using the [receive correction measured for our module](docs/BUILD.md#firmware-profiles). Both C3 profiles start at 868.950 MHz.
+For the DevKit V1, put `--baud 921600` before each serial subcommand, as in `iohc --baud 921600 info PORT`. The DevKit starts at 868.995 MHz using the [receive correction measured for our module](docs/BUILD.md#firmware-profiles). All C3 profiles start at 868.950 MHz.
 
 With the host environment active, try the offline example without the board.
 
@@ -32,7 +34,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 
 | Path | Contents |
 | --- | --- |
-| [firmware/](firmware/) | ESP-IDF USB receiver profiles and the C3 USB RX + TX controller |
+| [firmware/](firmware/) | ESP-IDF USB receiver and C3 USB and Wi-Fi controller profiles |
 | [host/](host/) | Python CLI, original capture handling, decoder and Python tests |
 | [Python desktop panel](docs/BUILD.md#python-desktop-panel) | USB control for CH1–CH5 and CH6 All blinds, with per-channel diagnostics |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |

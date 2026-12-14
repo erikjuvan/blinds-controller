@@ -1,0 +1,232 @@
+#include "http_status.h"
+
+#include <assert.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "command_execution.h"
+#include "esp_http_server.h"
+#include "freertos/queue.h"
+
+static httpd_uri_t routes[3];
+static size_t registered;
+static unsigned response_code, submissions;
+static char response[600];
+static iohc_command_t submitted;
+static iohc_command_result_t next_result;
+static iohc_command_complete_t completion;
+static void *completion_context;
+static bool delay_reply, queue_full;
+
+esp_err_t httpd_start(httpd_handle_t *server, const httpd_config_t *config)
+{
+    assert(config->lru_purge_enable);
+    *server = routes;
+    return ESP_OK;
+}
+
+esp_err_t httpd_stop(httpd_handle_t server)
+{
+    assert(server == routes);
+    return ESP_OK;
+}
+
+esp_err_t httpd_register_uri_handler(httpd_handle_t server, const httpd_uri_t *route)
+{
+    assert(server == routes && registered < sizeof(routes) / sizeof(routes[0]));
+    routes[registered++] = *route;
+    return ESP_OK;
+}
+
+size_t httpd_req_get_url_query_len(httpd_req_t *request) { return strlen(request->query); }
+
+static esp_err_t copy_if_fits(const char *text, char *out, size_t size)
+{
+    if (!text || strlen(text) >= size) return ESP_FAIL;
+    strcpy(out, text);
+    return ESP_OK;
+}
+
+esp_err_t httpd_req_get_url_query_str(httpd_req_t *request, char *out, size_t size)
+{
+    return copy_if_fits(request->query, out, size);
+}
+
+esp_err_t httpd_req_get_hdr_value_str(httpd_req_t *request, const char *key, char *out, size_t size)
+{
+    assert(!strcmp(key, "X-IOHC-Command"));
+    return copy_if_fits(request->confirmation, out, size);
+}
+
+esp_err_t httpd_resp_set_hdr(httpd_req_t *request, const char *key, const char *value)
+{
+    (void)request;
+    assert(!strcmp(key, "Cache-Control") && !strcmp(value, "no-store"));
+    return ESP_OK;
+}
+
+esp_err_t httpd_resp_set_status(httpd_req_t *request, const char *status)
+{
+    (void)request;
+    response_code = (unsigned)atoi(status);
+    return ESP_OK;
+}
+
+esp_err_t httpd_resp_set_type(httpd_req_t *request, const char *type)
+{
+    (void)request;
+    assert(!strcmp(type, "application/json"));
+    return ESP_OK;
+}
+
+esp_err_t httpd_resp_sendstr(httpd_req_t *request, const char *body)
+{
+    (void)request;
+    return copy_if_fits(body, response, sizeof(response));
+}
+
+esp_err_t httpd_resp_send_err(httpd_req_t *request, httpd_err_code_t code, const char *message)
+{
+    assert(code == HTTPD_400_BAD_REQUEST);
+    response_code = 400;
+    return httpd_resp_sendstr(request, message);
+}
+
+QueueHandle_t xQueueCreateStatic(size_t capacity, size_t item_size,
+                                 uint8_t *storage, StaticQueue_t *queue)
+{
+    assert(capacity == 1 && item_size == sizeof(iohc_command_result_t));
+    *queue = (StaticQueue_t){.storage = storage, .capacity = capacity, .item_size = item_size};
+    return queue;
+}
+
+int xQueueOverwrite(QueueHandle_t queue, const void *item)
+{
+    memcpy(queue->storage, item, queue->item_size);
+    queue->count = 1;
+    return pdPASS;
+}
+
+int xQueueReceive(QueueHandle_t queue, void *item, unsigned wait)
+{
+    assert(wait == 0 || wait == 750 || wait == 1500);
+    if (!queue->count) return 0;
+    memcpy(item, queue->storage, queue->item_size);
+    queue->count = 0;
+    return pdPASS;
+}
+
+int64_t esp_timer_get_time(void) { return 10000000; }
+
+bool iohc_command_submit(const iohc_command_t *command, iohc_command_complete_t complete,
+                         void *context)
+{
+    assert(!completion);
+    if (queue_full) return false;
+    submitted = *command;
+    ++submissions;
+    if (delay_reply) {
+        completion = complete;
+        completion_context = context;
+    } else {
+        complete(context, &next_result);
+    }
+    return true;
+}
+
+static void request(httpd_method_t method, const char *path, const char *query,
+                    const char *confirmation, size_t body_size, unsigned expected)
+{
+    httpd_req_t req = {.query = query, .confirmation = confirmation, .content_len = body_size};
+    response_code = 0;
+    response[0] = 0;
+    for (size_t i = 0; i < registered; ++i) {
+        if (routes[i].method == method && !strcmp(routes[i].uri, path)) {
+            routes[i].handler(&req);
+            assert(response_code == expected);
+            return;
+        }
+    }
+    assert(expected == 405);
+}
+
+int main(void)
+{
+    assert(iohc_http_status_start() == ESP_OK && registered == 3);
+
+    request(HTTP_GET, "/api/command", "channel=1&action=up", "1", 0, 405);
+    request(HTTP_POST, "/api/command", "channel=1&action=up", NULL, 0, 403);
+    request(HTTP_POST, "/api/command", "channel=1&action=up", "1", 1, 400);
+    request(HTTP_POST, "/api/command", "channel=6&action=up", "1", 0, 400);
+    request(HTTP_POST, "/api/command", "channel=1&action=prog", "1", 0, 400);
+    request(HTTP_POST, "/api/command", "channel=1&action=open-window", "1", 0, 400);
+    request(HTTP_POST, "/api/command", "channel=1&action=up&pa=ff", "1", 0, 400);
+    request(HTTP_GET, "/api/status", "channel=01", NULL, 0, 400);
+    request(HTTP_GET, "/api/channels", "channel=1", NULL, 0, 400);
+    assert(submissions == 0);
+
+    const iohc_command_status_t identity = {
+        .has_identity = true, .source = {0x49, 0, 5}, .last_reserved_sequence = 65535,
+    };
+    next_result.channels.channels[4] = identity;
+    request(HTTP_GET, "/api/channels", "", NULL, 0, 200);
+    assert(submitted.type == IOHC_COMMAND_CHANNELS);
+    assert(!strcmp(response, "{\"channels\":[{\"channel\":1,\"has_identity\":false},"
+                  "{\"channel\":2,\"has_identity\":false},{\"channel\":3,\"has_identity\":false},"
+                  "{\"channel\":4,\"has_identity\":false},{\"channel\":5,\"has_identity\":true,"
+                  "\"source\":\"490005\",\"last_reserved_sequence\":65535}]}"));
+    next_result.status = identity;
+    request(HTTP_GET, "/api/status", "channel=5", NULL, 0, 200);
+    assert(submitted.type == IOHC_COMMAND_STATUS && submitted.status_channel == 5);
+    assert(!strcmp(response, "{\"channel\":5,\"has_identity\":true,"
+                  "\"source\":\"490005\",\"last_reserved_sequence\":65535}"));
+
+    next_result.oneway = (iohc_oneway_result_t){
+        .outcome = IOHC_ONEWAY_COMPLETE, .send_result = IOHC_SEND_OK,
+        .source = {0x49, 0, 5}, .copies_sent = 4, .last_reserved_sequence = 123,
+    };
+    const char *queries[] = {"channel=5&action=up", "channel=5&action=down",
+                             "channel=5&action=stop", "channel=5&action=tilt-open",
+                             "channel=5&action=tilt-close"};
+    const iohc_oneway_action_t actions[] = {IOHC_1W_UP, IOHC_1W_DOWN, IOHC_1W_STOP,
+                                            IOHC_1W_TILT_OPEN, IOHC_1W_TILT_CLOSE};
+    for (size_t i = 0; i < sizeof(actions) / sizeof(actions[0]); ++i) {
+        request(HTTP_POST, "/api/command", queries[i], "1", 0, 200);
+        assert(submitted.type == IOHC_COMMAND_ONEWAY && submitted.oneway.action == actions[i]);
+        assert(submitted.oneway.channel == 5 && submitted.oneway.pa == 0x50);
+        assert(submitted.oneway.start_deadline_us > esp_timer_get_time());
+        assert(!strcmp(response, "{\"channel\":5,\"result\":\"sent\",\"source\":\"490005\","
+                      "\"copies_sent\":4,\"last_reserved_sequence\":123,\"rx_restored\":true}"));
+    }
+
+    next_result.oneway.send_result = IOHC_SEND_DENIED;
+    next_result.oneway.copies_sent = 2;
+    request(HTTP_POST, "/api/command", queries[2], "1", 0, 200);
+    assert(strstr(response, "\"result\":\"channel_busy\"") && strstr(response, "\"copies_sent\":2"));
+
+    next_result.oneway.send_result = IOHC_SEND_OK;
+    next_result.oneway.outcome = IOHC_ONEWAY_RESTORE_FAILED;
+    request(HTTP_POST, "/api/command", queries[2], "1", 0, 500);
+    assert(strstr(response, "\"result\":\"sent\"") && strstr(response, "\"rx_restored\":false"));
+
+    next_result.oneway.outcome = IOHC_ONEWAY_CAPTURE_UNAVAILABLE;
+    request(HTTP_POST, "/api/command", queries[2], "1", 0, 409);
+    assert(strstr(response, "\"result\":\"not_sent\""));
+
+    queue_full = true;
+    request(HTTP_POST, "/api/command", queries[2], "1", 0, 503);
+    assert(strstr(response, "dispatcher_unavailable"));
+    queue_full = false;
+    delay_reply = true;
+    request(HTTP_POST, "/api/command", queries[2], "1", 0, 504);
+    assert(strstr(response, "\"result\":\"unknown\""));
+    const unsigned prior = submissions;
+    request(HTTP_POST, "/api/command", queries[0], "1", 0, 503);
+    assert(submissions == prior);
+    completion(completion_context, &next_result);
+    completion = NULL;
+    delay_reply = false;
+    next_result.status = identity;
+    request(HTTP_GET, "/api/status", "channel=5", NULL, 0, 200);
+    assert(submissions == prior + 1);
+}

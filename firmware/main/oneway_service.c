@@ -26,6 +26,10 @@ iohc_oneway_result_t iohc_oneway_execute(const iohc_oneway_service_t *service,
 {
     iohc_oneway_result_t result = {.outcome = IOHC_ONEWAY_REQUEST_UNAVAILABLE,
                                    .send_result = IOHC_SEND_FAULT};
+    if (request->start_deadline_us && esp_timer_get_time() >= request->start_deadline_us) {
+        result.outcome = IOHC_ONEWAY_REQUEST_EXPIRED;
+        return result;
+    }
     if (!*service->radio_ready) {
         result.outcome = IOHC_ONEWAY_RADIO_UNAVAILABLE;
         return result;
