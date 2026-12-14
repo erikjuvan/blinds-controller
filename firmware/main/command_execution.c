@@ -1,0 +1,74 @@
+#include "command_execution.h"
+
+#include <string.h>
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "iohc_controller_store.h"
+#include "mbedtls/platform_util.h"
+
+enum { COMMAND_QUEUE_CAPACITY = 4 };
+
+typedef struct {
+    iohc_command_t command;
+    iohc_command_complete_t complete;
+    void *context;
+} queued_command_t;
+
+static QueueHandle_t command_queue;
+static StaticQueue_t queue_state;
+static uint8_t queue_storage[COMMAND_QUEUE_CAPACITY * sizeof(queued_command_t)];
+
+iohc_command_status_t iohc_command_read_status(unsigned channel, uint8_t key[IOHC_KEY_SIZE])
+{
+    iohc_oneway_identity_t identity = {0};
+    iohc_command_status_t status = {.error = iohc_load_oneway(channel, &identity)};
+    if (status.error == ESP_OK) {
+        status.has_identity = true;
+        memcpy(status.source, identity.own, sizeof(status.source));
+        status.last_reserved_sequence = identity.sequence;
+        if (key) memcpy(key, identity.key, IOHC_KEY_SIZE);
+    } else if (status.error == ESP_ERR_NOT_FOUND) {
+        status.error = ESP_OK;
+    }
+    mbedtls_platform_zeroize(&identity, sizeof(identity));
+    return status;
+}
+
+iohc_command_result_t iohc_command_execute(const iohc_oneway_service_t *service,
+                                           const iohc_command_t *command)
+{
+    switch (command->type) {
+    case IOHC_COMMAND_STATUS:
+        if (!*service->radio_ready) {
+            return (iohc_command_result_t){.status.error = ESP_ERR_INVALID_STATE};
+        }
+        return (iohc_command_result_t){.status = iohc_command_read_status(command->status_channel, NULL)};
+    case IOHC_COMMAND_ONEWAY:
+        return (iohc_command_result_t){.oneway = iohc_oneway_execute(service, &command->oneway)};
+    }
+    return (iohc_command_result_t){.status.error = ESP_ERR_INVALID_ARG};
+}
+
+void iohc_command_queue_init(void)
+{
+    command_queue = xQueueCreateStatic(COMMAND_QUEUE_CAPACITY, sizeof(queued_command_t),
+                                      queue_storage, &queue_state);
+}
+
+bool iohc_command_submit(const iohc_command_t *command, iohc_command_complete_t complete,
+                         void *context)
+{
+    if (!command_queue || !command || !complete) return false;
+    const queued_command_t queued = {.command = *command, .complete = complete, .context = context};
+    return xQueueSend(command_queue, &queued, 0) == pdPASS;
+}
+
+void iohc_command_service_next(const iohc_oneway_service_t *service)
+{
+    queued_command_t queued;
+    if (xQueueReceive(command_queue, &queued, 0) == pdPASS) {
+        const iohc_command_result_t result = iohc_command_execute(service, &queued.command);
+        queued.complete(queued.context, &result);
+    }
+}
