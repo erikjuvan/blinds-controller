@@ -1,0 +1,15 @@
+menu "C3 Wi-Fi station"
+
+config IOHC_WIFI_SSID
+    string "Wi-Fi SSID"
+    default ""
+    help
+        Local 2.4 GHz network name. Leave both credentials empty for USB-only operation.
+
+config IOHC_WIFI_PASSWORD
+    string "Wi-Fi passphrase"
+    default ""
+    help
+        WPA2 or WPA3 network passphrase, 8 to 63 bytes.
+
+endmenu

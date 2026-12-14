@@ -125,7 +125,7 @@ def make_parser():
     scan.add_argument("--preamble-bytes", type=positive_int, default=32, metavar="4..512")
     scan.add_argument("--monitor-port", help="optional receive-only DevKit on a separate port")
     scan.add_argument("--monitor-hz", type=positive_int, help="absolute DevKit tuning including correction")
-    for action in ("info", "status", "registers", "reset", "stop", "statistics",
+    for action in ("info", "status", "wifi-status", "registers", "reset", "stop", "statistics",
                    "configure", "rssi", "capture"):
         command = commands.add_parser(action)
         command.add_argument("port")
@@ -158,6 +158,7 @@ def main(argv=None) -> int:
     requests = {
         "info": "info", "status": "radio status", "registers": "radio registers",
         "reset": "radio reset", "stop": "capture stop", "statistics": "capture statistics",
+        "wifi-status": "wifi status",
     }
     try:
         if args.action == "ports":

@@ -39,6 +39,11 @@
 #include "oneway_service.h"
 #endif
 
+#ifdef IOHC_ENABLE_WIFI
+#include "wifi_station.h"
+static esp_err_t wifi_start_result;
+#endif
+
 static cc1101_t radio;
 static const cc1101_settings_t default_settings = {IOHC_STARTUP_HZ, 38400, 19200, 270833, CC1101_2FSK};
 static cc1101_settings_t requested;
@@ -769,6 +774,23 @@ static void bench_discover(const char *command)
 
 static void handle_command(const char *command)
 {
+#ifdef IOHC_ENABLE_WIFI
+    if (strcmp(command, "wifi status") == 0) {
+        const esp_ip4_addr_t ip = iohc_wifi_station_ipv4();
+        if (wifi_start_result == ESP_ERR_NOT_FOUND) {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"unconfigured\"}\n");
+        } else if (wifi_start_result != ESP_OK) {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"startup_error\",\"esp_error\":%d}\n",
+                  (int)wifi_start_result);
+        } else if (ip.addr == 0) {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"connecting\"}\n");
+        } else {
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"online\",\"ipv4\":\"" IPSTR "\"}\n",
+                  IP2STR(&ip));
+        }
+        return;
+    }
+#endif
     if (strcmp(command, "info") == 0) {
         const esp_app_desc_t *app = esp_app_get_description();
         char sha[sizeof(app->app_elf_sha256) * 2 + 1];
@@ -926,6 +948,10 @@ void app_main(void)
 
 #ifdef IOHC_ENABLE_BENCH
     iohc_command_queue_init();
+#endif
+#ifdef IOHC_ENABLE_WIFI
+    wifi_start_result = iohc_wifi_station_start(CONFIG_IOHC_WIFI_SSID, CONFIG_IOHC_WIFI_PASSWORD);
+    if (wifi_start_result == ESP_OK) iohc_store_use_rf_entropy();
 #endif
     static rf_block_t block;
     while (true) {

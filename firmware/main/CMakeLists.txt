@@ -13,4 +13,5 @@ endif()
 
 if(IOHC_BUILD_WIFI)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE IOHC_ENABLE_WIFI=1)
+    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::wifi_station)
 endif()

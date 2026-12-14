@@ -36,7 +36,7 @@ CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit 
 
 ## Verification
 
-The C3 Wi-Fi profile checkpoint builds separately and reports `c3-supermini-usb-wifi-rx-tx` over USB. Both C3 controller images passed their ELF checks, are 262,736 bytes and have identical partition tables. All 41 Python tests passed, including support for the new profile over USB. The next checkpoint is station provisioning and reconnect. Measure the image again after the Wi-Fi and HTTP components are integrated. [Build and verification commands](BUILD.md#firmware-profiles)
+The Wi-Fi feature branch now has menuconfig station credentials, reconnect handling and the `iohc wifi-status` USB diagnostic. Both C3 controller images passed ELF checks, including station-code isolation, and their partition tables match byte for byte. The Wi-Fi image is 833,936 bytes and leaves 214,640 bytes in the application partition. Seven native suites and all 42 Python tests passed. Live network association and reconnect still need a configured hardware check. The next implementation checkpoint is the authenticated HTTP adapter. [Build and verification commands](BUILD.md#c3-wi-fi-station)
 
 The three USB profiles are `devkit-usb-rx`, `c3-supermini-usb-rx` and `c3-supermini-usb-rx-tx`. All three built and passed ELF checks for the reported profile, transport, pins and controller isolation. The partition tables match the previous builds. The build script accepts only these names, and all 41 Python host tests passed. [Firmware profiles](BUILD.md#firmware-profiles)
 

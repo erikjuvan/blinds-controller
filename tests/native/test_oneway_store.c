@@ -26,7 +26,8 @@ static const size_t entry_count = sizeof(entries) / sizeof(entries[0]);
 static size_t pending;
 static uint8_t pending_record[RECORD_SIZE];
 static bool fail_commit, duplicate_address;
-static unsigned commit_count, random_calls;
+static unsigned commit_count, random_calls, entropy_enables, entropy_disables;
+static uint8_t random_byte = 0x62;
 
 static size_t find_entry(const char *key)
 {
@@ -82,13 +83,13 @@ esp_err_t nvs_commit(nvs_handle_t handle)
     return ESP_OK;
 }
 
-void bootloader_random_enable(void) {}
-void bootloader_random_disable(void) {}
+void bootloader_random_enable(void) { ++entropy_enables; }
+void bootloader_random_disable(void) { ++entropy_disables; }
 
 void esp_fill_random(void *data, size_t size)
 {
     ++random_calls;
-    memset(data, 0x62, size);
+    memset(data, random_byte, size);
     if (duplicate_address) memcpy(data, entries[4].bytes + 1, IOHC_NODE_SIZE);
 }
 
@@ -148,4 +149,11 @@ int main(void)
     entries[4].bytes[0] = 2;
     assert(iohc_reserve_oneway(5, true, &identity) == ESP_ERR_INVALID_STATE);
     assert(random_calls == 2);
+    assert(entropy_enables == 2 && entropy_disables == 2);
+
+    entries[4].bytes[0] = 1;
+    iohc_store_use_rf_entropy();
+    random_byte = 0x63;
+    assert(iohc_reserve_oneway(2, true, &identity) == ESP_OK && identity.sequence == 1);
+    assert(random_calls == 3 && entropy_enables == 2 && entropy_disables == 2);
 }

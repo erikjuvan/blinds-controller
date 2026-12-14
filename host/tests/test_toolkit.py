@@ -384,6 +384,16 @@ class DiscoveryScanTests(unittest.TestCase):
 
 
 class SerialTests(unittest.TestCase):
+    @patch("iohc_toolkit.cli.SerialLink")
+    def test_wifi_status_uses_usb(self, serial_link):
+        request = serial_link.return_value.__enter__.return_value.request
+        request.return_value = {"wifi": "online", "ipv4": "192.0.2.1"}
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(["wifi-status", "C3"]), 0)
+        serial_link.assert_called_once_with("C3", baudrate=115200)
+        request.assert_called_once_with("wifi status")
+        self.assertEqual(json.loads(output.getvalue())["ipv4"], "192.0.2.1")
+
     @patch("iohc_toolkit.transport.time.sleep")
     @patch("iohc_toolkit.transport.serial.Serial")
     def test_devkit_switches_to_app_rate_after_open(self, serial_port, sleep):

@@ -41,7 +41,13 @@ python tests/check_firmware.py
 
 Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan.
 
-On the Wi-Fi feature branch, build `c3-supermini-usb-wifi-rx-tx` with `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx`. This checkpoint exercises the profile selection and USB interface. Station provisioning and HTTP are pending. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the profile and partition layout.
+#### C3 Wi-Fi station
+
+On the Wi-Fi feature branch, run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the isolated configuration. Then run `idf.py -C firmware -B build/c3-supermini-usb-wifi-rx-tx menuconfig`. Under **C3 Wi-Fi station**, enter the SSID and an 8–63 byte passphrase for the local 2.4 GHz network. Rerun the build command after saving. The build configuration and application image contain the credentials. Use the same application-only flash procedure as the USB controller and substitute the Wi-Fi build directory.
+
+Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
+
+The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 
 The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. Both C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
 

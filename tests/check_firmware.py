@@ -14,9 +14,10 @@ BENCH = {"bench_discover_parse", "bench_scan_parse", "bench_pair_parse", "bench_
          "iohc_oneway_frame", "iohc_reserve_oneway", "iohc_cc1101_send_oneway",
          "iohc_oneway_execute", "iohc_restore_diagnostic_rx", "iohc_command_execute",
          "iohc_command_queue_init", "iohc_command_service_next"}
+WIFI = {"iohc_wifi_station_start", "esp_wifi_start"}
 
 
-def verify(profile, target, pins, bench=False):
+def verify(profile, target, pins, bench=False, wifi=False):
     build = ROOT / "build" / profile
     config = json.loads((build / "config/sdkconfig.json").read_text(encoding="utf-8"))
     actual = tuple(config["IOHC_GPIO_" + pin] for pin in PINS)
@@ -38,6 +39,8 @@ def verify(profile, target, pins, bench=False):
         symbols = {s.name for s in elf.get_section_by_name(".symtab").iter_symbols()}
     if symbols & BENCH != (BENCH if bench else set()):
         raise ValueError(f"{profile}: incorrect bench symbols")
+    if symbols & WIFI != (WIFI if wifi else set()):
+        raise ValueError(f"{profile}: incorrect Wi-Fi symbols")
     expected = "uart_read_bytes" if devkit else "usb_serial_jtag_read_bytes"
     if expected not in symbols or "rf_capture_start" not in symbols:
         raise ValueError(f"{profile}: missing transport or capture")
@@ -54,7 +57,7 @@ if __name__ == "__main__":
     if args.wifi:
         wifi = "c3-supermini-usb-wifi-rx-tx"
         usb = "c3-supermini-usb-rx-tx"
-        verify(wifi, "esp32c3", c3_pins, bench=True)
+        verify(wifi, "esp32c3", c3_pins, bench=True, wifi=True)
         partition = Path("partition_table/partition-table.bin")
         if (ROOT / "build" / wifi / partition).read_bytes() != (ROOT / "build" / usb / partition).read_bytes():
             raise ValueError(f"{wifi}: partition layout differs from {usb}")
