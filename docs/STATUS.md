@@ -48,6 +48,8 @@ The Wi-Fi and USB transmit profiles passed ELF and partition checks. The unconfi
 
 An application-only flash installed the browser build. Chrome loaded and refreshed the page at `http://192.168.64.103/`, and LAN discovery matched all five USB identities and counters. All saved keys and counters survived the flash. USB Wi-Fi status reported `connecting` while the page was reachable. Live movement and the mixed-interface integration checks remain open. [HW-104](EXPERIMENTS.md#hw-104--c3-browser-deployment-and-read-only-lan-check)
 
+The deployed page now labels the slat actions Tilt Up and Tilt Down and uses heavier travel arrows. Browser routing passed against a local stub, and live LAN discovery and USB identity readback passed after the app-only flash. [HW-105](EXPERIMENTS.md#hw-105--browser-direction-labels)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

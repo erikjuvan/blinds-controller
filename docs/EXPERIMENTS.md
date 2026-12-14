@@ -1068,6 +1068,12 @@ The C3 served the exact embedded page at `http://192.168.64.103/`. Chrome opened
 
 The first HTTP connection attempt after the flash timed out. The LAN page and API subsequently responded, while USB `wifi status` reported `connecting` without an address and `http status` reported `ready`. The ARP entry for the serving address matched the C3 MAC. The station status discrepancy remains open. Live command ordering, capture coexistence and recovery from interrupted movement requests are outside this check. Private artifacts are under `captures/local/c3-browser-deployment/` and `build/c3-browser-deployment-verified/`.
 
+## HW-105 — Browser direction labels
+
+2026-12-14. Chrome verified the heavier travel arrows and the two filled tilt triangles at desktop and mobile widths. A local HTTP stub verified that Tilt Up submits `tilt-open` and Tilt Down submits `tilt-close`, including CH6. The configured ESP-IDF v5.5.6 image retained the installation's partition layout. Esptool verified the application-only flash, and the SuperMini reported ELF SHA-256 `c119598b981d292ef5a1bd4e8a08e06ff8612d1a7c96a9a6f089727423adc54d`.
+
+The C3 served the revised page at its existing LAN address. Chrome rediscovered all five identities, and USB readback confirmed their saved IDs, keys and counters matched the pre-flash readback. The radio remained in idle RX. No commands were sent to the blinds during verification.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
