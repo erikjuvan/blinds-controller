@@ -1,13 +1,16 @@
 #include "http_status.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "command_execution.h"
+#include "esp_app_desc.h"
 #include "esp_http_server.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "hex_format.h"
 
 enum {
     STATUS_TIMEOUT_MS = 750,
@@ -137,6 +140,46 @@ static esp_err_t get_channels(httpd_req_t *request)
                                IOHC_ONEWAY_FIRST_CHANNEL + i, &result.channels.channels[i]);
     }
     memcpy(response + length, "]}", sizeof("]}"));
+    return send_json(request, "200 OK", response);
+}
+
+static esp_err_t get_diagnostics(httpd_req_t *request)
+{
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    if (request->content_len || httpd_req_get_url_query_len(request)) {
+        httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Use /api/diagnostics without arguments");
+        return ESP_FAIL;
+    }
+
+    const iohc_command_t command = {.type = IOHC_COMMAND_DIAGNOSTICS};
+    iohc_command_result_t result;
+    if (dispatch(&command, STATUS_TIMEOUT_MS, &result) != HTTP_COMMAND_COMPLETED) {
+        return controller_unavailable(request);
+    }
+    const iohc_command_diagnostics_t *status = &result.diagnostics;
+    char radio[64] = "null";
+    if (status->radio_available) {
+        snprintf(radio, sizeof(radio), "{\"frequency_hz\":%" PRIu32 ",\"marcstate\":%u}",
+                 status->frequency_hz, (unsigned)status->marcstate);
+    }
+    char rssi[16] = "null";
+    if (status->rssi_available) snprintf(rssi, sizeof(rssi), "%d", status->rssi_half_dbm);
+
+    const esp_app_desc_t *app = esp_app_get_description();
+    const char *version = app->version;
+    if (strspn(version, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._+-") != strlen(version)) {
+        version = "unknown";
+    }
+    char sha[sizeof(app->app_elf_sha256) * 2 + 1];
+    encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
+
+    char response[320];
+    snprintf(response, sizeof(response),
+             "{\"radio\":%s,\"rssi_half_dbm\":%s,\"capture\":{\"ready\":%s,\"active\":%s,"
+             "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\"}",
+             radio, rssi, status->capture_ready ? "true" : "false",
+             status->capture_active ? "true" : "false",
+             status->capture_draining ? "true" : "false", status->capture_dropped, version, sha);
     return send_json(request, "200 OK", response);
 }
 
@@ -296,6 +339,7 @@ esp_err_t iohc_http_status_start(void)
         {.uri = "/", .method = HTTP_GET, .handler = get_controls},
         {.uri = "/api/status", .method = HTTP_GET, .handler = get_status},
         {.uri = "/api/channels", .method = HTTP_GET, .handler = get_channels},
+        {.uri = "/api/diagnostics", .method = HTTP_GET, .handler = get_diagnostics},
         {.uri = "/api/command", .method = HTTP_POST, .handler = post_command},
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); ++i) {

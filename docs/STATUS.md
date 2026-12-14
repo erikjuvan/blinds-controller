@@ -52,6 +52,8 @@ The deployed page now labels the slat actions Tilt Up and Tilt Down and uses hea
 
 The latest Wi-Fi build adds a Diagnostics panel below the channel selector. It opens on demand and shows the saved source IDs and last reserved counters for CH1–CH5. Desktop and mobile Chrome checks against a local stub verified default collapse, toggling without requests, refresh and counter updates from transmission replies. The configured firmware built under ESP-IDF v5.5.6 and contains the verified page. The application-only flash preserved all five saved identities and counters. Chrome verified the toggle and live channel records after the flash. [HW-106](EXPERIMENTS.md#hw-106--live-browser-diagnostics) [Browser controls](BUILD.md#browser-controls)
 
+Diagnostics now sits below the control panel. It shows the selected channel's source, counter and latest browser transmission, with a row per channel in CH6. Shared radio, capture, RSSI and firmware fields match the USB diagnostics. Both C3 controller images passed their checks, and all eight native suites passed with and without UndefinedBehaviorSanitizer. Live Chrome and USB checks verified the panel and passive capture updates after the app-only flash. [HW-107](EXPERIMENTS.md#hw-107--browser-and-usb-diagnostics-comparison)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

@@ -6,6 +6,7 @@
 #include "freertos/queue.h"
 #include "iohc_controller_store.h"
 #include "mbedtls/platform_util.h"
+#include "rf_capture.h"
 
 enum { COMMAND_QUEUE_CAPACITY = 4 };
 
@@ -50,6 +51,24 @@ static iohc_command_channels_t read_channels(const iohc_oneway_service_t *servic
     return result;
 }
 
+static iohc_command_diagnostics_t read_diagnostics(const iohc_oneway_service_t *service)
+{
+    iohc_command_diagnostics_t status = {
+        .capture_ready = *service->capture_ready,
+        .capture_active = rf_capture_active(),
+        .capture_draining = *service->capture_stopping,
+        .capture_dropped = rf_capture_statistics().dropped,
+    };
+    status.radio_available = *service->radio_ready && cc1101_state(service->radio, &status.marcstate);
+    if (status.radio_available) {
+        status.frequency_hz = service->tuning->actual.frequency_hz;
+        if (status.marcstate == 13) {
+            status.rssi_available = cc1101_rssi(service->radio, &status.rssi_half_dbm);
+        }
+    }
+    return status;
+}
+
 iohc_command_result_t iohc_command_execute(const iohc_oneway_service_t *service,
                                            const iohc_command_t *command)
 {
@@ -61,6 +80,8 @@ iohc_command_result_t iohc_command_execute(const iohc_oneway_service_t *service,
         return (iohc_command_result_t){.status = iohc_command_read_status(command->status_channel, NULL)};
     case IOHC_COMMAND_CHANNELS:
         return (iohc_command_result_t){.channels = read_channels(service)};
+    case IOHC_COMMAND_DIAGNOSTICS:
+        return (iohc_command_result_t){.diagnostics = read_diagnostics(service)};
     case IOHC_COMMAND_ONEWAY:
         return (iohc_command_result_t){.oneway = iohc_oneway_execute(service, &command->oneway)};
     }

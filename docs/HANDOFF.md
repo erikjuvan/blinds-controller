@@ -30,7 +30,7 @@ Run Codex from the controller checkout on the Linux laptop. Connect **both RF bo
 
 | Device | Expected setup | Linux identification |
 | --- | --- | --- |
-| ESP32-C3 SuperMini with CC1101 | `c3-supermini-usb-wifi-rx-tx`, native USB, 115200 baud, 868950104 Hz programmed. Running browser build ELF SHA-256 `9a6625d052dda8c68d53339337c0e17c26e0b06f8e8370eb8fee5ee1f58c8a7c`. Verified LAN address `http://192.168.64.103/`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. Use `iohc http-status PORT` to check the server. In HW-104, `iohc wifi-status PORT` reported `connecting` despite LAN access. |
+| ESP32-C3 SuperMini with CC1101 | `c3-supermini-usb-wifi-rx-tx`, native USB, 115200 baud, 868950104 Hz programmed. Running browser build ELF SHA-256 `59c32a6e2fd8d7149e288ffffae7e21eccf940aa5dbfae6487e5b1ff6eb5f00c`. Verified LAN address `http://192.168.64.103/`. | Observed on `/dev/ttyACM0`. Match `iohc info` to the profile and running hash. Use `iohc http-status PORT` to check the server. In HW-104, `iohc wifi-status PORT` reported `connecting` despite LAN access. |
 | ESP32 DevKit V1 with CC1101 | `devkit-usb-rx`, CP210x USB bridge, 921600 baud. Independent receive-only monitor at 868994934 Hz programmed with the existing +45 kHz trim. Running ELF SHA-256 `bd31fb6bbb24add4b6df40cf31113aeee608ede0036ad2a482e9aa7d0cbb223e`. | Observed on `/dev/ttyUSB0`. Match the profile and tuning with `iohc`. |
 | ESP32 Wi-Fi relay | Used in the recovery and discovery bench work. The Linux sibling checkout contains `../esp32-blind-relay/relay.py`. HW-086 left motor power on throughout. | Use the current LAN address or hostname. [Relay repository](https://github.com/erikjuvan/esp32-blind-relay) |
 

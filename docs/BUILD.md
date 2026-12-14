@@ -57,6 +57,7 @@ The HTTP server starts with the Wi-Fi station and is available to clients on the
 | --- | --- |
 | `GET /api/channels` | Lists CH1–CH5 with their saved identity status. The read uses local storage and sends no RF. |
 | `GET /api/status?channel=1` | Returns the status for one channel. |
+| `GET /api/diagnostics` | Returns the C3's programmed radio frequency and state, RX RSSI, capture state and drops, firmware version and ELF SHA-256. A radio or RSSI read that is unavailable returns `null`. |
 | `POST /api/command?channel=1&action=stop` | Requests an RF command. Send an empty body and the header `X-IOHC-Command: 1`. |
 
 Discovery and status list identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP server returns 503 if a status read takes more than 750 ms.
@@ -73,7 +74,7 @@ Clients can send `X-IOHC-Request-ID` with a fresh 32-character lowercase hex val
 
 Open the C3's LAN IPv4 address in a browser using HTTP. Choose CH1–CH5 for an individual blind or CH6 All blinds for a group action. The page uses the saved channel identities and sends one request per eligible channel in order. **Tilt Up** tilts the slats toward open. **Tilt Down** tilts them toward closed.
 
-Open **Diagnostics** below the channel selector to see the saved source ID and last reserved counter for CH1–CH5. The panel starts collapsed and uses the discovery response already loaded by the page. **Refresh channels** reads the latest values from the C3, including changes made through USB.
+Open **Diagnostics** below the movement and tilt controls to see the selected channel's source ID, last reserved counter and latest transmission result in this browser session. CH6 lists these fields for all five channels. The shared radio frequency and state, capture state and drops, RX RSSI, and firmware version and hash appear beneath the channel details. The panel starts collapsed. Opening it or using **Refresh channels** while it is open reads the shared controller snapshot. **Refresh channels** also reads the current saved identities and counters, including changes made through USB. One-way keys remain available through USB.
 
 STOP remains available while movement or tilt is active. It finishes the current HTTP request, skips any remaining movement requests and then sends STOP to the original target. On CH6 that means every channel with a saved identity. The result list shows the transmitter outcome for each channel. It cannot verify that a motor moved or stopped. The page sends a new request ID with each command and shows an unconfirmed result if the response is lost.
 
