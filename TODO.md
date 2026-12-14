@@ -1,10 +1,13 @@
 # TODO
 
+## In progress
+
+- [ ] Serve a basic browser control page from the C3 over HTTP. Provide UP, STOP, DOWN, CW and CCW controls for CH1–CH5 and CH6 All blinds. Use the local HTTP API and apply each CH6 action to all five enrolled channels. Branch `feature/c3-browser-controls`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
 
-- [ ] Serve a basic browser control page from the C3 over HTTP. Provide UP, STOP, DOWN, CW and CCW controls for CH1–CH5 and CH6 All blinds. Use the local HTTP API and apply each CH6 action to all five enrolled channels.
 - [ ] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot.
 
 [Current firmware boundaries and rationale](docs/ONE_WAY_QA.md#q19-can-the-c3-accept-commands-from-usb-and-a-future-http-interface)
