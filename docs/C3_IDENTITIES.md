@@ -1,14 +1,14 @@
 # C3 enrolled channel identities
 
-Live USB readback completed at `2026-12-14T12:53:33Z`. The IDs match the verified enrollments in [project status](STATUS.md#verified-baseline).
+Live USB readback completed at `2026-12-14T13:10:00Z`. The IDs match the verified enrollments in [project status](STATUS.md#verified-baseline).
 
 | Channel | Blind | Source ID (hex) | Key (hex) | Last reserved counter (decimal) |
 | --- | --- | --- | --- | ---: |
-| CH1 | 1 | `47B1A5` | `D4BB988860E45113D33CD8DFAA853B7A` | 42 |
-| CH2 | 2 | `59D0FB` | `13940C8FBB3449CD6F4819FD0C84EA6D` | 62 |
-| CH3 | 3 | `689A9D` | `66FC66174B2BFCCDC150DB3F16B9AD54` | 46 |
-| CH4 | 4 | `52F807` | `5137311B50856A01810176CEED225ADC` | 30 |
-| CH5 | 5 | `51039D` | `537808B90B1E51D04AE131E63FAE3BFA` | 84 |
+| CH1 | 1 | `47B1A5` | `D4BB988860E45113D33CD8DFAA853B7A` | 45 |
+| CH2 | 2 | `59D0FB` | `13940C8FBB3449CD6F4819FD0C84EA6D` | 63 |
+| CH3 | 3 | `689A9D` | `66FC66174B2BFCCDC150DB3F16B9AD54` | 47 |
+| CH4 | 4 | `52F807` | `5137311B50856A01810176CEED225ADC` | 31 |
+| CH5 | 5 | `51039D` | `537808B90B1E51D04AE131E63FAE3BFA` | 85 |
 
 The counters are snapshots of the last values reserved in the C3's NVS. A new command can advance its counter even if transmission fails. Refresh the snapshot after using the controller.
 
