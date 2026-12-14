@@ -16,7 +16,7 @@ The Situo sources are handset identities, and `A38F05` is blind 5's separately o
 
 The short-preamble first trial and the long-preamble command check before enrollment both produced no movement. The long-preamble image plus a fresh enrollment then worked. The capture confirms the difference in preamble and the successful outcome. It leaves open whether the longer preamble, enrollment timing or both accounted for the difference. [Side-by-side comparison](EXPERIMENTS.md#what-changed-between-the-two-one-way-attempts)
 
-All five individual C3 channels now have verified UP and STOP with all drives powered. CH6 group control, favorite, position feedback and two-way enrollment are open. C3 tilt is supported by the bench build and was outside this channel trial.
+All five individual C3 channels now have verified UP and STOP with all drives powered. The panel supports CH6 group control, with intermittent STOP documented below. Favorite, position feedback and two-way enrollment are open. C3 tilt is supported by the bench build and was outside this channel trial.
 
 The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) maps the original handset gestures to blind 5 motion and the captured RF payloads.
 
@@ -28,6 +28,10 @@ The one-way operations now use a transport-independent service. USB still invoke
 
 The desktop panel on `develop` provides explicit CH1–CH5 selection, per-channel diagnostics and a separate programming setup tab. All 34 host tests passed under Xvfb, including button routing, channel locking, queued STOP and programming confirmation. A passive panel check read the correct identity and counter on each channel. During HW-100, the operator confirmed that CH2 and CH4 each raised and stopped only their matching blind through the panel. The DevKit decoded all four commands. In the subsequent manual test, CH2 was intermittently responsive and CH3 initially did not respond. Both then passed an instrumented retest without handset use during the pass. The original misses were not recorded and their cause remains open. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Hardware check](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
 
+## CH6 group control
+
+CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit result. The host suite has 40 tests, including group routing, partial failures and STOP cancellation. Blind 3 missed group STOP after UP in HW-101. In HW-103 all five stopped after UP, and blind 1 continued to its lower limit in the DOWN pass. In both misses, the DevKit decoded and authenticated the expected STOP. The cause remains open. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Two-second retest](EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
+
 ## Verification
 
 The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.
@@ -37,6 +41,12 @@ The post-HW-086 audit built all three ESP-IDF 5.5.6 profiles and passed the ELF 
 Offline replay of HW-086 reproduced the saved decode exactly from 670 capture blocks. It recovered 37 CRC-valid frames, including 31 from the C3 and six from the Situo. The replay verified C3 enrollment traffic and the UP/STOP sequence progression through 12. The motor behavior comes from the operator's physical observations in HW-086. No RF transmit command, motor power change or flash was performed during this audit. [Test coverage](TEST_PLAN.md#one-way-controller-regression-checks) · [Running firmware details](HANDOFF.md#what-to-connect)
 
 ## Experiment history
+
+**2026-12-14.** [HW-103](EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks) verified CH6 UP and STOP on all five blinds. All five descended in the DOWN pass, and blind 1 reached its lower limit despite an authenticated STOP at the monitor. The remaining four stopped.
+
+**2026-12-14.** [HW-102](EXPERIMENTS.md#hw-102--individual-ch3-down-and-stop-at-five-seconds) verified single-channel CH3 DOWN and STOP about five seconds apart. This leaves the cause of the earlier group STOP miss open.
+
+**2026-12-14.** [HW-101](EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) verified CH6 UP motion on all five blinds. CH3 missed or did not act on STOP despite valid RF at the DevKit. The other four stopped.
 
 **2026-12-14.** [HW-100](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb) verified channel selection, UP and STOP through the Python panel on CH2 and CH4, with all five drives powered.
 

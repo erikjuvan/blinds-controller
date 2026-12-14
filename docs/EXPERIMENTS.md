@@ -1036,6 +1036,30 @@ In the subsequent manual desktop check, the operator reported partial response o
 
 At about 10:08 UTC, the operator repeated the checks directly in the desktop panel with all drives powered and without using the Situo during this pass. CH2 rose, stopped on command, then descended to its lower limit and stopped there. CH3 rose and stopped, then descended and stopped on command. The DevKit decoded CRC-valid copies of every action, at CH2 counters 49–51 and CH3 counters 30–33. The capture completed with 103 blocks and zero reported drops or rearm errors. The monitor returned to idle RX. Raw capture and final decode are under `captures/local/c3-multi-channel-panel-20261214T100745Z/`. The initial intermittent behavior did not recur. If it returns, record the direction and available travel, panel result and counter, DevKit decode and motor response before trying the handset.
 
+## HW-101 — First CH6 group UP and STOP
+
+2026-12-14, about 10:22 UTC. All five drives were powered and in view. The operator left the Situo untouched. The test invoked the CH6 UP and STOP buttons in the desktop panel. CH6 used the five saved C3 identities on the existing HW-099 firmware. The C3 reported four RF copies of each command, and the DevKit decoded all ten actions. All five blinds rose. Blinds 1, 2, 4 and 5 stopped on command. Blind 3 continued to its upper limit. The group STOP check remains open.
+
+The host measured 756 ms from the UP click to the last C3 reply and 757 ms from the STOP click to the last C3 reply. The DevKit measured 531 ms from the first decoded UP on CH1 to the first decoded UP on CH5 and 562 ms across the corresponding STOP frames. These are command timings. For CH3, the first decoded STOP came about 1.035 s after its first decoded UP. Earlier successful individual CH3 checks in HW-100 had about 2.724 s from UP to STOP and 4.213 s from DOWN to STOP. This difference gives a testable timing hypothesis. Physical motion timing was not measured.
+
+The DevKit decoded three copies of CH3 STOP at counter 35. They matched the expected payload and authenticated against the saved CH3 key. All 29 decoded command copies across the group also authenticated against their corresponding keys. The DevKit recorded 151 blocks with zero reported drops or rearm errors. Its capture confirms the frames at the monitor's location. Whether blind 3 received them remains unknown. Final C3 counters were 26, 53, 35, 21 and 75. A private USB backup was refreshed and both boards returned to idle RX. Raw capture, decode and timed panel events are under `captures/local/c3-ch6-group-control-20261214T102120Z/`.
+
+## HW-102 — Individual CH3 DOWN and STOP at five seconds
+
+2026-12-14, about 10:36 UTC. Blind 3 started at its upper limit after HW-101. All five drives remained powered. A Linux USB protocol error during preflight prevented the panel from reading the C3. Resetting the C3 native USB device restored access. Readback confirmed the same firmware, CH3 identity, counter 35 and idle RX before transmitting.
+
+The test invoked DOWN and STOP in the individual CH3 panel with a nominal five-second interval. The operator confirmed only blind 3 descended and that it stopped on the C3 command. The C3 reported four copies of each action. At the DevKit, the first decoded STOP followed the first decoded DOWN by 4.970 s. The DevKit decoded two CRC-valid DOWN copies at counter 36 and four CRC-valid STOP copies at 37. The recording completed with 26 blocks and zero reported drops or rearm errors. Raw capture, decode and timed panel events are under `captures/local/c3-ch6-group-control-20261214T103451Z/`.
+
+This confirms individual CH3 control with the longer interval. The prior group trial differed in direction, elapsed time and transmissions on other channels. It remains open whether the earlier miss was due to timing, reception or another factor. A matched CH3-only trial in the same direction with an interval near one second would help test the timing hypothesis.
+
+## HW-103 — CH6 two-second UP and DOWN checks
+
+2026-12-14, about 10:37 UTC. With all five drives powered, the test invoked CH6 UP and STOP two seconds apart and paused for the physical observation. The operator confirmed all five rose and stopped. The test then invoked CH6 DOWN and STOP two seconds apart. All five descended. Blinds 2–5 stopped on command. Blind 1 continued to its lower limit.
+
+The C3 reported four copies for each of the 20 individual actions. The DevKit decoded every action and all 63 decoded copies authenticated with their saved keys. Across both passes, the first decoded STOP frames spanned 558–562 ms from CH1 to CH5. Per-blind movement-to-STOP intervals measured 1.940–2.029 s. For blind 1, the first decoded STOP followed the first decoded DOWN by 1.999 s. The DevKit recovered three valid copies of that STOP at counter 30 with the same execute payload and copy cadence as the successful UP STOP at counter 28. This confirms transmission at the monitor and leaves reception or acceptance at blind 1 open. The earlier CH3 STOP miss in HW-101 did not recur here. Two seconds did not eliminate group STOP misses.
+
+The capture closed with 302 blocks and zero reported drops or rearm errors. Final C3 counters were 30, 57, 41, 25 and 79. Both boards returned to idle RX and the private identity backup was refreshed. Raw capture, decode and timed panel events are under `captures/local/c3-ch6-group-control-20261214T103714Z/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
