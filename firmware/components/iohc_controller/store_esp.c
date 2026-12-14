@@ -7,6 +7,12 @@
 #include "mbedtls/platform_util.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
+#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+#include "mbedtls/hmac_drbg.h"
+#endif
 
 enum {
     RECORD_VERSION = 1,
@@ -21,17 +27,42 @@ enum {
 static const char record_namespace[] = "iohc_ctrl";
 static const char record_name[] = "enrollment";
 static bool rf_entropy_available;
+#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+static mbedtls_hmac_drbg_context identity_rng;
+static bool identity_rng_ready;
+
+esp_err_t iohc_store_seed_identity_rng(void)
+{
+    uint8_t seed[48];
+    bootloader_random_enable();
+    esp_fill_random(seed, sizeof(seed));
+    bootloader_random_disable();
+    mbedtls_hmac_drbg_init(&identity_rng);
+    const int result = mbedtls_hmac_drbg_seed_buf(
+        &identity_rng, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), seed, sizeof(seed));
+    mbedtls_platform_zeroize(seed, sizeof(seed));
+    identity_rng_ready = result == 0;
+    if (!identity_rng_ready) mbedtls_hmac_drbg_free(&identity_rng);
+    return identity_rng_ready ? ESP_OK : ESP_FAIL;
+}
+#endif
 
 void iohc_store_use_rf_entropy(void)
 {
     rf_entropy_available = true;
 }
 
-static void fill_identity_random(void *data, size_t size)
+static esp_err_t fill_identity_random(void *data, size_t size)
 {
+#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+    if (!identity_rng_ready) return ESP_ERR_INVALID_STATE;
+    return mbedtls_hmac_drbg_random(&identity_rng, data, size) == 0 ? ESP_OK : ESP_FAIL;
+#else
     if (!rf_entropy_available) bootloader_random_enable();
     esp_fill_random(data, size);
     if (!rf_entropy_available) bootloader_random_disable();
+    return ESP_OK;
+#endif
 }
 
 enum {
@@ -121,12 +152,14 @@ esp_err_t iohc_prepare_enrollment(iohc_controller_t *controller, const uint8_t o
     size_t size = sizeof(record);
     result = nvs_get_blob(handle, pending_name, record, &size);
     if (result == ESP_ERR_NVS_NOT_FOUND) {
-        fill_identity_random(record + KEY_OFFSET, IOHC_KEY_SIZE);
-        if (iohc_controller_init(controller, own, target, record + KEY_OFFSET, false, false,
-                                 iohc_esp_encrypt_block)) {
-            result = write_record(handle, pending_name, controller);
-        } else {
-            result = ESP_ERR_INVALID_ARG;
+        result = fill_identity_random(record + KEY_OFFSET, IOHC_KEY_SIZE);
+        if (result == ESP_OK) {
+            if (iohc_controller_init(controller, own, target, record + KEY_OFFSET, false, false,
+                                     iohc_esp_encrypt_block)) {
+                result = write_record(handle, pending_name, controller);
+            } else {
+                result = ESP_ERR_INVALID_ARG;
+            }
         }
     } else if (result == ESP_OK &&
                (size != sizeof(record) || record[VERSION_OFFSET] != RECORD_VERSION ||
@@ -213,10 +246,12 @@ esp_err_t iohc_reserve_oneway(unsigned channel, bool programming, iohc_oneway_id
     result = read_oneway_record(handle, name, record);
     if (result == ESP_ERR_NVS_NOT_FOUND && programming) {
         record[0] = RECORD_VERSION;
-        fill_identity_random(record + ONEWAY_ADDRESS, IOHC_NODE_SIZE + IOHC_KEY_SIZE);
-        /* Keep the locally generated address outside the known Situo group range. */
-        record[ONEWAY_ADDRESS] = (record[ONEWAY_ADDRESS] & 0x3f) | 0x40;
-        result = check_new_address(handle, channel, record + ONEWAY_ADDRESS);
+        result = fill_identity_random(record + ONEWAY_ADDRESS, IOHC_NODE_SIZE + IOHC_KEY_SIZE);
+        if (result == ESP_OK) {
+            /* Keep the locally generated address outside the known Situo group range. */
+            record[ONEWAY_ADDRESS] = (record[ONEWAY_ADDRESS] & 0x3f) | 0x40;
+            result = check_new_address(handle, channel, record + ONEWAY_ADDRESS);
+        }
     }
 
     if (result == ESP_OK) {

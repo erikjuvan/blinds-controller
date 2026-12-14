@@ -58,6 +58,8 @@ The live C3 integration trial passed on CH5. USB and HTTP tilts used consecutive
 
 The HW-108 TCP connection delay was reproduced on Linux each time the old USB transport opened the C3. The host now clears DTR and RTS together on the Espressif native USB port. Six reopen cycles preserved C3 uptime, and all 15 HTTP connections completed in under 19 ms. The onboard firmware remained the HW-107 build. [HW-109](EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
 
+The opt-in minimum Wi-Fi modem sleep test image is installed on the C3. USB confirmed the active mode and all five identities, keys and counters. LAN readback confirmed the browser and channel status. The idle-current comparison and physical STOP timing are pending. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

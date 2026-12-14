@@ -47,6 +47,8 @@ Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the
 
 Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
 
+For a power comparison, enable **Enable minimum Wi-Fi modem sleep** under **C3 Wi-Fi station** in `menuconfig`, rebuild the Wi-Fi profile, and flash the application only. The option defaults off. When online, `iohc wifi-status PORT` reports the active mode as `power_save` (`none` or `min_modem`). The opt-in build seeds a SHA-256 HMAC DRBG for new controller identities and keys from the ESP32-C3 SAR ADC entropy source before Wi-Fi starts. Use the same access point and measurement window for the comparison. [Power-saving test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 
 #### HTTP channel status

@@ -12,4 +12,11 @@ config IOHC_WIFI_PASSWORD
     help
         WPA2 or WPA3 network passphrase, 8 to 63 bytes.
 
+config IOHC_WIFI_MIN_MODEM_SLEEP
+    bool "Enable minimum Wi-Fi modem sleep"
+    default n
+    help
+        Keep the station associated while allowing its modem to sleep between
+        access-point DTIM beacons. Incoming requests may take longer after idle.
+
 endmenu

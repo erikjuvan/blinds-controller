@@ -6,6 +6,9 @@
 /* Set from the application task after the RF subsystem starts. */
 void iohc_store_use_rf_entropy(void);
 
+/* Seed the identity generator from the SAR ADC before starting Wi-Fi. */
+esp_err_t iohc_store_seed_identity_rng(void);
+
 /* Call after initializing NVS. A missing record returns ESP_ERR_NVS_NOT_FOUND. */
 esp_err_t iohc_load_enrollment(iohc_controller_t *controller);
 

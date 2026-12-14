@@ -1115,6 +1115,16 @@ The production fix passed six open and close cycles alternating the stable symli
 
 The private timing scripts, scoped network headers, neighbor changes, and host association state are in `captures/local/c3-wifi-connection-delays-20261214T210141Z/`.
 
+## HW-110 — Minimum Wi-Fi modem sleep test image
+
+2026-12-14. Built the configured C3 Wi-Fi profile with ESP-IDF v5.5.6 and minimum Wi-Fi modem sleep enabled. The option defaults off. The test image seeds a SHA-256 HMAC DRBG for identity creation from hardware entropy before Wi-Fi starts. The existing NVS layout is unchanged. The live partition table matched the build, and esptool wrote and verified only the 902,688-byte application at `0x10000`. USB confirmed ELF SHA-256 `7104b779f796001699ba3ba29d7cff7af144664db587c0b8f9c41c64bb169533`, active `min_modem`, and the same IPv4 address. All five saved IDs, keys and counters matched the private pre-flash readback. The browser, diagnostics endpoint and all five HTTP channel records were reachable.
+
+A three-second passive RF capture recorded 438 blocks with zero drops or rearm errors and returned to inactive capture. Both Wi-Fi configurations built successfully. All eight native suites and 44 Python host tests passed.
+
+The same Linux host made three fresh HTTP requests to `/api/status?channel=1` in each mode, with 30 seconds between requests. All six succeeded. Total times were 296, 12 and 17 ms on the baseline and 157, 59 and 93 ms with minimum modem sleep. The first baseline request followed the pre-flash partition read and reset. The access point beacon and DTIM intervals were outside this check.
+
+Private bench readbacks and HTTP timing data are under `captures/local/c3-wifi-min-modem/` in the main checkout. The previous application used for the baseline matches the rollback image under `build/c3-browser-diagnostics-parity-verified/`. The current comparison with USB disconnected, AP reconnect, new identity creation and physical STOP timing remain to be tested.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
