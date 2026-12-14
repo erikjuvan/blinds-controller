@@ -1,10 +1,13 @@
 # TODO
 
+## In progress
+
+- [ ] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot. Branch `feature/c3-wifi-verification`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
 
-- [ ] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot.
 
 [Current firmware boundaries and rationale](docs/ONE_WAY_QA.md#q19-can-the-c3-accept-commands-from-usb-and-a-future-http-interface)
 
