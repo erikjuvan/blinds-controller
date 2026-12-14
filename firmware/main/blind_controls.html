@@ -58,6 +58,14 @@
     .buttons { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: .45rem; }
     .buttons button { min-height: 4.5rem; display: grid; place-content: center; gap: .15rem; }
     .icon { font-size: 1.25rem; line-height: 1; }
+    .travel-arrow {
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-inline: auto;
+      background: currentColor;
+      clip-path: polygon(50% 0, 100% 48%, 66% 48%, 66% 100%, 34% 100%, 34% 48%, 0 48%);
+    }
+    .travel-arrow.down { transform: rotate(180deg); }
     .stop { background: #fff0ec; color: #922f26; border-color: #e9bfb7; }
     .stop:hover:enabled { background: #ffdfd8; border-color: #922f26; }
     .feedback { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.15rem; }
@@ -97,16 +105,16 @@
         <fieldset>
           <legend>Movement</legend>
           <div class="buttons">
-            <button type="button" data-action="up" disabled><span class="icon" aria-hidden="true">↑</span>UP</button>
+            <button type="button" data-action="up" disabled><span class="travel-arrow" aria-hidden="true"></span>UP</button>
             <button type="button" class="stop" data-action="stop" disabled><span class="icon" aria-hidden="true">■</span>STOP</button>
-            <button type="button" data-action="down" disabled><span class="icon" aria-hidden="true">↓</span>DOWN</button>
+            <button type="button" data-action="down" disabled><span class="travel-arrow down" aria-hidden="true"></span>DOWN</button>
           </div>
         </fieldset>
         <fieldset>
           <legend>Slat tilt</legend>
           <div class="buttons">
-            <button type="button" data-action="tilt-close" aria-label="CW, tilt toward closed" disabled><span class="icon" aria-hidden="true">↻</span>CW</button>
-            <button type="button" data-action="tilt-open" aria-label="CCW, tilt toward open" disabled><span class="icon" aria-hidden="true">↺</span>CCW</button>
+            <button type="button" data-action="tilt-open" disabled><span class="icon" aria-hidden="true">▲</span>Tilt Up</button>
+            <button type="button" data-action="tilt-close" disabled><span class="icon" aria-hidden="true">▼</span>Tilt Down</button>
           </div>
         </fieldset>
       </div>
@@ -128,7 +136,7 @@
     const availability = document.getElementById("availability");
     const message = document.getElementById("message");
     const results = document.getElementById("results");
-    const labels = {up: "UP", stop: "STOP", down: "DOWN", "tilt-close": "CW", "tilt-open": "CCW"};
+    const labels = {up: "UP", stop: "STOP", down: "DOWN", "tilt-open": "Tilt Up", "tilt-close": "Tilt Down"};
     const sendResults = {sent: "Sent", channel_busy: "Channel busy", timeout: "RF timeout", radio_error: "Radio error"};
     const rejections = {
       requires_idle_capture_at_868950000: "capture must be idle at 868.95 MHz",
