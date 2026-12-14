@@ -1,5 +1,9 @@
 # TODO
 
+## In progress
+
+- [ ] Rename the browser slat controls to Tilt Up and Tilt Down with filled triangles. Make the UP and DOWN travel arrows more prominent. Branch `feature/c3-browser-direction-labels`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
