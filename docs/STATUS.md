@@ -36,7 +36,9 @@ CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit 
 
 ## Verification
 
-The Wi-Fi feature branch now has menuconfig station credentials, reconnect handling and the `iohc wifi-status` USB diagnostic. Both C3 controller images passed ELF checks, including station-code isolation, and their partition tables match byte for byte. The Wi-Fi image is 833,936 bytes and leaves 214,640 bytes in the application partition. Seven native suites and all 42 Python tests passed. Live network association and reconnect still need a configured hardware check. The next implementation checkpoint is the authenticated HTTP adapter. [Build and verification commands](BUILD.md#c3-wi-fi-station)
+The Wi-Fi feature branch has menuconfig station credentials, reconnect handling and the `iohc wifi-status` USB diagnostic. Both C3 controller images passed ELF checks, including station-code isolation, and their partition tables match byte for byte. The configured Wi-Fi image is 833,968 bytes and leaves 214,608 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
+
+After an application-only flash, the C3 joined the local Wi-Fi, obtained an IPv4 address and replied to host ICMP. It joined again after a C3 reboot. The Python panel read all five channel records, the IDs, keys and counters matched the pre-flash readback, and passive USB capture worked while the station was online. Recovery from a dropped access-point link while the C3 stays powered remains to be tested. The next implementation checkpoint is the authenticated HTTP adapter. [Running firmware](HANDOFF.md#what-to-connect)
 
 The three USB profiles are `devkit-usb-rx`, `c3-supermini-usb-rx` and `c3-supermini-usb-rx-tx`. All three built and passed ELF checks for the reported profile, transport, pins and controller isolation. The partition tables match the previous builds. The build script accepts only these names, and all 41 Python host tests passed. [Firmware profiles](BUILD.md#firmware-profiles)
 
