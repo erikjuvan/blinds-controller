@@ -1,10 +1,12 @@
 # TODO
 
+## In progress
+
+- [ ] Investigate intermittent TCP connection delays and timeouts before the C3 receives an HTTP request. Reproduce with read-only requests and collect TCP handshake timing, ARP state and access-point events. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration) Branch `feature/c3-wifi-connection-delays`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
-
-- [ ] Investigate intermittent TCP connection delays and timeouts before the C3 receives an HTTP request. Reproduce with read-only requests and collect TCP handshake timing, ARP state and access-point events. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration)
 
 [Current firmware boundaries and rationale](docs/ONE_WAY_QA.md#q19-can-the-c3-accept-commands-from-usb-and-a-future-http-interface)
 
