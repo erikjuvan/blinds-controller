@@ -20,7 +20,9 @@ Read `PROJECT_SPEC.md` for the complete project requirements.
 - Create a dedicated feature branch from `develop` for each task. Keep an existing feature checkout dedicated to its current task and start new tasks in a separate worktree.
 - Use a separate worktree by default. Reuse a clean `develop` checkout only with a specific, documented reason. Do not stash an active feature to switch tasks.
 - Track active tasks under **In progress** in `TODO.md` on `develop` and record the feature branch name. Find the branch’s local checkout with `git worktree list`.
+- Preserve a TODO item's wording and recorded branch name when moving it between states. If the wording or scope needs to change, prefer appending the clarification or scope change to the existing item. Rewrite the item when necessary.
 - After feature verification, merge from a clean checkout of `develop`, wherever it lives. If that checkout has local changes, leave the feature ready to merge and keep its worktree. After merging, move the TODO item to **Completed**, remove the feature worktree, and finish on the merged `develop`.
+- Keep completed items newest first. Insert each newly completed item at the top of **Completed**. If it belongs to an existing group in that section, insert it at the top of that group.
 
 ## Prompt classification
 User prompts may contain the following prefixes:
