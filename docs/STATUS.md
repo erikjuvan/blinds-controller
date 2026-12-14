@@ -34,9 +34,9 @@ CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit 
 
 ## Verification
 
-The three USB profiles are now `devkit-usb-rx`, `c3-supermini-usb-rx` and `c3-supermini-usb-rx-tx`. All three built and passed ELF checks for the reported profile, transport, pins and controller isolation. Their partition tables match the previous builds byte for byte. Seven native suites and all 40 Python host tests passed, including compatibility with the earlier USB profile names. [Firmware profiles](BUILD.md#firmware-profiles)
+The three USB profiles are `devkit-usb-rx`, `c3-supermini-usb-rx` and `c3-supermini-usb-rx-tx`. All three built and passed ELF checks for the reported profile, transport, pins and controller isolation. The partition tables match the previous builds. The build script accepts only these names, and all 41 Python host tests passed. [Firmware profiles](BUILD.md#firmware-profiles)
 
-The updated Python panel read all five channel records from the installed C3 firmware under its original profile name. The installed DevKit timed out on a passive USB `info` query at 921600 and 115200 baud. Hardware checks of the rebuilt images are pending.
+Both boards were flashed application-only and reported the expected image hashes. The Python panel read all five C3 channels, and their IDs, keys and counters matched the pre-flash readback. Both radios passed passive capture start and stop and returned to idle RX. On the DevKit, opening directly at 921600 sometimes timed out. The host now opens at 115200, waits 0.5 seconds and switches to 921600 on the same connection. Three fresh connections passed the passive check. The C3 image includes the dispatcher branch, with motor movement testing pending. [Running firmware](HANDOFF.md#what-to-connect) · [C3 identity snapshot](C3_IDENTITIES.md)
 
 The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.
 

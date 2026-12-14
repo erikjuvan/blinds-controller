@@ -8,7 +8,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 from iohc_toolkit.analyzer import summarize
 from iohc_toolkit.capture import Recorder, export, load_records
@@ -236,7 +236,6 @@ class FakeSerial:
 class ScanLink:
     def __init__(self, devkit=False):
         self.devkit = devkit
-        self.legacy_profile = False
         self.hz = 868995000 if devkit else 868950000
         self.active = False
         self.buffer = bytearray()
@@ -260,9 +259,7 @@ class ScanLink:
     def request(self, cmd, observe=None, timeout=4):
         self.commands.append(cmd)
         if cmd == "info":
-            profiles = ("supermini-bench", "devkit-rx") if self.legacy_profile else (
-                "c3-supermini-usb-rx-tx", "devkit-usb-rx")
-            return dict(profile=profiles[self.devkit],
+            return dict(profile="devkit-usb-rx" if self.devkit else "c3-supermini-usb-rx-tx",
                         schema=1, radio_ready=True, capture_ready=True, bench_scan=self.supported)
         if cmd.startswith("radio frequency "):
             assert not self.active
@@ -326,7 +323,6 @@ class DiscoveryScanTests(unittest.TestCase):
         self.assertEqual([f["raw_hex"] for f in frames], [w.hex() for w in wires])
 
     def test_monitor_reply_stops_attempts_and_restores_frequency(self):
-        self.c3.legacy_profile = self.devkit.legacy_profile = True
         self.devkit.pending = [at_clock(SYNC + cells(with_crc(bytes.fromhex("c80011223344556629"))))]
         self.assertEqual(self.scan("--monitor-port", "DEV", "--monitor-hz", "868295000",
                                    "--attempts", "3"), 0)
@@ -386,6 +382,20 @@ class DiscoveryScanTests(unittest.TestCase):
 
 
 class SerialTests(unittest.TestCase):
+    @patch("iohc_toolkit.transport.time.sleep")
+    @patch("iohc_toolkit.transport.serial.Serial")
+    def test_devkit_switches_to_app_rate_after_open(self, serial_port, sleep):
+        events = []
+        device = serial_port.return_value
+        device.open.side_effect = lambda: events.append("open")
+        sleep.side_effect = lambda _seconds: events.append("settle")
+        with patch.object(type(device), "baudrate", new_callable=PropertyMock, create=True) as baud:
+            baud.side_effect = lambda rate: events.append(rate)
+            with SerialLink("DEVKIT", baudrate=921600):
+                serial_port.assert_called_once_with(baudrate=115200, timeout=0.1, write_timeout=2)
+        self.assertEqual(events, ["open", "settle", 921600])
+        device.close.assert_called_once_with()
+
     @patch("iohc_toolkit.cli.SerialLink")
     def test_devkit_uart_rate(self, serial_link):
         serial_link.return_value.__enter__.return_value.request.return_value = {"ok": True}
