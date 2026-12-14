@@ -1014,6 +1014,16 @@ A temporary adoption build (`c6a1f761a024569361d1ce725a56f200f5af29414239654ccb8
 
 The DevKit decoded both enrollment frame types and each C3 UP/STOP action. Its recording completed with 713 blocks, zero gaps, zero wire fragments and zero reported drops or rearm errors. Success with a fresh identity at the same placement supports an identity-specific explanation for HW-097. It cannot separate the address, key, initial sequence, prior motor association state or a transient reception difference. The current five-channel credentials and counters were saved privately. Originals and decodes are under `captures/local/c3-blind3-identity-compare-20261214T085729Z/`. The one-off trial utility is preserved on `feature/c3-ch3-identity-trial` at `d687b20`.
 
+## HW-099 — Shared one-way command service through USB
+
+2026-12-14, about 09:38–09:42 UTC. The application-only upgrade to C3 ELF `16823c80b5f783115296eb85da5532afc5285a5c887a4bbf66905767e467eb5e` preserved all five IDs, keys and counters. The C3 remained at 868950104 Hz. The DevKit monitored independently at 868994934 Hz. The USB grammar and reply schema were unchanged. Passive C3 capture start and stop left counters unchanged and restored idle RX. All five drives remained powered and the Situo was untouched during the RF checks.
+
+The operator confirmed the five directed UP/STOP checks each moved only their matching blind, in order CH1 through CH5. The DevKit decoded both actions on each channel at counters 17/18, 13/14, 7/8, 7/8 and 55/56 respectively. CH1 then opened blind 1 programming with `0x2E` at counter 19. The DevKit decoded the CH2 programming gesture at counters 15/16. The operator saw the jog on blind 1 and confirmed CH2 UP/STOP at counters 17/18 worked on blinds 1 and 2 alone.
+
+The C3 reported transmitting the second CH1 opener at counter 20 and the removal gesture on CH2 at 19/20. The operator saw both jogs on blind 1. The initial cleanup movement at CH2 counters 21/22 was unobserved by the operator. On the authorized repeat at 23/24, only blind 2 rose and stopped. The C3 rebooted and readback matched the expected identities and final counters 20, 24, 8, 8 and 56. A refreshed five-identity backup was saved privately. No motor power was switched and both boards returned to idle RX.
+
+The first DevKit session ended after a capture-statistics timeout, with 219 blocks and one wire fragment. It confirmed the five individual checks, first opener, CH2 add and the two-blind movement. The second opener and removal fall outside the independent decode and are supported by the C3 replies and physical observations. A fresh DevKit session decoded both cleanup checks and closed normally with 340 blocks and zero wire fragments. Private recordings and command results are under `captures/local/c3-command-service-20261214T093804Z/` and `captures/local/c3-command-service-20261214T094108Z/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

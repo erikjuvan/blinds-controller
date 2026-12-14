@@ -18,7 +18,7 @@
 
 ## C3 control over Wi-Fi
 
-- [ ] Finish hardware verification of the shared one-way command service on `feature/c3-shared-command-service`. The typed request and structured result are implemented and covered by native tests. Verify normal USB movement and programming before merging.
+- [x] Extract the shared one-way command service and verify the existing USB interface. Validate movement on all five channels, C3 programming and counter persistence before merge. [HW-099](docs/EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb)
 - [ ] Give USB and HTTP a shared execution path that serializes access to the CC1101, RMT capture and the stored identity. Keep the existing USB commands and response format working with the Python tools.
 - [ ] Add an opt-in `supermini-wifi` build profile with station-mode provisioning, an authenticated HTTP API and USB diagnostics. Keep the current build profiles selectable. Check binary size and preserve the NVS partition layout. Make identity generation use the active Wi-Fi entropy source while Wi-Fi runs. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 - [ ] Expose channel discovery, status, UP, DOWN, STOP and both tilt directions over HTTP. Keep PROG an explicit enrollment operation. Map an RF send result to transmission status and use the same enrolled C3 identities across interfaces.
