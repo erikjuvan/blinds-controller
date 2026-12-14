@@ -1,5 +1,9 @@
 # TODO
 
+## In progress
+
+- [ ] Match the USB diagnostic fields in the browser, show identity and transmission details per channel, and move Diagnostics below the control panel. Branch `feature/c3-browser-diagnostics-parity`.
+
 ## Open tasks
 
 ### C3 control over Wi-Fi
