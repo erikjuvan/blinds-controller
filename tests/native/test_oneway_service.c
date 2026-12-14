@@ -17,6 +17,8 @@ static cc1101_tuning_t tuning;
 static cc1101_settings_t settings = {.frequency_hz = 868950000};
 static bool radio_ready = true, capture_ready = true, stopping, active, pending;
 static bool storage_fail, open_fails, close_fails;
+static uint8_t marcstate = 13;
+static unsigned rssi_reads;
 static uint32_t config_id = 1;
 static const iohc_oneway_service_t service = {
     .radio = &chip, .requested = &settings, .tuning = &tuning, .config_id = &config_id,
@@ -61,6 +63,23 @@ int xQueueReceive(QueueHandle_t queue, void *item, unsigned wait)
 
 bool rf_capture_active(void) { return active; }
 bool rf_capture_pending(void) { return pending; }
+
+rf_statistics_t rf_capture_statistics(void) { return (rf_statistics_t){.dropped = 2}; }
+
+bool cc1101_state(cc1101_t *radio, uint8_t *state)
+{
+    assert(radio == &chip && radio_ready);
+    *state = marcstate;
+    return true;
+}
+
+bool cc1101_rssi(cc1101_t *radio, int *half_dbm)
+{
+    assert(radio == &chip && marcstate == 13);
+    ++rssi_reads;
+    *half_dbm = -181;
+    return true;
+}
 
 esp_err_t rf_capture_deinit(void)
 {
@@ -221,6 +240,26 @@ static void test_command_execution(void)
     assert(local.has_identity && local.last_reserved_sequence == 2 && key[0] == 0x7b);
 }
 
+static void test_diagnostics(void)
+{
+    const iohc_command_t command = {.type = IOHC_COMMAND_DIAGNOSTICS};
+    radio_ready = capture_ready = active = true;
+    tuning.actual.frequency_hz = 868950104;
+    const unsigned before = reservations;
+    iohc_command_diagnostics_t status = iohc_command_execute(&service, &command).diagnostics;
+    assert(status.radio_available && status.frequency_hz == 868950104 && status.marcstate == 13);
+    assert(status.capture_ready && status.capture_active && status.capture_dropped == 2);
+    assert(status.rssi_available && status.rssi_half_dbm == -181 && rssi_reads == 1);
+
+    marcstate = 1;
+    status = iohc_command_execute(&service, &command).diagnostics;
+    assert(status.radio_available && !status.rssi_available && rssi_reads == 1);
+    radio_ready = false;
+    status = iohc_command_execute(&service, &command).diagnostics;
+    assert(!status.radio_available && !status.rssi_available && status.capture_active);
+    assert(reservations == before && rssi_reads == 1);
+}
+
 int main(void)
 {
     iohc_oneway_request_t request = {.action = IOHC_1W_UP, .channel = 3, .pa = 0x50};
@@ -278,4 +317,5 @@ int main(void)
     assert(!capture_ready && !radio_ready && restored == 5 && closed == 6);
     assert(iohc_oneway_execute(&service, &request).outcome == IOHC_ONEWAY_RADIO_UNAVAILABLE);
     test_command_execution();
+    test_diagnostics();
 }

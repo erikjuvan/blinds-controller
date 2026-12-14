@@ -9,6 +9,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hex_format.h"
 #include "host_transport.h"
 #include "radio_port.h"
 #include "rf_capture.h"
@@ -103,16 +104,6 @@ static void error_reply(const char *message)
 static void ok_reply(void)
 {
     reply("{\"type\":\"response\",\"ok\":true}\n");
-}
-
-static void encode_hex(char *output, const uint8_t *bytes, size_t length)
-{
-    static const char hex[] = "0123456789abcdef";
-    for (size_t i = 0; i < length; ++i) {
-        output[2 * i] = hex[bytes[i] >> 4];
-        output[2 * i + 1] = hex[bytes[i] & 15];
-    }
-    output[2 * length] = '\0';
 }
 
 static void send_status(void)

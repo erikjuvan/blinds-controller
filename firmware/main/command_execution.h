@@ -6,6 +6,7 @@
 typedef enum {
     IOHC_COMMAND_STATUS,
     IOHC_COMMAND_CHANNELS,
+    IOHC_COMMAND_DIAGNOSTICS,
     IOHC_COMMAND_ONEWAY,
 } iohc_command_type_t;
 
@@ -31,9 +32,22 @@ typedef struct {
     iohc_command_status_t channels[IOHC_COMMAND_CHANNEL_COUNT];
 } iohc_command_channels_t;
 
+typedef struct {
+    bool radio_available;
+    uint8_t marcstate;
+    uint32_t frequency_hz;
+    bool rssi_available;
+    int rssi_half_dbm;
+    bool capture_ready;
+    bool capture_active;
+    bool capture_draining;
+    uint32_t capture_dropped;
+} iohc_command_diagnostics_t;
+
 typedef union {
     iohc_command_status_t status;
     iohc_command_channels_t channels;
+    iohc_command_diagnostics_t diagnostics;
     iohc_oneway_result_t oneway;
 } iohc_command_result_t;
 

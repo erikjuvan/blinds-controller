@@ -1080,6 +1080,12 @@ The C3 served the revised page at its existing LAN address. Chrome rediscovered 
 
 At `http://192.168.64.103/`, Chrome confirmed that Diagnostics starts collapsed, opens and closes, and shows all five source IDs and last reserved counters. The displayed values matched LAN discovery and USB readback. The verification used read-only requests.
 
+## HW-107 — Browser and USB diagnostics comparison
+
+2026-12-14. The firmware was rebuilt after the power outage and the exact browser page was verified in the configured Wi-Fi image. The first live check found that the ESP-IDF ELF hash helper returned nine hexadecimal characters. Encoding the application description with the same formatter as USB restored the full hash. Esptool verified the application-only flash of the 902,336-byte image. Its reported ELF SHA-256 was `59c32a6e2fd8d7149e288ffffae7e21eccf940aa5dbfae6487e5b1ff6eb5f00c`.
+
+Chrome opened Diagnostics below the control panel, verified the closed default, and showed the expected CH3 and CH6 records. The HTTP radio frequency and state, capture state and drops, and full firmware hash matched USB. RSSI was available in RX. Starting and stopping a passive USB capture was reflected in the HTTP snapshot. The radio finished in idle RX. All five stored IDs, keys and counters matched their pre-flash readback. The live test sent no blind commands. Latest transmission rendering was checked against a local browser stub.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

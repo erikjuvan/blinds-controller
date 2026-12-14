@@ -54,7 +54,7 @@
       background: #fff;
       border: 1px solid var(--line);
       border-radius: .75rem;
-      margin-bottom: 1.25rem;
+      margin-top: 1.25rem;
       padding: 0 1rem;
     }
     .diagnostics summary { cursor: pointer; font-weight: 650; padding: .8rem 0; }
@@ -62,7 +62,19 @@
     .diagnostics table { width: 100%; border-collapse: collapse; font-size: .875rem; }
     .diagnostics th, .diagnostics td { border-top: 1px solid var(--line); padding: .55rem .25rem; text-align: left; }
     .diagnostics thead th { color: var(--muted); }
-    .diagnostics tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .diagnostics td:nth-child(3) { font-variant-numeric: tabular-nums; }
+    .diagnostic-channel { margin: .25rem 0 .6rem; font-size: 1rem; }
+    .controller-fields {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: .45rem .9rem;
+      border-top: 1px solid var(--line);
+      padding: .8rem 0;
+      margin: 0;
+      font-size: .875rem;
+    }
+    .controller-fields dt { font-weight: 650; color: var(--muted); }
+    .controller-fields dd { margin: 0; overflow-wrap: anywhere; }
     #diagnostics-status { color: var(--muted); padding-bottom: .8rem; }
     .card { background: #fff; padding: clamp(1rem, 4vw, 1.75rem); border: 1px solid var(--line); border-radius: 1rem; }
     #availability { color: var(--muted); font-size: .9rem; }
@@ -110,17 +122,6 @@
       <button type="button" data-channel="6" aria-pressed="false" disabled>CH6 <small>All blinds</small></button>
     </div>
 
-    <details class="diagnostics">
-      <summary>Diagnostics</summary>
-      <p id="diagnostics-status">Loading channel status…</p>
-      <table id="diagnostics-table" aria-label="Saved channel status" hidden>
-        <thead>
-          <tr><th scope="col">Channel</th><th scope="col">Source ID</th><th scope="col">Last reserved counter</th></tr>
-        </thead>
-        <tbody id="diagnostics-rows"></tbody>
-      </table>
-    </details>
-
     <section class="card" aria-labelledby="selected">
       <div class="card-top">
         <h2 id="selected">CH1</h2>
@@ -150,6 +151,24 @@
       </div>
       <noscript><p>Enable JavaScript to control the blinds.</p></noscript>
     </section>
+
+    <details class="diagnostics" id="diagnostics">
+      <summary>Diagnostics</summary>
+      <h2 class="diagnostic-channel" id="diagnostics-channel">CH1</h2>
+      <p id="diagnostics-status">Loading channel status…</p>
+      <table id="diagnostics-table" aria-labelledby="diagnostics-channel" hidden>
+        <thead>
+          <tr><th scope="col">Channel</th><th scope="col">Source ID</th><th scope="col">Last reserved counter</th><th scope="col">Last transmission</th></tr>
+        </thead>
+        <tbody id="diagnostics-rows"></tbody>
+      </table>
+      <dl class="controller-fields" aria-label="Shared controller diagnostics">
+        <dt>Radio</dt><dd id="diagnostics-radio">—</dd>
+        <dt>Capture</dt><dd id="diagnostics-capture">—</dd>
+        <dt>RSSI</dt><dd id="diagnostics-rssi">—</dd>
+        <dt>Firmware</dt><dd id="diagnostics-firmware">—</dd>
+      </dl>
+    </details>
   </main>
 
   <script>
@@ -161,6 +180,8 @@
     const availability = document.getElementById("availability");
     const message = document.getElementById("message");
     const results = document.getElementById("results");
+    const diagnosticsPanel = document.getElementById("diagnostics");
+    const diagnosticsChannel = document.getElementById("diagnostics-channel");
     const diagnosticsStatus = document.getElementById("diagnostics-status");
     const diagnosticsTable = document.getElementById("diagnostics-table");
     const diagnosticsRows = document.getElementById("diagnostics-rows");
@@ -173,6 +194,10 @@
       dispatcher_unavailable: "controller busy",
       start_deadline_expired: "controller did not start in time",
     };
+
+    const lastTransmissions = new Map();
+    let controllerStatus = null;
+    let readingDiagnostics = false;
 
     let target = 1;
     let identities = null;
@@ -208,6 +233,7 @@
     }
 
     function renderDiagnostics() {
+      diagnosticsChannel.textContent = channelLabel(target);
       diagnosticsTable.hidden = loading || !identities;
       diagnosticsStatus.hidden = !diagnosticsTable.hidden;
       if (diagnosticsTable.hidden) {
@@ -216,15 +242,50 @@
       }
 
       diagnosticsRows.replaceChildren();
-      for (const channel of channels) {
+      for (const channel of members()) {
         const identity = identities.get(channel);
         const row = diagnosticsRows.insertRow();
         const label = document.createElement("th");
         label.scope = "row";
         label.textContent = channelLabel(channel);
         row.append(label);
-        row.insertCell().textContent = identity ? identity.source ?? "—" : "No saved identity";
-        row.insertCell().textContent = identity?.last_reserved_sequence ?? "—";
+        row.insertCell().textContent = identity ? identity.source?.toUpperCase() ?? "—" : "No saved identity";
+        const counter = identity?.last_reserved_sequence;
+        row.insertCell().textContent = Number.isInteger(counter)
+          ? counter + " (0x" + counter.toString(16).toUpperCase().padStart(4, "0") + ")" : "—";
+        row.insertCell().textContent = lastTransmissions.get(channel) ?? "—";
+      }
+    }
+
+    function renderControllerDiagnostics() {
+      const radio = controllerStatus?.radio;
+      const capture = controllerStatus?.capture;
+      const rssi = controllerStatus?.rssi_half_dbm;
+      document.getElementById("diagnostics-radio").textContent = radio
+        ? (radio.frequency_hz / 1e6).toFixed(6) + " MHz · " + (radio.marcstate === 13 ? "RX" : "State " + radio.marcstate)
+        : readingDiagnostics ? "Reading…" : "Unavailable";
+      document.getElementById("diagnostics-capture").textContent = capture
+        ? (capture.active ? "Active" : capture.draining ? "Draining" : capture.ready ? "Idle" : "Unavailable")
+          + " · " + capture.dropped + " drops" : "—";
+      document.getElementById("diagnostics-rssi").textContent = Number.isInteger(rssi)
+        ? (rssi / 2).toFixed(1) + " dBm" : "—";
+      document.getElementById("diagnostics-firmware").textContent = controllerStatus
+        ? controllerStatus.firmware + " · " + controllerStatus.elf_sha256.slice(0, 12) : "—";
+    }
+
+    async function refreshControllerDiagnostics() {
+      if (!diagnosticsPanel.open || readingDiagnostics || loading || activeAction !== null) return;
+      readingDiagnostics = true;
+      renderControllerDiagnostics();
+      try {
+        const {ok, body} = await readJson("/api/diagnostics");
+        controllerStatus = ok && body?.capture && typeof body.firmware === "string" &&
+          typeof body.elf_sha256 === "string" ? body : null;
+      } catch {
+        controllerStatus = null;
+      } finally {
+        readingDiagnostics = false;
+        renderControllerDiagnostics();
       }
     }
 
@@ -260,6 +321,7 @@
         loading = false;
         render();
         renderDiagnostics();
+        refreshControllerDiagnostics();
       }
     }
 
@@ -284,7 +346,6 @@
         if (typeof body.source === "string" && Number.isInteger(body.last_reserved_sequence)) {
           identity.source = body.source;
           identity.last_reserved_sequence = body.last_reserved_sequence;
-          renderDiagnostics();
         }
         const detail = sendResults[body.result] + " · " + body.copies_sent + "/4 copies" +
           (body.rx_restored ? "" : " · diagnostic RX unavailable");
@@ -323,6 +384,8 @@
         }
         const result = await send(channel, action);
         if (result.sent) sent++;
+        lastTransmissions.set(channel, labels[action] + " · " + result.detail);
+        renderDiagnostics();
         showResult(channel, action, result.detail);
       }
       message.textContent = labels[action] + " · " + sent + " of " + eligible + " transmissions completed.";
@@ -351,6 +414,7 @@
         activeAction = null;
         stopQueued = false;
         render();
+        refreshControllerDiagnostics();
       }
     }
 
@@ -358,11 +422,13 @@
       button.onclick = () => {
         target = Number(button.dataset.channel);
         render();
+        renderDiagnostics();
       };
     }
     for (const button of actionButtons) {
       button.onclick = () => control(button.dataset.action);
     }
+    diagnosticsPanel.addEventListener("toggle", refreshControllerDiagnostics);
     refresh.onclick = loadChannels;
     loadChannels();
   </script>

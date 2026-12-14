@@ -5,12 +5,13 @@
 #include <string.h>
 
 #include "command_execution.h"
+#include "esp_app_desc.h"
 #include "esp_http_server.h"
 #include "freertos/queue.h"
 
 const char _binary_blind_controls_html_start[] = "<html>Browser controls</html>";
 
-static httpd_uri_t routes[4];
+static httpd_uri_t routes[5];
 static size_t registered;
 static unsigned response_code, submissions;
 static char response[600];
@@ -21,6 +22,14 @@ static iohc_command_result_t next_result;
 static iohc_command_complete_t completion;
 static void *completion_context;
 static bool delay_reply, queue_full;
+
+const esp_app_desc_t *esp_app_get_description(void)
+{
+    static const esp_app_desc_t description = {
+        .version = "0.1.0", .app_elf_sha256 = {[0] = 0xab, [31] = 0xef},
+    };
+    return &description;
+}
 
 esp_err_t httpd_start(httpd_handle_t *server, const httpd_config_t *config)
 {
@@ -167,7 +176,7 @@ static void request(httpd_method_t method, const char *path, const char *query,
 
 int main(void)
 {
-    assert(iohc_http_status_start() == ESP_OK && registered == 4);
+    assert(iohc_http_status_start() == ESP_OK && registered == 5);
     request(HTTP_GET, "/", "", NULL, 0, 200);
     assert(frame_denied && !strcmp(response, _binary_blind_controls_html_start) && submissions == 0);
 
@@ -192,6 +201,23 @@ int main(void)
                   "{\"channel\":2,\"has_identity\":false},{\"channel\":3,\"has_identity\":false},"
                   "{\"channel\":4,\"has_identity\":false},{\"channel\":5,\"has_identity\":true,"
                   "\"source\":\"490005\",\"last_reserved_sequence\":65535}]}"));
+    next_result.diagnostics = (iohc_command_diagnostics_t){
+        .radio_available = true, .marcstate = 13, .frequency_hz = 868950104,
+        .rssi_available = true, .rssi_half_dbm = -181,
+        .capture_ready = true, .capture_active = true, .capture_dropped = 2,
+    };
+    request(HTTP_GET, "/api/diagnostics", "", NULL, 0, 200);
+    assert(submitted.type == IOHC_COMMAND_DIAGNOSTICS);
+    assert(strstr(response, "{\"frequency_hz\":868950104,\"marcstate\":13}"));
+    assert(strstr(response, "\"rssi_half_dbm\":-181"));
+    assert(strstr(response, "\"capture\":{\"ready\":true,\"active\":true,\"draining\":false,\"dropped\":2}"));
+    assert(strstr(response, "\"firmware\":\"0.1.0\"") && !strstr(response, "key"));
+    assert(strstr(response, "\"elf_sha256\":\"ab000000000000000000000000000000000000000000000000000000000000ef\""));
+    next_result.diagnostics = (iohc_command_diagnostics_t){0};
+    request(HTTP_GET, "/api/diagnostics", "", NULL, 0, 200);
+    assert(strstr(response, "\"radio\":null,\"rssi_half_dbm\":null"));
+    request(HTTP_GET, "/api/diagnostics", "channel=5", NULL, 0, 400);
+
     next_result.status = identity;
     request(HTTP_GET, "/api/status", "channel=5", NULL, 0, 200);
     assert(submitted.type == IOHC_COMMAND_STATUS && submitted.status_channel == 5);
