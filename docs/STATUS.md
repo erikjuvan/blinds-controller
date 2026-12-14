@@ -270,6 +270,6 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-1. Extend the prototype to one separately selectable C3 identity per blind, preserving the existing blind 5 identity and rolling counter on upgrade. Verify that commands only move their enrolled blind before adding any group control.
-2. With explicit RF approval and each target isolated for enrollment, verify DOWN and the remaining stop behavior on blind 5 and enroll and test blinds 1–4 one at a time.
-3. Keep the two-way work available for position and status feedback if needed. The current bench exchange reaches directed key initiation and has no confirmed challenge or enrollment. [Two-way result](EXPERIMENTS.md#hw-070--directed-discovery-confirmation-verified-on-air)
+1. Route USB and future HTTP one-way commands through the application task so it serializes CC1101, RMT capture and stored identity access. Preserve the USB command and response format. [In-progress task](../TODO.md#in-progress)
+2. Add the opt-in C3 Wi-Fi build. The sibling `esp32-blind-relay` project, at commit `e53c468`, provides a working ESP-IDF station reconnect and authenticated HTTP POST reference in `main/relay_main.c`. Its handler sets GPIO from the HTTP server task. Blind commands will need to pass through the application task from step 1.
+3. Investigate intermittent CH6 STOP in a dedicated follow-up. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)

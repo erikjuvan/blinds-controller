@@ -1,28 +1,44 @@
 # TODO
 
-## Multiple blind channels
+## Open tasks
+
+### C3 control over Wi-Fi
+
+- [ ] Add an opt-in `supermini-wifi` build profile with station-mode provisioning, an authenticated HTTP API and USB diagnostics. Keep the current build profiles selectable. Check binary size and preserve the NVS partition layout. Make identity generation use the active Wi-Fi entropy source while Wi-Fi runs. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
+- [ ] Expose channel discovery, status, UP, DOWN, STOP and both tilt directions over HTTP. Keep PROG an explicit enrollment operation. Map an RF send result to transmission status and use the same enrolled C3 identities across interfaces.
+- [ ] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot.
+
+[Current firmware boundaries and rationale](docs/ONE_WAY_QA.md#q19-can-the-c3-accept-commands-from-usb-and-a-future-http-interface)
+
+## In progress
+
+- [ ] Give USB and HTTP a shared execution path that serializes access to the CC1101, RMT capture and the stored identity. Keep the existing USB commands and response format working with the Python tools. Branch `feature/c3-shared-command-execution`.
+
+## Known issues · separate follow-up
+
+- [ ] Investigate intermittent CH6 STOP on a dedicated branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
+- [ ] If intermittent individual CH2 or CH3 control recurs, capture the panel result, the DevKit decode and the motor response before trying the handset. The recorded retest passed without handset use. [HW-100](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
+
+## Deferred · optional features
+
+- [ ] Add **Hide channel**, guided **Unpair from blind**, or **Erase saved identity** if a channel management need comes up. The existing per-channel programming opener and PROG already support enrollment and removal. Preserve the ID, key and counter until removal is physically confirmed or a protected backup is made. Preserve the identity if the motor is unreachable or the result is uncertain, and require explicit confirmation before retrying PROG. [Enrollment recovery](docs/ONE_WAY_QA.md#q22-what-happens-to-a-motor-enrollment-if-we-erase-the-c3)
+- [ ] Add favorite recall and save to the app if needed. Verify both on one authorized drive against the Situo capture before enabling them, and keep changes to the saved favorite explicit. [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5)
+- [ ] Consider a shared CH6 RF identity only if a single group transmission is needed. It would occupy an additional control-point slot on each drive. [Somfy specifications](https://device.report/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316.pdf#page=19)
+- [ ] Design network capture streaming if remote RF diagnostics are needed.
+
+## Completed
+
+### Multiple blind channels and desktop panel
 
 - [x] Add versioned per-channel storage. Map the existing blind 5 record directly to CH5 so its ID, key and last reserved counter carry over without a copy.
 - [x] Enroll blind 1 on CH1 and verify CH1 and CH5 control independently with all blinds powered.
 - [x] Enroll and verify CH2 and CH4 on blinds 2 and 4 with all blinds powered. [HW-097](docs/EXPERIMENTS.md#hw-097--enroll-the-remaining-c3-blind-channels)
 - [x] Verify CH3 on blind 3 with a fresh identity and the standard firmware. Archive the previous identity. [HW-098](docs/EXPERIMENTS.md#hw-098--fresh-ch3-identity-restores-c3-control-of-blind-3)
 - [x] Verify C3 unpairing and re-enrollment on blind 1 through its individual Situo channel with all blinds powered. Verify the Situo still works. [HW-095](docs/EXPERIMENTS.md#hw-095--ch1-unpair-and-re-enroll-with-the-same-c3-identity)
-- [ ] Separate Hide channel, Unpair from blind and Erase saved identity. Keep the ID, key and last reserved counter until removal is physically confirmed or a protected backup is made. Preserve the identity if the motor is unreachable or the result is uncertain, and require explicit confirmation before retrying PROG. [Enrollment recovery](docs/ONE_WAY_QA.md#q22-what-happens-to-a-motor-enrollment-if-we-erase-the-c3)
-- [x] Add CH6 All blinds to the desktop panel. It sends through the existing CH1–CH5 identities, reports per-blind transmit results and cancels unsent moves when STOP is queued.
-- [ ] Investigate intermittent CH6 STOP on a dedicated follow-up branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. Consider a separate shared RF identity only if a single group transmission is needed. It would occupy an additional control-point slot on each drive. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks) · [Somfy specifications](https://device.report/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316.pdf#page=19)
-
-## Situo controls in Python
-
-- [x] Add and verify the multi-channel Python panel. The recorded CH2 and CH3 retest passed without handset use. If the intermittent behavior recurs, capture the panel result, the DevKit decode and the motor response before trying the handset. [HW-100](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
 - [x] Verify that an enrolled C3 channel can open a J406 programming window for a different identity. [Standalone opener and CH2 cleanup](docs/EXPERIMENTS.md#hw-096--ch1-opens-j406-programming-for-ch2-add-and-removal)
-- [ ] Low priority. Verify favorite recall and favorite save on one authorized drive before enabling them in the app. Document each result against the Situo capture. Keep enrollment and changes to the saved favorite explicit. [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5)
+- [x] Add and verify the multi-channel Python panel. [HW-100](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
+- [x] Add CH6 All blinds to the desktop panel. It sends through the existing CH1–CH5 identities, reports per-blind transmit results and cancels unsent moves when STOP is queued.
 
-## C3 control over Wi-Fi
+### Shared command service
 
 - [x] Extract the shared one-way command service and verify the existing USB interface. Validate movement on all five channels, C3 programming and counter persistence before merge. [HW-099](docs/EXPERIMENTS.md#hw-099--shared-one-way-command-service-through-usb)
-- [ ] Give USB and HTTP a shared execution path that serializes access to the CC1101, RMT capture and the stored identity. Keep the existing USB commands and response format working with the Python tools.
-- [ ] Add an opt-in `supermini-wifi` build profile with station-mode provisioning, an authenticated HTTP API and USB diagnostics. Keep the current build profiles selectable. Check binary size and preserve the NVS partition layout. Make identity generation use the active Wi-Fi entropy source while Wi-Fi runs. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
-- [ ] Expose channel discovery, status, UP, DOWN, STOP and both tilt directions over HTTP. Keep PROG an explicit enrollment operation. Map an RF send result to transmission status and use the same enrolled C3 identities across interfaces.
-- [ ] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot. Design network capture streaming separately if needed.
-
-[Current firmware boundaries and rationale](docs/ONE_WAY_QA.md#q19-can-the-c3-accept-commands-from-usb-and-a-future-http-interface)
