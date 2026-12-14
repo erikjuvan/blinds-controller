@@ -1052,6 +1052,14 @@ The test invoked DOWN and STOP in the individual CH3 panel with a nominal five-s
 
 This confirms individual CH3 control with the longer interval. The prior group trial differed in direction, elapsed time and transmissions on other channels. It remains open whether the earlier miss was due to timing, reception or another factor. A matched CH3-only trial in the same direction with an interval near one second would help test the timing hypothesis.
 
+## HW-103 — CH6 two-second UP and DOWN checks
+
+2026-12-14, about 10:37 UTC. With all five drives powered, the test invoked CH6 UP and STOP two seconds apart and paused for the physical observation. The operator confirmed all five rose and stopped. The test then invoked CH6 DOWN and STOP two seconds apart. All five descended. Blinds 2–5 stopped on command. Blind 1 continued to its lower limit.
+
+The C3 reported four copies for each of the 20 individual actions. The DevKit decoded every action and all 63 decoded copies authenticated with their saved keys. Across both passes, the first decoded STOP frames spanned 558–562 ms from CH1 to CH5. Per-blind movement-to-STOP intervals measured 1.940–2.029 s. For blind 1, the first decoded STOP followed the first decoded DOWN by 1.999 s. The DevKit recovered three valid copies of that STOP at counter 30 with the same execute payload and copy cadence as the successful UP STOP at counter 28. This confirms transmission at the monitor and leaves reception or acceptance at blind 1 open. The earlier CH3 STOP miss in HW-101 did not recur here. Two seconds did not eliminate group STOP misses.
+
+The capture closed with 302 blocks and zero reported drops or rearm errors. Final C3 counters were 30, 57, 41, 25 and 79. Both boards returned to idle RX and the private identity backup was refreshed. Raw capture, decode and timed panel events are under `captures/local/c3-ch6-group-control-20261214T103714Z/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
