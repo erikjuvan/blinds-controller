@@ -28,6 +28,7 @@
 
 #ifdef IOHC_ENABLE_BENCH
 #include "bench_command.h"
+#include "command_execution.h"
 #include "iohc_controller_store.h"
 #include "mbedtls/platform_util.h"
 #include "esp_mac.h"
@@ -538,29 +539,31 @@ static bool send_pair_diagnostics(const iohc_exchange_diagnostics_t *diagnostics
 
 static void oneway_status(unsigned channel, bool reveal_key)
 {
-    iohc_oneway_identity_t identity = {0};
-    const esp_err_t loaded = iohc_load_oneway(channel, &identity);
-    if (loaded == ESP_ERR_NOT_FOUND) {
-        reply("{\"type\":\"response\",\"ok\":true,\"channel\":%u,\"has_identity\":false}\n", channel);
-    } else if (loaded != ESP_OK) {
+    const iohc_command_t command = {.type = IOHC_COMMAND_STATUS, .status_channel = channel};
+    uint8_t identity_key[IOHC_KEY_SIZE] = {0};
+    const iohc_command_status_t status = reveal_key ? iohc_command_read_status(channel, identity_key) :
+        iohc_command_execute(&oneway_service, &command).status;
+    if (status.error != ESP_OK) {
         error_reply("could not read one-way identity from NVS");
+    } else if (!status.has_identity) {
+        reply("{\"type\":\"response\",\"ok\":true,\"channel\":%u,\"has_identity\":false}\n", channel);
     } else {
         char source[IOHC_NODE_SIZE * 2 + 1];
-        encode_hex(source, identity.own, IOHC_NODE_SIZE);
+        encode_hex(source, status.source, IOHC_NODE_SIZE);
         if (reveal_key) {
             char key[IOHC_KEY_SIZE * 2 + 1];
-            encode_hex(key, identity.key, IOHC_KEY_SIZE);
+            encode_hex(key, identity_key, IOHC_KEY_SIZE);
             reply("{\"type\":\"response\",\"ok\":true,\"channel\":%u,\"has_identity\":true,"
                   "\"source\":\"%s\",\"key\":\"%s\",\"last_reserved_sequence\":%u}\n",
-                  channel, source, key, (unsigned)identity.sequence);
+                  channel, source, key, (unsigned)status.last_reserved_sequence);
             mbedtls_platform_zeroize(key, sizeof(key));
         } else {
             reply("{\"type\":\"response\",\"ok\":true,\"channel\":%u,\"has_identity\":true,"
                   "\"source\":\"%s\",\"last_reserved_sequence\":%u}\n",
-                  channel, source, (unsigned)identity.sequence);
+                  channel, source, (unsigned)status.last_reserved_sequence);
         }
     }
-    mbedtls_platform_zeroize(&identity, sizeof(identity));
+    mbedtls_platform_zeroize(identity_key, sizeof(identity_key));
 }
 
 static void bench_oneway(const char *command)
@@ -575,12 +578,13 @@ static void bench_oneway(const char *command)
         return;
     }
 
-    iohc_oneway_request_t request;
-    if (!bench_oneway_parse(command, &request.action, &request.pa, &request.channel)) {
+    iohc_command_t execution = {.type = IOHC_COMMAND_ONEWAY};
+    iohc_oneway_request_t *request = &execution.oneway;
+    if (!bench_oneway_parse(command, &request->action, &request->pa, &request->channel)) {
         error_reply("expected one-way action with 0xNN [channel], or status/key [channel]; open-window needs channel");
         return;
     }
-    const iohc_oneway_result_t result = iohc_oneway_execute(&oneway_service, &request);
+    const iohc_oneway_result_t result = iohc_command_execute(&oneway_service, &execution).oneway;
     switch (result.outcome) {
     case IOHC_ONEWAY_RADIO_UNAVAILABLE:
         error_reply("radio unavailable. Check wiring and use radio reset");
@@ -604,7 +608,7 @@ static void bench_oneway(const char *command)
         result.send_result == IOHC_SEND_EXPIRED ? "timeout" : "radio_error";
     reply("{\"type\":\"response\",\"ok\":true,\"result\":\"%s\","
           "\"source\":\"%s\",\"channel\":%u,\"copies_sent\":%u,\"last_reserved_sequence\":%u}\n",
-          status, source, request.channel, result.copies_sent, (unsigned)result.last_reserved_sequence);
+          status, source, request->channel, result.copies_sent, (unsigned)result.last_reserved_sequence);
 }
 
 static void bench_discover(const char *command)
@@ -918,6 +922,9 @@ void app_main(void)
         capture_ok = rf_capture_init(CONFIG_IOHC_GPIO_DATA) == ESP_OK;
     }
 
+#ifdef IOHC_ENABLE_BENCH
+    iohc_command_queue_init();
+#endif
     static rf_block_t block;
     while (true) {
         rf_capture_service();
@@ -942,6 +949,9 @@ void app_main(void)
                 }
             }
         }
+#ifdef IOHC_ENABLE_BENCH
+        iohc_command_service_next(&oneway_service);
+#endif
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1));
     }
 }

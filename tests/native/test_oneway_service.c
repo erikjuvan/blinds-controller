@@ -1,3 +1,4 @@
+#include "command_execution.h"
 #include "oneway_service.h"
 
 #include <assert.h>
@@ -5,6 +6,7 @@
 
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
+#include "freertos/queue.h"
 #include "iohc_controller_store.h"
 #include "iohc_radio_esp.h"
 #include "mbedtls/platform_util.h"
@@ -29,6 +31,33 @@ static uint16_t sent_sequence[8];
 static unsigned deny_attempt;
 static int64_t tick_us;
 static iohc_cc1101_t adapter;
+
+QueueHandle_t xQueueCreateStatic(size_t capacity, size_t item_size,
+                                 uint8_t *storage, StaticQueue_t *queue)
+{
+    *queue = (StaticQueue_t){.storage = storage, .capacity = capacity, .item_size = item_size};
+    return queue;
+}
+
+int xQueueSend(QueueHandle_t queue, const void *item, unsigned wait)
+{
+    assert(wait == 0);
+    if (queue->count == queue->capacity) return 0;
+    const size_t tail = (queue->head + queue->count) % queue->capacity;
+    memcpy(queue->storage + tail * queue->item_size, item, queue->item_size);
+    ++queue->count;
+    return pdPASS;
+}
+
+int xQueueReceive(QueueHandle_t queue, void *item, unsigned wait)
+{
+    assert(wait == 0);
+    if (!queue->count) return 0;
+    memcpy(item, queue->storage + queue->head * queue->item_size, queue->item_size);
+    queue->head = (queue->head + 1) % queue->capacity;
+    --queue->count;
+    return pdPASS;
+}
 
 bool rf_capture_active(void) { return active; }
 bool rf_capture_pending(void) { return pending; }
@@ -61,6 +90,16 @@ esp_err_t iohc_reserve_oneway(unsigned channel, bool programming, iohc_oneway_id
     identity->own[2] = (uint8_t)channel;
     identity->sequence = (uint16_t)(reserved[channel] + 1);
     reserved[channel] += programming ? 2 : 1;
+    return ESP_OK;
+}
+
+esp_err_t iohc_load_oneway(unsigned channel, iohc_oneway_identity_t *identity)
+{
+    assert(channel >= 1 && channel <= 5 && radio_ready);
+    if (!reserved[channel]) return ESP_ERR_NOT_FOUND;
+    identity->own[2] = (uint8_t)channel;
+    identity->sequence = reserved[channel];
+    memset(identity->key, 0x7b, sizeof(identity->key));
     return ESP_OK;
 }
 
@@ -105,6 +144,71 @@ esp_err_t iohc_esp_radio_close(void)
 {
     ++closed;
     return close_fails ? ESP_FAIL : ESP_OK;
+}
+
+static unsigned completions;
+
+typedef struct {
+    unsigned order;
+    iohc_command_result_t result;
+} completion_t;
+
+static void record_completion(void *context, const iohc_command_result_t *result)
+{
+    completion_t *completion = context;
+    completion->order = ++completions;
+    completion->result = *result;
+}
+
+static void test_command_execution(void)
+{
+    const iohc_command_t move = {
+        .type = IOHC_COMMAND_ONEWAY, .oneway = {.action = IOHC_1W_UP, .channel = 4, .pa = 0x50},
+    };
+    const iohc_command_t stop = {
+        .type = IOHC_COMMAND_ONEWAY, .oneway = {.action = IOHC_1W_STOP, .channel = 4, .pa = 0x50},
+    };
+    const iohc_command_t status = {.type = IOHC_COMMAND_STATUS, .status_channel = 4};
+    completion_t blocked = {0}, before = {0}, sent = {0}, after = {0}, rejected = {0};
+    assert(!iohc_command_submit(&move, record_completion, &rejected));
+    iohc_command_queue_init();
+    assert(iohc_command_submit(&move, record_completion, &blocked));
+    iohc_command_t submitted = status;
+    assert(iohc_command_submit(&submitted, record_completion, &before));
+    submitted = stop;
+    assert(iohc_command_submit(&submitted, record_completion, &sent));
+    submitted = status;
+    assert(iohc_command_submit(&submitted, record_completion, &after));
+    submitted.status_channel = 5;
+    assert(!iohc_command_submit(&status, record_completion, &rejected));
+    assert(reserved[4] == 0 && completions == 0);
+    assert(iohc_command_execute(&service, &status).status.error == ESP_ERR_INVALID_STATE);
+
+    radio_ready = capture_ready = true;
+    deny_attempt = 0;
+    open_fails = close_fails = false;
+    assert(!iohc_command_execute(&service, &status).status.has_identity);
+    stopping = true;
+    iohc_command_service_next(&service);
+    assert(blocked.order == 1 && blocked.result.oneway.outcome == IOHC_ONEWAY_CAPTURE_UNAVAILABLE);
+    assert(reserved[4] == 0);
+
+    stopping = false;
+    iohc_command_service_next(&service);
+    assert(before.order == 2 && before.result.status.error == ESP_OK && !before.result.status.has_identity);
+    assert(iohc_command_execute(&service, &move).oneway.last_reserved_sequence == 1);
+    iohc_command_service_next(&service);
+    assert(sent.order == 3 && sent.result.oneway.send_result == IOHC_SEND_OK);
+    assert(sent.result.oneway.last_reserved_sequence == 2 && reserved[4] == 2);
+    iohc_command_service_next(&service);
+    assert(after.order == 4 && after.result.status.error == ESP_OK && after.result.status.has_identity);
+    assert(after.result.status.source[2] == 4 && after.result.status.last_reserved_sequence == 2);
+    iohc_command_service_next(&service);
+    assert(completions == 4 && rejected.order == 0);
+
+    uint8_t key[IOHC_KEY_SIZE] = {0};
+    const iohc_command_status_t local = iohc_command_read_status(4, key);
+    assert(local.has_identity && local.last_reserved_sequence == 2 && key[0] == 0x7b);
 }
 
 int main(void)
@@ -163,4 +267,5 @@ int main(void)
     assert(result.outcome == IOHC_ONEWAY_RESTORE_FAILED && result.last_reserved_sequence == 8);
     assert(!capture_ready && !radio_ready && restored == 5 && closed == 6);
     assert(iohc_oneway_execute(&service, &request).outcome == IOHC_ONEWAY_RADIO_UNAVAILABLE);
+    test_command_execution();
 }

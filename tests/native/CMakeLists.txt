@@ -23,6 +23,7 @@ add_executable(test_oneway_store test_oneway_store.c "${controller_dir}/store_es
                "${controller_dir}/frame.c" "${controller_dir}/exchange.c")
 target_include_directories(test_oneway_store PRIVATE "${controller_dir}/include" fake_idf)
 add_executable(test_oneway_service test_oneway_service.c "${firmware_main_dir}/oneway_service.c"
+               "${firmware_main_dir}/command_execution.c"
                "${controller_dir}/frame.c" "${controller_dir}/exchange.c")
 target_include_directories(test_oneway_service PRIVATE "${firmware_main_dir}" "${controller_dir}/include"
                            "${cc1101_dir}/include" "../../firmware/components/rf_capture/include" fake_idf)
