@@ -14,11 +14,11 @@
 
 - [ ] Use the unmerged desktop-controls branch as the starting point for UP, DOWN, STOP and both tilt directions. Report transmit status separately from confirmed movement.
 - [x] Verify that an enrolled C3 channel can open a J406 programming window for a different identity. [Standalone opener and CH2 cleanup](docs/EXPERIMENTS.md#hw-096--ch1-opens-j406-programming-for-ch2-add-and-removal)
-- [ ] Verify favorite recall and favorite save on one authorized drive before enabling them in the app. Document each result against the Situo capture. Keep enrollment and changes to the saved favorite explicit. [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5)
+- [ ] Low priority. Verify favorite recall and favorite save on one authorized drive before enabling them in the app. Document each result against the Situo capture. Keep enrollment and changes to the saved favorite explicit. [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5)
 
 ## C3 control over Wi-Fi
 
-- [ ] Extract the one-way operations from the USB handler into a transport-independent interface. Accept typed actions and return structured results. Preserve counter reservation, RF timing, transmit results and the return to receive mode.
+- [ ] Finish hardware verification of the shared one-way command service on `feature/c3-shared-command-service`. The typed request and structured result are implemented and covered by native tests. Verify normal USB movement and programming before merging.
 - [ ] Give USB and HTTP a shared execution path that serializes access to the CC1101, RMT capture and the stored identity. Keep the existing USB commands and response format working with the Python tools.
 - [ ] Add an opt-in `supermini-wifi` build profile with station-mode provisioning, an authenticated HTTP API and USB diagnostics. Keep the current build profiles selectable. Check binary size and preserve the NVS partition layout. Make identity generation use the active Wi-Fi entropy source while Wi-Fi runs. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 - [ ] Expose channel discovery, status, UP, DOWN, STOP and both tilt directions over HTTP. Keep PROG an explicit enrollment operation. Map an RF send result to transmission status and use the same enrolled C3 identities across interfaces.

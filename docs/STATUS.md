@@ -20,6 +20,10 @@ All five individual C3 channels now have verified UP and STOP with all drives po
 
 The [Situo control reference](PROTOCOL.md#situo-control-reference-for-blind-5) maps the original handset gestures to blind 5 motion and the captured RF payloads.
 
+## Command service branch
+
+`feature/c3-shared-command-service` extracts the one-way operations from the USB handler. The application task still owns the radio. All three profiles built and passed symbol checks. Seven native suites passed with and without UndefinedBehaviorSanitizer, and 26 host tests passed. The application-only C3 flash preserved all five IDs, keys and counters. Passive USB capture start and stop left the radio in idle RX and the counters unchanged. Hardware movement and programming regression checks are pending. Keep the branch separate until those checks pass. [Command service architecture](ARCHITECTURE.md#one-way-controller)
+
 ## Verification
 
 The channel build passed all three ESP-IDF profiles and firmware symbol checks. All six native tests passed with and without UndefinedBehaviorSanitizer, including the mock NVS test for legacy CH5 continuity, separate counters, duplicate-address rejection, failed commits and exhaustion. All 26 host tests passed.
