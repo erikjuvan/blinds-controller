@@ -1060,6 +1060,14 @@ The C3 reported four copies for each of the 20 individual actions. The DevKit de
 
 The capture closed with 302 blocks and zero reported drops or rearm errors. Final C3 counters were 30, 57, 41, 25 and 79. Both boards returned to idle RX and the private identity backup was refreshed. Raw capture, decode and timed panel events are under `captures/local/c3-ch6-group-control-20261214T103714Z/`.
 
+## HW-104 — C3 browser deployment and read-only LAN check
+
+2026-12-14. The C3 SuperMini with CC1101 was connected over native USB and identified by MAC `b8:1f:3f:2d:21:3c`. Built the configured `c3-supermini-usb-wifi-rx-tx` image under ESP-IDF v5.5.6 from `37b9a7b` plus the task-tracking commit. The live partition table matched the previous and new builds byte for byte. Esptool v4.14 wrote the 894,976-byte application at `0x10000` and verified the data. USB `info` reported the expected ELF SHA-256 `5676c2ffb4f76bea5380bdfcb7fe1e94acb5cab3ff8829bd16ef33ba42334b7d`.
+
+The C3 served the exact embedded page at `http://192.168.64.103/`. Chrome opened the page, selected CH6 and refreshed, showing five saved identities. LAN discovery matched the USB source IDs and counters for CH1–CH5. The private readback before the flash and after the browser check matched all five IDs, keys and counters. The C3 finished in idle receive at 868950104 Hz with capture inactive. No movement or pairing command was issued.
+
+The first HTTP connection attempt after the flash timed out. The LAN page and API subsequently responded, while USB `wifi status` reported `connecting` without an address and `http status` reported `ready`. The ARP entry for the serving address matched the C3 MAC. The station status discrepancy remains open. Live command ordering, capture coexistence and recovery from interrupted movement requests are outside this check. Private artifacts are under `captures/local/c3-browser-deployment/` and `build/c3-browser-deployment-verified/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

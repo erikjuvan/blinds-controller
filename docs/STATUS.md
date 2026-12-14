@@ -46,7 +46,7 @@ The opt-in Wi-Fi profile serves the controls at the C3's LAN address. CH1–CH5 
 
 The Wi-Fi and USB transmit profiles passed ELF and partition checks. The unconfigured Wi-Fi image is 894,928 bytes and leaves 153,648 bytes in the application partition. Eight native suites passed with and without UndefinedBehaviorSanitizer, and 42 Python tests passed. Headless Chrome exercised the page at desktop and mobile widths against a local HTTP stub. It verified all five actions, CH6 ordering, queued STOP, a missing identity and partial failures. Chrome repeated a POST after a dropped command connection, keeping its request ID. The native firmware test verified that a duplicate ID does not submit a second command. [Test plan](TEST_PLAN.md#one-way-controller-regression-checks)
 
-The browser firmware remains unflashed on the installation. Browser-to-C3 HTTP, USB coexistence and physical movement still require hardware verification.
+An application-only flash installed the browser build. Chrome loaded and refreshed the page at `http://192.168.64.103/`, and LAN discovery matched all five USB identities and counters. All saved keys and counters survived the flash. USB Wi-Fi status reported `connecting` while the page was reachable. Live movement and the mixed-interface integration checks remain open. [HW-104](EXPERIMENTS.md#hw-104--c3-browser-deployment-and-read-only-lan-check)
 
 ## Verification
 
