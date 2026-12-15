@@ -33,6 +33,13 @@ typedef struct {
 } iohc_command_channels_t;
 
 typedef struct {
+    unsigned channel; /* Zero until the first one-way request is handled. */
+    iohc_oneway_action_t action;
+    int64_t queue_wait_us;
+    int64_t rf_send_us;
+} iohc_command_timing_t;
+
+typedef struct {
     bool radio_available;
     uint8_t marcstate;
     uint32_t frequency_hz;
@@ -42,6 +49,7 @@ typedef struct {
     bool capture_active;
     bool capture_draining;
     uint32_t capture_dropped;
+    iohc_command_timing_t last_command;
 } iohc_command_diagnostics_t;
 
 typedef union {
@@ -55,6 +63,7 @@ typedef union {
 iohc_command_status_t iohc_command_read_status(unsigned channel, uint8_t key[IOHC_KEY_SIZE]);
 iohc_command_result_t iohc_command_execute(const iohc_oneway_service_t *service,
                                            const iohc_command_t *command);
+iohc_command_timing_t iohc_command_last_timing(void);
 void iohc_command_queue_init(void);
 void iohc_command_service_next(const iohc_oneway_service_t *service);
 

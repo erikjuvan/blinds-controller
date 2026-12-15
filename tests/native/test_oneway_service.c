@@ -191,6 +191,7 @@ static void test_command_execution(void)
     const iohc_command_t list = {.type = IOHC_COMMAND_CHANNELS};
     completion_t blocked = {0}, before = {0}, sent = {0}, after = {0}, rejected = {0};
     assert(!iohc_command_submit(&move, record_completion, &rejected));
+    tick_us = 0;
     iohc_command_queue_init();
     assert(iohc_command_submit(&move, record_completion, &blocked));
     iohc_command_t submitted = status;
@@ -217,9 +218,13 @@ static void test_command_execution(void)
     iohc_command_service_next(&service);
     assert(before.order == 2 && before.result.status.error == ESP_OK && !before.result.status.has_identity);
     assert(iohc_command_execute(&service, &move).oneway.last_reserved_sequence == 1);
+    assert(iohc_command_last_timing().queue_wait_us == 0);
     iohc_command_service_next(&service);
     assert(sent.order == 3 && sent.result.oneway.send_result == IOHC_SEND_OK);
     assert(sent.result.oneway.last_reserved_sequence == 2 && reserved[4] == 2);
+    const iohc_command_timing_t timing = iohc_command_last_timing();
+    assert(timing.channel == 4 && timing.action == IOHC_1W_STOP);
+    assert(timing.queue_wait_us == 90100 && timing.rf_send_us == 90000);
     iohc_command_service_next(&service);
     assert(after.order == 4 && after.result.status.error == ESP_OK && after.result.status.has_identity);
     assert(after.result.status.source[2] == 4 && after.result.status.last_reserved_sequence == 2);
@@ -233,6 +238,7 @@ static void test_command_execution(void)
     iohc_command_t expired = stop;
     expired.oneway.start_deadline_us = tick_us;
     assert(iohc_command_execute(&service, &expired).oneway.outcome == IOHC_ONEWAY_REQUEST_EXPIRED);
+    assert(iohc_command_last_timing().rf_send_us == -1);
     assert(reserved[4] == 2);
 
     uint8_t key[IOHC_KEY_SIZE] = {0};
