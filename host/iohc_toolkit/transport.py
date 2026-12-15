@@ -18,7 +18,26 @@ MAX_LINE = 4096
 MAX_COMMAND = 90
 DEVKIT_USB_RX = "devkit-usb-rx"
 C3_SUPERMINI_USB_RX_TX = "c3-supermini-usb-rx-tx"
-C3_USB_CONTROLLER_PROFILES = (C3_SUPERMINI_USB_RX_TX, "c3-supermini-usb-wifi-rx-tx")
+C3_USB_CONTROLLER_PROFILES = (
+    C3_SUPERMINI_USB_RX_TX,
+    "c3-supermini-usb-wifi-rx-tx",
+    "c3-supermini-usb-wifi-tx-ps00",
+    "c3-supermini-usb-wifi-tx-ps01",
+    "c3-supermini-usb-wifi-tx-ps02",
+    "c3-supermini-usb-wifi-tx-ps03",
+    "c3-supermini-usb-wifi-tx-ps04",
+    "c3-supermini-usb-wifi-tx-ps05",
+    "c3-supermini-usb-wifi-tx-ps06",
+    "c3-supermini-usb-wifi-tx-ps07",
+    "c3-supermini-usb-wifi-tx-ps08",
+    "c3-supermini-usb-wifi-tx-ps09",
+    "c3-supermini-usb-wifi-tx-ps10",
+    "c3-supermini-usb-wifi-tx-ps11",
+    "c3-supermini-usb-wifi-tx-ps12",
+    "c3-supermini-usb-wifi-tx-ps13",
+    "c3-supermini-usb-wifi-tx-ps14",
+    "c3-supermini-usb-wifi-tx-ps15",
+)
 DEVKIT_BAUDRATE = 921600
 
 

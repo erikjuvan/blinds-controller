@@ -10,7 +10,7 @@
 #ifdef ESP_PLATFORM
 #include "sdkconfig.h"
 #endif
-#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+#if defined(CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP) || defined(CONFIG_IOHC_WIFI_MAX_MODEM_SLEEP)
 #include "mbedtls/hmac_drbg.h"
 #endif
 
@@ -27,7 +27,7 @@ enum {
 static const char record_namespace[] = "iohc_ctrl";
 static const char record_name[] = "enrollment";
 static bool rf_entropy_available;
-#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+#if defined(CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP) || defined(CONFIG_IOHC_WIFI_MAX_MODEM_SLEEP)
 static mbedtls_hmac_drbg_context identity_rng;
 static bool identity_rng_ready;
 
@@ -54,7 +54,7 @@ void iohc_store_use_rf_entropy(void)
 
 static esp_err_t fill_identity_random(void *data, size_t size)
 {
-#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+#if defined(CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP) || defined(CONFIG_IOHC_WIFI_MAX_MODEM_SLEEP)
     if (!identity_rng_ready) return ESP_ERR_INVALID_STATE;
     return mbedtls_hmac_drbg_random(&identity_rng, data, size) == 0 ? ESP_OK : ESP_FAIL;
 #else

@@ -61,13 +61,17 @@ bool iohc_system_diagnostics_json(char *buffer, size_t size, const iohc_command_
              "\"disconnect_count\":%" PRIu32 ",\"last_disconnect_reason\":%s}",
              station.power_save, rssi, connected, station.disconnect_count, reason);
 #endif
-    char command[128] = "null";
+    char command[160] = "null";
     if (timing->channel) {
         char duration[24] = "null";
         if (timing->rf_send_us >= 0) snprintf(duration, sizeof(duration), "%" PRId64, timing->rf_send_us);
+        char wake[40] = "";
+        if (timing->radio_wake_us > 0) {
+            snprintf(wake, sizeof(wake), ",\"radio_wake_us\":%" PRId64, timing->radio_wake_us);
+        }
         snprintf(command, sizeof(command),
-                 "{\"channel\":%u,\"action\":\"%s\",\"queue_wait_us\":%" PRId64 ",\"rf_send_us\":%s}",
-                 timing->channel, action_name(timing->action), timing->queue_wait_us, duration);
+                 "{\"channel\":%u,\"action\":\"%s\",\"queue_wait_us\":%" PRId64 ",\"rf_send_us\":%s%s}",
+                 timing->channel, action_name(timing->action), timing->queue_wait_us, duration, wake);
     }
     const int length = snprintf(buffer, size,
                                 "{\"uptime_ms\":%" PRId64 ",\"reset_reason\":\"%s\","

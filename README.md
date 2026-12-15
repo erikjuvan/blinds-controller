@@ -11,7 +11,7 @@ The opt-in C3 Wi-Fi profile serves a browser panel with movement and tilt contro
 ## Getting started
 
 1. Install ESP-IDF **v5.5.6**, build the receiver and install the Python CLI using the [Windows and Linux instructions](docs/BUILD.md).
-2. Select a [firmware profile](docs/BUILD.md#firmware-profiles), flash the bare board and confirm `iohc ports` and `iohc info PORT`. Disconnect USB before wiring the [SuperMini](docs/HARDWARE.md#wiring) or [DevKit V1](docs/HARDWARE.md#second-receiver--esp32-devkit-v1).
+2. Select a [firmware profile](docs/BUILD.md#firmware-profiles), including the [numbered power profiles](docs/BUILD.md#c3-wi-fi-station) for the C3 Wi-Fi controller. Flash the bare board and confirm `iohc ports` and `iohc info PORT`. Disconnect USB before wiring the [SuperMini](docs/HARDWARE.md#wiring) or [DevKit V1](docs/HARDWARE.md#second-receiver--esp32-devkit-v1).
 3. Reconnect USB, check `iohc status PORT`, `iohc registers PORT` and `iohc rssi PORT --watch`, then follow the [passive diagnostic procedure](docs/DIAGNOSTICS.md).
 
 For the DevKit V1, put `--baud 921600` before each serial subcommand, as in `iohc --baud 921600 info PORT`. The DevKit starts at 868.995 MHz using the [receive correction measured for our module](docs/BUILD.md#firmware-profiles). All C3 profiles start at 868.950 MHz.

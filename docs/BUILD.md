@@ -47,9 +47,25 @@ Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the
 
 Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
 
-For a power comparison, enable **Enable minimum Wi-Fi modem sleep** under **C3 Wi-Fi station** in `menuconfig`, rebuild the Wi-Fi profile, and flash the application only. The option defaults off. When online, `iohc wifi-status PORT` reports the active mode as `power_save` (`none` or `min_modem`). The opt-in build seeds a SHA-256 HMAC DRBG for new controller identities and keys from the ESP32-C3 SAR ADC entropy source before Wi-Fi starts. Use the same access point and measurement window for the comparison. [Power-saving test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+The numbered controller builds use the `c3-supermini-usb-wifi-tx-psNN` names, from `ps00` to `ps15`. The [profile table](../firmware/build_profile.py) lists the exact radio, Wi-Fi and CPU settings. USB `info` reports the full profile name, and the build checks that the saved power settings match it. Configure credentials in each numbered build directory using the same procedure as for the debug profile, then rebuild. To build the matrix from Bash in the SDK environment:
+
+```bash
+for level in {00..15}; do
+    python firmware/build_profile.py "c3-supermini-usb-wifi-tx-ps${level}" || break
+done
+```
+
+In the debug profile, **Wi-Fi modem sleep** offers Off, Minimum modem sleep and Maximum modem sleep. With maximum modem sleep, the station requests a listen interval of three beacons. Automatic light sleep uses CPU frequency scaling and ends the long idle wait when an HTTP command enters the queue. RF work and active capture hold the controller awake. ESP-IDF blocks light sleep while USB Serial/JTAG is connected, so use power alone for sleep current measurements.
+
+To compare Wi-Fi modem sleep while keeping continuous RX, set **Wi-Fi modem sleep** under **C3 Wi-Fi station** in `menuconfig` on the full-stack debug profile, rebuild, and flash the application only. The option defaults off. When online, `iohc wifi-status PORT` reports the active mode as `power_save` (`none`, `min_modem`, or `max_modem`). Modem-sleep builds seed a SHA-256 HMAC DRBG for new controller identities and keys from the ESP32-C3 SAR ADC entropy source before Wi-Fi starts. Use the same access point and measurement window for the comparison. [Power-saving test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
+
+#### Experimental CC1101 standby
+
+The Wi-Fi controller profile offers **CC1101 state between operations** under **C3 Wi-Fi station**. Select **IDLE** for the first bench trial or **SLEEP** for the next trial. **Continuous receive** is the default. Keep the same Wi-Fi power setting, board, supply and amplifier configuration across measurements. Apply the application-only flash procedure and retain the current continuous-RX application for rollback.
+
+Browser and USB diagnostics show IDLE or SLEEP while parked. In this state the reported `standby` is the requested state, `marcstate` is null, and browser RSSI is unavailable. Reading channel identities and diagnostics leaves the radio parked. A capture, explicit RSSI or register read, or RF command wakes it and waits for RX. Ongoing capture and its drain keep RX active. A failed parking transition attempts to restore continuous RX for the rest of the boot. A wake failure leaves the radio unavailable until it can be reset. The last-command diagnostics report `radio_wake_us` when an RF request had to wake the radio. This measures wake through verified RX. Use the independent receiver to measure when the actual RF command appears.
 
 #### Flashed firmware revision
 
