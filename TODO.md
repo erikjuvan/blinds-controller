@@ -1,5 +1,9 @@
 # TODO
 
+## In progress
+
+- [ ] Design and print-fit the SuperMini and CC1101 enclosure. Branch `3D-enclosure-model`. Remove the rear lid latch and widen the four side latch pockets by 0.20 mm at each end before the print check.
+
 ## Open tasks
 
 ### C3 power saving with the web page reachable
