@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "hex_format.h"
+#include "system_diagnostics.h"
 
 enum {
     STATUS_TIMEOUT_MS = 750,
@@ -173,13 +174,17 @@ static esp_err_t get_diagnostics(httpd_req_t *request)
     char sha[sizeof(app->app_elf_sha256) * 2 + 1];
     encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
 
-    char response[320];
+    char system[IOHC_SYSTEM_JSON_SIZE];
+    if (!iohc_system_diagnostics_json(system, sizeof(system), &status->last_command)) {
+        return controller_unavailable(request);
+    }
+    char response[320 + IOHC_SYSTEM_JSON_SIZE];
     snprintf(response, sizeof(response),
              "{\"radio\":%s,\"rssi_half_dbm\":%s,\"capture\":{\"ready\":%s,\"active\":%s,"
-             "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\"}",
+             "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\",\"system\":%s}",
              radio, rssi, status->capture_ready ? "true" : "false",
              status->capture_active ? "true" : "false",
-             status->capture_draining ? "true" : "false", status->capture_dropped, version, sha);
+             status->capture_draining ? "true" : "false", status->capture_dropped, version, sha, system);
     return send_json(request, "200 OK", response);
 }
 

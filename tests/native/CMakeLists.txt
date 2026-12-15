@@ -27,9 +27,11 @@ add_executable(test_oneway_service test_oneway_service.c "${firmware_main_dir}/o
                "${controller_dir}/frame.c" "${controller_dir}/exchange.c")
 target_include_directories(test_oneway_service PRIVATE "${firmware_main_dir}" "${controller_dir}/include"
                            "${cc1101_dir}/include" "../../firmware/components/rf_capture/include" fake_idf)
-add_executable(test_http_control test_http_control.c "${firmware_main_dir}/http_status.c")
+add_executable(test_http_control test_http_control.c "${firmware_main_dir}/http_status.c"
+               "${firmware_main_dir}/system_diagnostics.c")
+target_compile_definitions(test_http_control PRIVATE IOHC_ENABLE_WIFI)
 target_include_directories(test_http_control PRIVATE "${firmware_main_dir}" "${controller_dir}/include"
-                           "${cc1101_dir}/include" fake_idf)
+                           "${cc1101_dir}/include" "../../firmware/components/wifi_station/include" fake_idf)
 foreach(test_target IN ITEMS test_cc1101 test_controller test_radio_exchange test_bench_command test_devkit_gate test_oneway_store test_oneway_service test_http_control)
     if(MSVC)
         target_compile_options(${test_target} PRIVATE /W4 /WX /UNDEBUG)

@@ -32,6 +32,7 @@
 #ifdef IOHC_ENABLE_BENCH
 #include "bench_command.h"
 #include "command_execution.h"
+#include "system_diagnostics.h"
 #include "iohc_controller_store.h"
 #include "mbedtls/platform_util.h"
 #include "esp_mac.h"
@@ -787,6 +788,18 @@ static void handle_command(const char *command)
             http_start_result == ESP_ERR_NOT_FOUND ? "disabled" : "startup_error";
         reply("{\"type\":\"response\",\"ok\":true,\"http\":\"%s\",\"esp_error\":%d}\n",
               state, (int)http_start_result);
+        return;
+    }
+#endif
+#ifdef IOHC_ENABLE_BENCH
+    if (strcmp(command, "system diagnostics") == 0) {
+        const iohc_command_timing_t timing = iohc_command_last_timing();
+        char system[IOHC_SYSTEM_JSON_SIZE];
+        if (!iohc_system_diagnostics_json(system, sizeof(system), &timing)) {
+            error_reply("system diagnostics unavailable");
+        } else {
+            reply("{\"type\":\"response\",\"ok\":true,\"system\":%s}\n", system);
+        }
         return;
     }
 #endif

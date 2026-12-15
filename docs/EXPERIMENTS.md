@@ -1131,6 +1131,12 @@ In an operator-driven browser trial, CH5 ran two UP → STOP cycles and CH6 ran 
 
 Private bench readbacks and HTTP timing data are under `captures/local/c3-wifi-min-modem/` in the main checkout. The previous application used for the baseline matches the rollback image under `build/c3-browser-diagnostics-parity-verified/`. The exact modem-sleep application is archived under `build/c3-wifi-min-modem-verified/`. AP reconnect without a C3 reboot remains a follow-up. Bench coverage used the existing enrolled identities.
 
+## HW-111 — Live C3 system diagnostics
+
+2026-12-15. Built both C3 controller profiles with ESP-IDF v5.5.6. ELF checks passed and both partition tables matched. Esptool wrote and verified the 909,200-byte Wi-Fi application only. USB reported ELF SHA-256 `8a6f7963a682fb33a5d4bc00d2906b76829f7a8a1ca8fd39de6f02de5b33eb9d` and `min_modem`. All five saved IDs, keys and counters matched the private pre-flash readback. The live browser and USB snapshots showed increasing uptime and association age, a USB reset reason, Wi-Fi signal and heap usage. The browser ticked uptime locally. During a four-second passive capture, HTTP continued to read the live diagnostics. Capture recorded 566 blocks with zero drops or rearm errors and returned to inactive.
+
+Eight native suites passed with and without UndefinedBehaviorSanitizer, and 44 Python host tests passed. Native fixtures covered brownout and watchdog labels, a station disconnect reason, unset telemetry, and queued and pre-RF command timing. A Chrome stub verified STOP timing and confirmed that uptime ticks without triggering HTTP requests. All on-board checks were passive. Live watchdog and brownout injection, access-point loss, and timing for a live movement command were outside this diagnostics trial. Private records and the browser check are under `captures/local/c3-system-diagnostics/`. The deployed image is under `build/c3-system-diagnostics-verified/` and the preceding image remains under `build/c3-wifi-min-modem-verified/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

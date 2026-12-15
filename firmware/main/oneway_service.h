@@ -37,6 +37,7 @@ typedef struct {
     uint8_t source[IOHC_NODE_SIZE];
     uint16_t last_reserved_sequence;
     unsigned copies_sent;
+    int64_t rf_send_us; /* First send attempt through the last copy, or -1 before RF. */
 } iohc_oneway_result_t;
 
 static inline const char *iohc_oneway_send_status(iohc_send_result_t result)

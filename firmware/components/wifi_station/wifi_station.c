@@ -5,17 +5,36 @@
 
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
 #include "nvs_flash.h"
 #include "sdkconfig.h"
 
 static atomic_uint_least32_t station_ipv4;
+static portMUX_TYPE station_lock = portMUX_INITIALIZER_UNLOCKED;
+static int64_t connected_at_us = -1;
+static uint32_t disconnect_count;
+static unsigned last_disconnect_reason;
 
 static void station_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
-    if (base == WIFI_EVENT && (id == WIFI_EVENT_STA_START || id == WIFI_EVENT_STA_DISCONNECTED)) {
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_CONNECTED) {
+        const int64_t connected = esp_timer_get_time();
+        portENTER_CRITICAL(&station_lock);
+        connected_at_us = connected;
+        portEXIT_CRITICAL(&station_lock);
+    } else if (base == WIFI_EVENT && (id == WIFI_EVENT_STA_START || id == WIFI_EVENT_STA_DISCONNECTED)) {
         atomic_store(&station_ipv4, 0);
+        if (id == WIFI_EVENT_STA_DISCONNECTED) {
+            const wifi_event_sta_disconnected_t *event = data;
+            portENTER_CRITICAL(&station_lock);
+            connected_at_us = -1;
+            ++disconnect_count;
+            last_disconnect_reason = event->reason;
+            portEXIT_CRITICAL(&station_lock);
+        }
         esp_wifi_connect();
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         const ip_event_got_ip_t *event = data;
@@ -40,6 +59,20 @@ const char *iohc_wifi_station_power_save(void)
     case WIFI_PS_MAX_MODEM: return "max_modem";
     default: return "unknown";
     }
+}
+
+iohc_wifi_diagnostics_t iohc_wifi_station_diagnostics(void)
+{
+    iohc_wifi_diagnostics_t status = {.power_save = iohc_wifi_station_power_save()};
+    portENTER_CRITICAL(&station_lock);
+    const int64_t connected = connected_at_us;
+    status.disconnect_count = disconnect_count;
+    status.last_disconnect_reason = last_disconnect_reason;
+    portEXIT_CRITICAL(&station_lock);
+
+    status.connected_us = connected < 0 ? -1 : esp_timer_get_time() - connected;
+    status.rssi_available = connected >= 0 && esp_wifi_sta_get_rssi(&status.rssi_dbm) == ESP_OK;
+    return status;
 }
 
 esp_err_t iohc_wifi_station_start(const char *ssid, const char *password)

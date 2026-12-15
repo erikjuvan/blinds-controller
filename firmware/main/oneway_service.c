@@ -25,7 +25,7 @@ iohc_oneway_result_t iohc_oneway_execute(const iohc_oneway_service_t *service,
                                          const iohc_oneway_request_t *request)
 {
     iohc_oneway_result_t result = {.outcome = IOHC_ONEWAY_REQUEST_UNAVAILABLE,
-                                   .send_result = IOHC_SEND_FAULT};
+                                   .send_result = IOHC_SEND_FAULT, .rf_send_us = -1};
     if (request->start_deadline_us && esp_timer_get_time() >= request->start_deadline_us) {
         result.outcome = IOHC_ONEWAY_REQUEST_EXPIRED;
         return result;
@@ -70,7 +70,8 @@ iohc_oneway_result_t iohc_oneway_execute(const iohc_oneway_service_t *service,
     iohc_cc1101_t *adapter;
     if (iohc_esp_radio_open(service->radio, service->tuning, request->pa,
                             service->data_pin, service->carrier_pin, &adapter) == ESP_OK) {
-        const uint64_t deadline = (uint64_t)esp_timer_get_time() + 1000000;
+        const int64_t rf_start_us = esp_timer_get_time();
+        const uint64_t deadline = (uint64_t)rf_start_us + 1000000;
         int64_t next_copy_us = 0;
         result.send_result = IOHC_SEND_OK;
         for (size_t frame = 0; frame < count && result.send_result == IOHC_SEND_OK; ++frame) {
@@ -84,6 +85,7 @@ iohc_oneway_result_t iohc_oneway_execute(const iohc_oneway_service_t *service,
                 ++result.copies_sent;
             }
         }
+        result.rf_send_us = esp_timer_get_time() - rf_start_us;
     }
     mbedtls_platform_zeroize(frames, sizeof(frames));
     const bool released = iohc_esp_radio_close() == ESP_OK;

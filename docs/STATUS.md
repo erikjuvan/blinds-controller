@@ -60,6 +60,8 @@ The HW-108 TCP connection delay was reproduced on Linux each time the old USB tr
 
 Minimum Wi-Fi modem sleep is available as an opt-in Wi-Fi build option. The bench C3 is running with the option enabled. USB confirmed the active mode and all five identities, keys and counters. LAN readback confirmed the browser and channel status. The operator measured about 42 mA at idle, down from 105 mA, and reported no perceptible change in browser or API response after 30 seconds idle. The operator confirmed normal CH5 and CH6 STOP behavior, and the DevKit decoded the corresponding RF commands. AP reconnect with the C3 continuously powered is tracked as a follow-up. The bench record includes the observed response and on-air timings. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 
+The browser Diagnostics panel and USB CLI expose system uptime, reset reason, Wi-Fi association and disconnect history, current and minimum free heap, and the most recent controller command timing. The browser also shows its request round-trip time per channel. Live passive checks verified both interfaces and the installed firmware. Native and browser fixtures exercised the command timing and failure fields. [HW-111](EXPERIMENTS.md#hw-111--live-c3-system-diagnostics)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

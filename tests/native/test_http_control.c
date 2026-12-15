@@ -7,6 +7,8 @@
 #include "command_execution.h"
 #include "esp_app_desc.h"
 #include "esp_http_server.h"
+#include "esp_system.h"
+#include "wifi_station.h"
 #include "freertos/queue.h"
 
 const char _binary_blind_controls_html_start[] = "<html>Browser controls</html>";
@@ -140,6 +142,18 @@ int xQueueReceive(QueueHandle_t queue, void *item, unsigned wait)
 
 int64_t esp_timer_get_time(void) { return 10000000; }
 
+static esp_reset_reason_t reset_reason = ESP_RST_BROWNOUT;
+static iohc_wifi_diagnostics_t wifi = {
+    .power_save = "min_modem", .connected_us = 2200000, .rssi_available = true,
+    .rssi_dbm = -64, .disconnect_count = 2, .last_disconnect_reason = 200,
+};
+
+esp_reset_reason_t esp_reset_reason(void) { return reset_reason; }
+uint32_t esp_get_free_heap_size(void) { return 80000; }
+uint32_t esp_get_minimum_free_heap_size(void) { return 70000; }
+iohc_wifi_diagnostics_t iohc_wifi_station_diagnostics(void) { return wifi; }
+
+
 bool iohc_command_submit(const iohc_command_t *command, iohc_command_complete_t complete,
                          void *context)
 {
@@ -205,6 +219,7 @@ int main(void)
         .radio_available = true, .marcstate = 13, .frequency_hz = 868950104,
         .rssi_available = true, .rssi_half_dbm = -181,
         .capture_ready = true, .capture_active = true, .capture_dropped = 2,
+        .last_command = {.channel = 5, .action = IOHC_1W_STOP, .queue_wait_us = 1750, .rf_send_us = 101000},
     };
     request(HTTP_GET, "/api/diagnostics", "", NULL, 0, 200);
     assert(submitted.type == IOHC_COMMAND_DIAGNOSTICS);
@@ -213,9 +228,21 @@ int main(void)
     assert(strstr(response, "\"capture\":{\"ready\":true,\"active\":true,\"draining\":false,\"dropped\":2}"));
     assert(strstr(response, "\"firmware\":\"0.1.0\"") && !strstr(response, "key"));
     assert(strstr(response, "\"elf_sha256\":\"ab000000000000000000000000000000000000000000000000000000000000ef\""));
+    assert(strstr(response, "\"system\":{\"uptime_ms\":10000,\"reset_reason\":\"Brownout\""));
+    assert(strstr(response, "\"free_heap_bytes\":80000,\"minimum_free_heap_bytes\":70000"));
+    assert(strstr(response, "\"wifi\":{\"power_save\":\"min_modem\",\"rssi_dbm\":-64,\"connected_ms\":2200,"
+                            "\"disconnect_count\":2,\"last_disconnect_reason\":200}"));
+    assert(strstr(response, "\"last_command\":{\"channel\":5,\"action\":\"STOP\","
+                            "\"queue_wait_us\":1750,\"rf_send_us\":101000}"));
+    reset_reason = ESP_RST_TASK_WDT;
+    wifi = (iohc_wifi_diagnostics_t){.power_save = "none", .connected_us = -1};
     next_result.diagnostics = (iohc_command_diagnostics_t){0};
     request(HTTP_GET, "/api/diagnostics", "", NULL, 0, 200);
     assert(strstr(response, "\"radio\":null,\"rssi_half_dbm\":null"));
+    assert(strstr(response, "\"reset_reason\":\"Task watchdog\""));
+    assert(strstr(response, "\"rssi_dbm\":null,\"connected_ms\":null,"
+                            "\"disconnect_count\":0,\"last_disconnect_reason\":null"));
+    assert(strstr(response, "\"last_command\":null"));
     request(HTTP_GET, "/api/diagnostics", "channel=5", NULL, 0, 400);
 
     next_result.status = identity;

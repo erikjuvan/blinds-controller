@@ -59,7 +59,7 @@ The HTTP server starts with the Wi-Fi station and is available to clients on the
 | --- | --- |
 | `GET /api/channels` | Lists CH1–CH5 with their saved identity status. The read uses local storage and sends no RF. |
 | `GET /api/status?channel=1` | Returns the status for one channel. |
-| `GET /api/diagnostics` | Returns the C3's programmed radio frequency and state, RX RSSI, capture state and drops, firmware version and ELF SHA-256. A radio or RSSI read that is unavailable returns `null`. |
+| `GET /api/diagnostics` | Returns radio, capture, firmware, and the shared `system` diagnostics snapshot. Unavailable measurements return `null`. |
 | `POST /api/command?channel=1&action=stop` | Requests an RF command. Send an empty body and the header `X-IOHC-Command: 1`. |
 
 Discovery and status list identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP server returns 503 if a status read takes more than 750 ms.
@@ -76,7 +76,11 @@ Clients can send `X-IOHC-Request-ID` with a fresh 32-character lowercase hex val
 
 Open the C3's LAN IPv4 address in a browser using HTTP. Choose CH1–CH5 for an individual blind or CH6 All blinds for a group action. The page uses the saved channel identities and sends one request per eligible channel in order. **Tilt Up** tilts the slats toward open. **Tilt Down** tilts them toward closed.
 
-Open **Diagnostics** below the movement and tilt controls to see the selected channel's source ID, last reserved counter and latest transmission result in this browser session. CH6 lists these fields for all five channels. The shared radio frequency and state, capture state and drops, RX RSSI, and firmware version and hash appear beneath the channel details. The panel starts collapsed. Opening it or using **Refresh channels** while it is open reads the shared controller snapshot. **Refresh channels** also reads the current saved identities and counters, including changes made through USB. One-way keys remain available through USB.
+Open **Diagnostics** below the movement and tilt controls to see the selected channel's source ID, last reserved counter and latest browser transmission, including its request round-trip time when a reply is received. CH6 lists these fields for all five channels. The shared diagnostics include the radio and capture state, CC1101 RSSI, firmware hash, uptime, reset reason, current and minimum free heap, and Wi-Fi health. The panel starts collapsed. Opening it, using **Refresh channels** while it is open, or finishing a command while it is open reads the shared snapshot. The uptime and Wi-Fi connection time tick locally in the browser without polling. **Refresh channels** also reads the current saved identities and counters, including changes made through USB.
+
+Run `iohc system-diagnostics PORT` to read the same `system` object over USB on either C3 controller profile. Uptime and Wi-Fi connection age are in milliseconds. Wi-Fi age starts at association, and the disconnect count includes station disconnect events since boot, including failed connection attempts. The last disconnect reason uses the ESP-IDF numeric reason code. On the USB-only profile, the Wi-Fi object is `null`. [ESP-IDF Wi-Fi reason codes](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-guides/wifi.html#wifi-reason-code)
+
+The last controller command includes the channel, action, queue wait and RF send duration in microseconds. USB commands run directly and report zero queue wait. The RF duration spans channel access and repeat copies and excludes diagnostic RX restoration. It is `null` if the request never reached an RF send attempt. Browser round-trip time also includes network transfer and reading the response. A group action sends individual requests, so browser round-trip times belong to individual channels.
 
 STOP remains available while movement or tilt is active. It finishes the current HTTP request, skips any remaining movement requests and then sends STOP to the original target. On CH6 that means every channel with a saved identity. The result list shows the transmitter outcome for each channel. It cannot verify that a motor moved or stopped. The page sends a new request ID with each command and shows an unconfirmed result if the response is lost.
 
