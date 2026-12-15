@@ -35,6 +35,10 @@ Build the [three stock profiles](BUILD.md#firmware-profiles) and run `python tes
 
 For hardware acceptance identify the DevKit port and check `info` for `devkit-usb-rx`, valid pins, radio and capture readiness. Confirm CC1101 RX state, then record quiet air followed by a known remote at a safe location. Verify a CRC-valid frame, sequence continuity, queue drops, full buffers, stop and restart. Compare against the C3 receiving the same traffic. Inspect GDO2 and GDO0 if the DevKit misses bursts. Check for late arming and return to idle after carrier loss. Any radiated discovery test requires separate authorization.
 
+## Firmware Git provenance
+
+Build with tracked changes, then commit those changes and rebuild in the same build directory. Check the full commit and dirty flag in the ELF or in the running image. Switch between clean commits with identical firmware sources and verify that an incremental build reports each checked-out commit. A source tree without Git metadata should report `git: null`. Compare USB `info` with `GET /api/diagnostics` on a flashed C3 and verify that both the browser and Python desktop panel show the short revision and preserve the firmware version and ELF hash. [Flashed firmware revision](BUILD.md#flashed-firmware-revision)
+
 ## Offline controller validation
 
 The native `controller` CTest runs in memory. It checks wire framing against the published J406 discovery and key-init headers with CRCs calculated independently via the host decoder. Synthetic inputs test key wrapping and movement authentication against fixed AES-128-ECB results generated with .NET AES. The tests exercise single-target enrollment, optional discovery confirmation, movement, STOP, refusal, cancellation, other-motor traffic, bad CRCs, packed symbol recovery and cumulative RMT edge timing. The pairing and command replies in these tests are simulated. [J406 reference](https://github.com/laberning/home_io_control/issues/19)
