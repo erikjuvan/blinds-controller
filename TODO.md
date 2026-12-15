@@ -11,16 +11,6 @@
 
 [Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
-## In progress
-
-### C3 system diagnostics
-
-- [ ] Extend the browser Diagnostics panel and expose the same controller metrics over USB where practical. Show uptime and the last reset reason, including brownout and watchdog resets. [USB-open reset investigation](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay) Branch `feature/c3-system-diagnostics`.
-  - Show the active Wi-Fi power-save mode, Wi-Fi RSSI separately from CC1101 RSSI, time since the current connection started, disconnect count since boot, and the most recent disconnect reason.
-  - Show current free heap and minimum free heap since boot to help investigate memory pressure over long runs.
-  - Record the most recent command's firmware queue wait and RF send duration. Show browser request round-trip time for browser commands to help diagnose delayed STOP responses.
-  - Refresh the metrics on demand. If the panel displays ticking uptime, advance it locally from the last firmware reading without adding background network requests.
-
 ## Known issues · separate follow-up
 
 - [ ] Investigate intermittent CH6 STOP on a dedicated branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
@@ -38,6 +28,12 @@
 ## Completed
 
 ### C3 control over Wi-Fi
+
+- [x] Extend the browser Diagnostics panel and expose the same controller metrics over USB where practical. Show uptime and the last reset reason, including brownout and watchdog resets. [USB-open reset investigation](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay) Branch `feature/c3-system-diagnostics`. [HW-111](docs/EXPERIMENTS.md#hw-111--live-c3-system-diagnostics)
+  - Show the active Wi-Fi power-save mode, Wi-Fi RSSI separately from CC1101 RSSI, time since the current connection started, disconnect count since boot, and the most recent disconnect reason.
+  - Show current free heap and minimum free heap since boot to help investigate memory pressure over long runs.
+  - Record the most recent command's firmware queue wait and RF send duration. Show browser request round-trip time for browser commands to help diagnose delayed STOP responses.
+  - Refresh the metrics on demand. If the panel displays ticking uptime, advance it locally from the last firmware reading without adding background network requests.
 
 - [x] Benchmark opt-in `WIFI_PS_MIN_MODEM` against the existing `WIFI_PS_NONE` mode on the installation's access point. Preserve a documented source of entropy for new keys and identities. Keep the existing mode selectable and verify HTTP reachability after idle and AP reconnect, USB diagnostics, capture and STOP timing. Compare `WIFI_PS_MAX_MODEM` only if minimum mode leaves worthwhile savings on the table. Branch `feature/c3-wifi-min-modem`. Delivered as an opt-in feature. Idle current fell from 105 mA to about 42 mA and the browser STOP checks passed. AP reconnect is tracked above. [HW-110](docs/EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 - [x] Investigate intermittent TCP connection delays and timeouts before the C3 receives an HTTP request. Reproduce with read-only requests and collect TCP handshake timing, ARP state and access-point events. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration) Branch `feature/c3-wifi-connection-delays`. [HW-109](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
