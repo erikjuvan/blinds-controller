@@ -46,12 +46,14 @@ class ControllerRequestsTest(unittest.TestCase):
         for profile in ("c3-supermini-usb-rx-tx", "c3-supermini-usb-wifi-rx-tx"):
             with self.subTest(profile=profile):
                 self.request.reset_mock()
+                system = {"uptime_ms": 60000, "reset_reason": "power_on"}
                 replies = [controller_info(profile), identity(3), {"active": False}, {"marcstate": 13},
                            {"rssi_half_dbm": -204}]
-                self.request.side_effect = replies
-                self.assertEqual(control_ui.read_controller("/dev/c3", 3), tuple(replies))
+                self.request.side_effect = [*replies, {"system": system}]
+                self.assertEqual(control_ui.read_controller("/dev/c3", 3), (*replies, system))
                 self.assertEqual([call.args[0] for call in self.request.call_args_list], [
                     "info", "bench oneway status 3", "capture statistics", "radio status", "radio rssi",
+                    "system diagnostics",
                 ])
 
     def test_each_control_routes_to_the_explicit_channel(self):
@@ -106,8 +108,11 @@ class ControllerRequestsTest(unittest.TestCase):
 
     def test_group_discovery_reads_all_five_individual_channels(self):
         records = [identity(channel) for channel in control_ui.CHANNELS]
-        self.request.side_effect = [controller_info(), *records, {"active": False}, {}]
-        self.assertEqual(control_ui.read_controller("/dev/c3", 6)[1], records)
+        self.request.side_effect = [controller_info(), *records, {"active": False}, {},
+                                    control_ui.LinkError("unknown command")]
+        result = control_ui.read_controller("/dev/c3", 6)
+        self.assertEqual(result[1], records)
+        self.assertIsNone(result[-1])
         requests = [call.args[0] for call in self.request.call_args_list]
         self.assertEqual(requests[1:6], [f"bench oneway status {n}" for n in range(1, 6)])
 
@@ -195,7 +200,7 @@ class DesktopPanelTest(unittest.TestCase):
     def read_controller(port, channel):
         records = [identity(n) for n in range(1, 6)] if channel == 6 else identity(channel)
         return (controller_info(), records, {"active": False},
-                {"marcstate": 13, "requested_hz": 868950000, "frequency_hz": 868950104}, {})
+                {"marcstate": 13, "requested_hz": 868950000, "frequency_hz": 868950104}, {}, None)
 
     def transmit(self, target, action, pa_byte):
         self.sent.append((target, action))
@@ -224,11 +229,22 @@ class DesktopPanelTest(unittest.TestCase):
         self.assertEqual(self.panel.values["Git revision"].get(), "Unavailable")
 
     def test_parked_radio_keeps_controls_available(self):
-        info, identities, capture, radio, signal = self.read_controller("/dev/c3", 5)
+        info, identities, capture, radio, signal, system = self.read_controller("/dev/c3", 5)
         radio.update(marcstate=None, standby="sleep")
-        self.panel.display("/dev/c3", 5, (info, identities, capture, radio, signal))
+        self.panel.display("/dev/c3", 5, (info, identities, capture, radio, signal, system))
         self.assertTrue(self.panel.radio_ready)
         self.assertIn("SLEEP", self.panel.values["Radio"].get())
+
+    def test_displays_uptime_and_reset_reason_when_available(self):
+        *status, _ = self.read_controller("/dev/c3", 5)
+        system = {"uptime_ms": 90061000, "reset_reason": "brownout"}
+        self.panel.display("/dev/c3", 5, (*status, system))
+        self.assertEqual(self.panel.values["Uptime"].get(), "1d 01:01:01")
+        self.assertEqual(self.panel.values["Last reset reason"].get(), "brownout")
+        self.panel.display("/dev/c3", 5, (*status, None))
+        self.assertEqual(self.panel.values["Uptime"].get(), "—")
+        self.assertEqual(self.panel.values["Last reset reason"].get(), "—")
+        self.assertTrue(self.panel.radio_ready)
 
     def test_channel_switch_resets_key_and_queued_stop_stays_with_movement_target(self):
         self.panel.show_key("1" * 32)

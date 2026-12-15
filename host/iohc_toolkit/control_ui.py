@@ -53,6 +53,16 @@ def channel_label(channel):
     return f"CH{channel} · Blind {channel}"
 
 
+def format_uptime(milliseconds):
+    if type(milliseconds) is not int or milliseconds < 0:
+        return "—"
+    days, seconds = divmod(milliseconds // 1000, 86400)
+    hours, seconds = divmod(seconds, 3600)
+    minutes, seconds = divmod(seconds, 60)
+    clock = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+    return f"{days}d {clock}" if days else clock
+
+
 def check_channel(result, channel):
     if result.get("channel") != channel:
         raise LinkError("The controller returned a different channel. Refresh before continuing.")
@@ -85,7 +95,12 @@ def read_controller(port, channel):
         capture = link.request("capture statistics")
         radio = link.request("radio status") if info.get("radio_ready") else {}
         signal = link.request("radio rssi") if radio.get("marcstate") == 13 else {}
-    return info, identity, capture, radio, signal
+        try:
+            system = link.request("system diagnostics", timeout=1).get("system")
+        except LinkError:
+            # Older controller firmware can still provide the other diagnostics.
+            system = None
+    return info, identity, capture, radio, signal, system
 
 
 def read_key(target):
@@ -194,7 +209,8 @@ class ControlPanel:
         self.group_summary = tk.StringVar()
         self.values = {name: tk.StringVar(value="—") for name in (
             "Source ID", "Last reserved counter", "Radio", "Capture", "RSSI",
-            "Build profile", "Firmware", "Git revision", "Last transmission",
+            "Uptime", "Last reset reason", "Build profile", "Firmware", "Git revision",
+            "Last transmission",
         )}
 
         root.title("io-homecontrol · C3")
@@ -408,7 +424,7 @@ class ControlPanel:
                  port, channel)
 
     def display(self, port, channel, result):
-        info, identity, capture, radio, signal = result
+        info, identity, capture, radio, signal, system = result
         if channel == GROUP_CHANNEL:
             members = tuple(Target(port, record["channel"],
                                    record.get("source") if record.get("has_identity") else None)
@@ -443,6 +459,9 @@ class ControlPanel:
             f"{'Active' if capture['active'] else 'Idle'} · {capture.get('dropped', 0)} drops")
         rssi = signal.get("rssi_half_dbm")
         self.values["RSSI"].set(f"{rssi / 2:.1f} dBm" if rssi is not None else "—")
+        system = system if isinstance(system, dict) else {}
+        self.values["Uptime"].set(format_uptime(system.get("uptime_ms")))
+        self.values["Last reset reason"].set(system.get("reset_reason") or "—")
         self.values["Build profile"].set(info.get("profile") or "—")
         self.values["Firmware"].set(f"{info['firmware']} · {info['elf_sha256'][:12]}")
         git = info.get("git")

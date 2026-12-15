@@ -40,7 +40,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 | --- | --- |
 | [firmware/](firmware/) | ESP-IDF USB receiver and C3 USB and Wi-Fi controller profiles |
 | [host/](host/) | Python CLI, original capture handling, decoder and Python tests |
-| [Python desktop panel](docs/BUILD.md#python-desktop-panel) | USB control for CH1–CH5 and CH6 All blinds, with per-channel diagnostics |
+| [Python desktop panel](docs/BUILD.md#python-desktop-panel) | USB control for CH1–CH5 and CH6 All blinds, with per-channel diagnostics, controller uptime and the last reset reason |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
 | [enclosure/](enclosure/README.md) | SuperMini and CC1101 enclosure v1 with coil clearance and USB-C access |
