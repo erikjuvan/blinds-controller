@@ -47,9 +47,17 @@ Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the
 
 Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
 
-The numbered controller builds use the `c3-supermini-usb-wifi-tx-psNN` names. The build script accepts `ps00` and `ps02` with Wi-Fi modem sleep off, and `ps04` and `ps07` with minimum modem sleep. The CC1101 parks in IDLE for `ps00` and `ps04`, and in SLEEP for `ps02` and `ps07`. All four run at a fixed 160 MHz. Use the same credential setup with the numbered build directory. USB `info` reports the full profile name, and the build checks that the saved power settings match it. The [profile table](../firmware/build_profile.py) also lists the planned configurations that need additional firmware support.
+The numbered controller builds use the `c3-supermini-usb-wifi-tx-psNN` names, from `ps00` to `ps15`. The [profile table](../firmware/build_profile.py) lists the exact radio, Wi-Fi and CPU settings. USB `info` reports the full profile name, and the build checks that the saved power settings match it. Configure credentials in each numbered build directory using the same procedure as for the debug profile, then rebuild. To build the matrix from Bash in the SDK environment:
 
-To compare Wi-Fi modem sleep while keeping continuous RX, enable **Enable minimum Wi-Fi modem sleep** under **C3 Wi-Fi station** in `menuconfig` on the full-stack debug profile, rebuild, and flash the application only. The option defaults off. When online, `iohc wifi-status PORT` reports the active mode as `power_save` (`none` or `min_modem`). The opt-in build seeds a SHA-256 HMAC DRBG for new controller identities and keys from the ESP32-C3 SAR ADC entropy source before Wi-Fi starts. Use the same access point and measurement window for the comparison. [Power-saving test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+```bash
+for level in {00..15}; do
+    python firmware/build_profile.py "c3-supermini-usb-wifi-tx-ps${level}" || break
+done
+```
+
+In the debug profile, **Wi-Fi modem sleep** offers Off, Minimum modem sleep and Maximum modem sleep. With maximum modem sleep, the station requests a listen interval of three beacons. Automatic light sleep uses CPU frequency scaling and ends the long idle wait when an HTTP command enters the queue. RF work and active capture hold the controller awake. ESP-IDF blocks light sleep while USB Serial/JTAG is connected, so use power alone for sleep current measurements.
+
+To compare Wi-Fi modem sleep while keeping continuous RX, set **Wi-Fi modem sleep** under **C3 Wi-Fi station** in `menuconfig` on the full-stack debug profile, rebuild, and flash the application only. The option defaults off. When online, `iohc wifi-status PORT` reports the active mode as `power_save` (`none`, `min_modem`, or `max_modem`). Modem-sleep builds seed a SHA-256 HMAC DRBG for new controller identities and keys from the ESP32-C3 SAR ADC entropy source before Wi-Fi starts. Use the same access point and measurement window for the comparison. [Power-saving test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 

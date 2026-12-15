@@ -18,6 +18,10 @@
 
 #if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_PM_ENABLE)
 #include "esp_pm.h"
+#if CONFIG_FREERTOS_USE_TICKLESS_IDLE
+#include "driver/usb_serial_jtag.h"
+#define IOHC_AUTO_LIGHT_SLEEP 1
+#endif
 #endif
 
 #if CONFIG_IDF_TARGET_ESP32
@@ -974,10 +978,17 @@ static bool valid_pins(void)
 void app_main(void)
 {
 #if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_PM_ENABLE)
+#ifdef IOHC_AUTO_LIGHT_SLEEP
+    esp_pm_lock_handle_t rf_awake;
+    ESP_ERROR_CHECK(esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "iohc_rf", &rf_awake));
+    ESP_ERROR_CHECK(esp_pm_lock_acquire(rf_awake));
+#endif
     const esp_pm_config_t power = {
         .max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
         .min_freq_mhz = 40,
-        .light_sleep_enable = false,
+#ifdef IOHC_AUTO_LIGHT_SLEEP
+        .light_sleep_enable = true,
+#endif
     };
     ESP_ERROR_CHECK(esp_pm_configure(&power));
 #endif
@@ -1057,6 +1068,17 @@ void app_main(void)
             radio_ok = cc1101_start(&radio, &tuned);
             if (radio_ok) ++config_id;
         }
+#ifdef IOHC_AUTO_LIGHT_SLEEP
+        if (!command_handled && radio.standby != CC1101_STANDBY_NONE && !stop_pending &&
+            !rf_capture_active() && !rf_capture_pending() && !usb_serial_jtag_is_connected()) {
+            /* The HTTP submitter notifies this task. The timeout also lets us
+             * detect USB reconnection and retry the idle transition. */
+            ESP_ERROR_CHECK(esp_pm_lock_release(rf_awake));
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
+            ESP_ERROR_CHECK(esp_pm_lock_acquire(rf_awake));
+            continue;
+        }
+#endif
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1));
     }
 }

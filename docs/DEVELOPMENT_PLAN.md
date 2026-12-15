@@ -39,6 +39,16 @@ The existing identity generator selects RF entropy when Wi-Fi starts. Espressif 
 
 Measure average input power and peak current for each change separately on the same board, module and supply. Record beacon and DTIM intervals, Wi-Fi signal, browser HTTP latency after an idle period, and authorized individual and CH6 STOP timing against the current build. Check the first RF command after idle, passive capture continuity, and AP reconnect. Establish the regulator, power LED and breakout contribution before considering board changes. [Power-saving backlog](../TODO.md#c3-power-saving-with-the-web-page-reachable)
 
+Use the fixed-clock `ps00` production baseline first, then compare one setting at a time before testing the full matrix.
+
+| Capability | Baseline | Variant | Hold constant |
+|---|---|---|---|
+| CPU frequency scaling | `ps00` | `ps01` | Wi-Fi modem sleep off, CC1101 IDLE |
+| Maximum Wi-Fi modem sleep | `ps04` | `ps10` | Fixed 160 MHz, CC1101 IDLE |
+| Automatic light sleep | `ps05` | `ps06` | Minimum Wi-Fi modem sleep, CC1101 IDLE, 40–160 MHz CPU scaling |
+
+Use the same supply and USB connection state for both images in each current comparison. Measure automatic light sleep with USB unplugged, then separately verify USB access with the cable connected. If a level fails, repeat it and its comparison image after the fix before resuming the batch.
+
 ## First active trial upstairs
 
 Historical plan for the original discovery and commissioning work. Use the [working controller milestone](#working-controller-milestone) for the next implementation and bench checks.

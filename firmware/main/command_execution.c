@@ -9,6 +9,11 @@
 #include "mbedtls/platform_util.h"
 #include "rf_capture.h"
 
+#if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_FREERTOS_USE_TICKLESS_IDLE)
+#include "freertos/task.h"
+static TaskHandle_t command_task;
+#endif
+
 enum { COMMAND_QUEUE_CAPACITY = 4 };
 
 typedef struct {
@@ -114,6 +119,9 @@ iohc_command_timing_t iohc_command_last_timing(void)
 
 void iohc_command_queue_init(void)
 {
+#if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_FREERTOS_USE_TICKLESS_IDLE)
+    command_task = xTaskGetCurrentTaskHandle();
+#endif
     command_queue = xQueueCreateStatic(COMMAND_QUEUE_CAPACITY, sizeof(queued_command_t),
                                       queue_storage, &queue_state);
 }
@@ -126,7 +134,11 @@ bool iohc_command_submit(const iohc_command_t *command, iohc_command_complete_t 
         .command = *command, .complete = complete, .context = context,
         .submitted_us = esp_timer_get_time(),
     };
-    return xQueueSend(command_queue, &queued, 0) == pdPASS;
+    if (xQueueSend(command_queue, &queued, 0) != pdPASS) return false;
+#if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_FREERTOS_USE_TICKLESS_IDLE)
+    xTaskNotifyGive(command_task);
+#endif
+    return true;
 }
 
 bool iohc_command_service_next(const iohc_oneway_service_t *service)
