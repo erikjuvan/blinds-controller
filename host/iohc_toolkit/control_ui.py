@@ -194,7 +194,7 @@ class ControlPanel:
         self.group_summary = tk.StringVar()
         self.values = {name: tk.StringVar(value="—") for name in (
             "Source ID", "Last reserved counter", "Radio", "Capture", "RSSI",
-            "Firmware", "Git revision", "Last transmission",
+            "Build profile", "Firmware", "Git revision", "Last transmission",
         )}
 
         root.title("io-homecontrol · C3")
@@ -439,6 +439,7 @@ class ControlPanel:
             f"{'Active' if capture['active'] else 'Idle'} · {capture.get('dropped', 0)} drops")
         rssi = signal.get("rssi_half_dbm")
         self.values["RSSI"].set(f"{rssi / 2:.1f} dBm" if rssi is not None else "—")
+        self.values["Build profile"].set(info.get("profile") or "—")
         self.values["Firmware"].set(f"{info['firmware']} · {info['elf_sha256'][:12]}")
         git = info.get("git")
         revision = "Unavailable"

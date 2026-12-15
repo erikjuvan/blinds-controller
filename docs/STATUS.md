@@ -68,6 +68,8 @@ The firmware reports its build-time Git commit and tracked-tree dirty state thro
 
 The operator accepted the printed [SuperMini and CC1101 enclosure v1](../enclosure/README.md) for the current setup. The PCBs fit slightly tight, and the lid and base do not snap together cleanly. CAD checks verified latch engagement and opening clearance, and both parts generated Cura toolpaths with supports disabled. Keep PCB insertion clearance and latch fit as the first items to revisit if a new revision is needed.
 
+The browser and Python desktop Diagnostics panels show the full running firmware build profile alongside Git revision and the ELF hash. USB and HTTP use the same compiled profile name. The native HTTP fixture verifies the JSON field and the browser script passes syntax validation. Live display verification is pending on the next diagnostic firmware flash. [Firmware diagnostics](BUILD.md#flashed-firmware-revision)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

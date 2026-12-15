@@ -53,7 +53,7 @@ The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG
 
 #### Flashed firmware revision
 
-USB `iohc info PORT` and `GET /api/diagnostics` report the running firmware's version, ELF SHA-256, and `git` metadata. The `git.commit` field is the full source commit. The `git.dirty` flag records staged or unstaged changes to tracked files when the build ran. Builds without a usable Git checkout report `git: null`. The browser and Python desktop diagnostics show the first 12 characters of the commit and a dirty marker when applicable. The build checks Git metadata on every invocation, so an incremental build records the current checkout's revision even if the firmware source files are identical across those commits.
+USB `iohc info PORT` and `GET /api/diagnostics` report the running firmware's build profile (`profile`), version, ELF SHA-256, and `git` metadata. The browser and Python desktop Diagnostics panels show the full build profile name. The `git.commit` field is the full source commit. The `git.dirty` flag records staged or unstaged changes to tracked files when the build ran. Builds without a usable Git checkout report `git: null`. The browser and Python desktop diagnostics show the first 12 characters of the commit and a dirty marker when applicable. The build checks Git metadata on every invocation, so an incremental build records the current checkout's revision even if the firmware source files are identical across those commits.
 
 #### HTTP channel status
 
