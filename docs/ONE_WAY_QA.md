@@ -173,7 +173,7 @@ The application task executes typed one-way and status requests for USB. A futur
 
 ## Q20. What does each Situo wheel direction send on blind 5?
 
-Hold the Situo upright and face it toward you. Rolling the exposed wheel surface toward the top sent Execute `00` with `01 43 D2 00 20 CC A2 00` and moved the slats toward open. Rolling it toward the bottom sent `01 43 D2 00 20 CD 2E 00` and tilted them the opposite way. The turn toward the bottom produced three separate commands with the same step value and advancing counters. The operator reported no change in blind height. These are the same Execute payloads as the C3's tilt-open and tilt-close actions on the desktop-controls branch. [HW-091 capture](EXPERIMENTS.md#hw-091--situo-wheel-direction-and-blind-5-slat-motion)
+Hold the Situo upright and face it toward you. Rolling the exposed wheel surface toward the top sent Execute `00` with `01 43 D2 00 20 CC A2 00` and moved the slats toward open. Rolling it toward the bottom sent `01 43 D2 00 20 CD 2E 00` and tilted them the opposite way. The turn toward the bottom produced three separate commands with the same step value and advancing counters. The operator reported no change in blind height. These are the same Execute payloads as the C3's tilt-open and tilt-close actions carried into `develop` in commit `59c2a29`. [HW-091 capture](EXPERIMENTS.md#hw-091--situo-wheel-direction-and-blind-5-slat-motion)
 
 ## Q21. Why do the slats tilt when I press UP or DOWN?
 
