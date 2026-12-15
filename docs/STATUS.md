@@ -70,9 +70,9 @@ The operator accepted the printed [SuperMini and CC1101 enclosure v1](../enclosu
 
 ## CC1101 standby pilot
 
-The numbered build profile stage exposes `ps00`, `ps02`, `ps04` and `ps07` with fixed CPU speed and CC1101 standby. All four built with ESP-IDF 5.5.6. Checks confirmed their power settings, embedded profile names and matching partition tables. A deliberate IDLE/SLEEP mismatch failed at configuration. The profile definition table records the other candidates for later implementation. Named images still need bench checks for wake-to-RF timing and blind response. [Build options](BUILD.md#c3-wi-fi-station)
+The numbered production matrix now exposes all 16 profiles, with CC1101 standby, CPU frequency scaling, Wi-Fi modem sleep and automatic light sleep selected per profile. The initial four fixed-clock images built with ESP-IDF 5.5.6 and passed profile and partition checks. Current measurements and live wake-to-RF checks for the full matrix are tracked in the bench testing stage. [Build options](BUILD.md#c3-wi-fi-station)
 
-The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the default. The initial on-board IDLE trial could not verify HTTP diagnostics, and the original image was restored and verified. With USB unplugged and the original continuous-RX image powered at 5 V, the operator reported about 48 mA average. Follow-up hardware checks and standby current measurements remain open. [HW-116](EXPERIMENTS.md#hw-116--cc1101-standby-pilot)
+The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the default. Both live standby images passed USB and Wi-Fi diagnostics, passive capture wake into RX and return to their selected state, and an idle HTTP check after 30 seconds. Five-channel records stayed intact; captures reported zero drops and rearm errors. The operator reported about 35 mA average in IDLE and 27.5 mA with no web requests in SLEEP, with 30 mA average during heavy use. A brief blind-control hiccup was reported during the SLEEP measurement, but its connection/interface and relation to standby are unconfirmed. Wake-to-RF behavior still needs a live check. [HW-116](EXPERIMENTS.md#hw-116--cc1101-standby-pilot)
 
 ## Verification
 
