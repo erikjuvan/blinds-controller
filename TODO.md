@@ -1,5 +1,11 @@
 # TODO
 
+## In progress
+
+- [ ] Investigate intermittent unresponsive commands on individual C3 channels. The operator reports this can happen on any channel. For example, UP starts travel, STOP and subsequent commands can go unanswered, and control returns after the blind reaches its upper limit. Branch `feature/individual-command-reliability`. [Earlier individual-channel observations](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
+  - Start with a matched RF comparison on one blind. Record 10 consecutive **UP → STOP → DOWN → STOP** cycles with the original Somfy Situo, then 10 with the C3 on the same blind. Match starting position, transmitter placement and command intervals as closely as practical. Record the C3 interface used. Use the independent DevKit receiver and retain the original captures and timestamps.
+  - Log each button press, C3 results, and physical response. If the blind becomes unresponsive, record any follow-up presses and when it responds again, including whether it reached a limit. Compare successful and failed actions for decoded command and payload, counter progression, authentication where applicable, copy count, repeat spacing and command-to-STOP timing.
+
 ## Open tasks
 
 ### C3 power saving with the web page reachable
@@ -14,9 +20,6 @@
 ## Known issues · separate follow-up
 
 - [ ] Investigate intermittent CH6 STOP on a dedicated branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
-- [ ] Investigate intermittent unresponsive commands on individual C3 channels. The operator reports this can happen on any channel. For example, UP starts travel, STOP and subsequent commands can go unanswered, and control returns after the blind reaches its upper limit. [Earlier individual-channel observations](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
-  - Start with a matched RF comparison on one blind. Record 10 consecutive **UP → STOP → DOWN → STOP** cycles with the original Somfy Situo, then 10 with the C3 on the same blind. Match starting position, transmitter placement and command intervals as closely as practical. Record the C3 interface used. Use the independent DevKit receiver and retain the original captures and timestamps.
-  - Log each button press, C3 results, and physical response. If the blind becomes unresponsive, record any follow-up presses and when it responds again, including whether it reached a limit. Compare successful and failed actions for decoded command and payload, counter progression, authentication where applicable, copy count, repeat spacing and command-to-STOP timing.
 
 ## Deferred · optional features
 
