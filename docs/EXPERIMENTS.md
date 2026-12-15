@@ -1239,6 +1239,12 @@ The operator later reported that C3 control worked, failed again and recovered d
 
 After the recorder stopped, the operator confirmed that blind 3 again responded to every C3 command they tried with the C3 at its original position. A read-only LAN snapshot showed uninterrupted C3 uptime, zero Wi-Fi disconnects, the same CH3 identity, and counter 164. The operator subsequently reported that all five blinds responded to every C3 command they tried. The follow-up commands were outside the RF recording. Recovery at the original position leaves the cause unresolved.
 
+## HW-119 — Deploy v0.1.0 to the C3
+
+2026-12-16 local, 2026-12-15 23:15 UTC. Rebuilt `c3-supermini-usb-wifi-tx-ps12` from the clean `v0.1.0` merge commit `8f3e4a5` with ESP-IDF v5.5.6. Reused the Wi-Fi configuration from the deployed `f140dc647af0` build. Esptool confirmed the expected C3 MAC and read back a partition table matching the new image. It wrote and verified the 925,488-byte application at `0x10000`.
+
+USB and LAN diagnostics reported firmware version `0.1.0`, profile `ps12`, the clean release commit, and ELF SHA-256 `5a8faf9df128fd01866e6cca998511b73940b0aa6d0e207ee48d581aca6a739c`. The browser page loaded at the same LAN address, USB reported maximum Wi-Fi modem sleep, and the radio returned to IDLE with capture inactive. The five stored IDs, keys and counters matched their pre-flash values. All verification requests were read-only. Physical blind response was outside this check. The configured image and verification logs are under `build/v0.1.0-c3-deployment.IO5nJe/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
