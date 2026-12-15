@@ -1161,6 +1161,16 @@ Both receive-only recordings closed normally, with 3,462 Situo blocks and 977 br
 
 On the next failure, compare one timed retry from the unchanged page with one after **Refresh channels**, capturing request times, command results, on-air frames and physical response. Hold starting position and transmitter placement constant. When practical, place the independent receiver near the drive to characterize reception there. The short C3 STOP payload, handset companion traffic and RF reception remain separate hypotheses. A STOP payload difference alone cannot explain the later ignored UP, DOWN and tilt.
 
+## HW-114 — CH3 failure persists through browser refresh
+
+2026-12-15. After HW-113, the operator reported that blind 3 again ignored C3 commands and that repeated page reloads and **Refresh channels** did not restore it. Blind 1 still responded to the C3 during the failure. The operator confirmed that the Situo worked normally on blind 3. The DevKit decoded Situo CH3 UP and companion traffic after the monitored C3 attempts.
+
+The C3 reported source `689A9D` with last reserved counter 125 before the monitored check. The operator pressed CH3 UP and then DOWN. The browser reported **Sent 4/4** for both, and blind 3 did not respond. The independent DevKit decoded three authenticated UP copies at counter 126 and one authenticated DOWN copy at 127. The DOWN callback followed UP by 3.717 s. Readback after the commands showed no Wi-Fi disconnects and reported a 74 µs queue wait and 112.467 ms RF send duration for DOWN. The receiver heard fewer copies than the transmitter reported completing. Reception at the drive remains unknown.
+
+The operator later reported that C3 control worked, failed again and recovered during the same session. They observed UP, DOWN and an eventual STOP after several presses. The successful presses were not individually timestamped. No change in C3 placement was confirmed. The DevKit decoded all 18 consecutive C3 commands at counters 126–143, and all 54 decoded copies authenticated. The capture closed normally with 558 blocks and zero reported drops or rearm errors. Final readback showed idle RX and no Wi-Fi disconnects. The main checkout holds the original, checksum, analysis and status snapshots under `captures/local/individual-command-20261215T082750Z-wgbafI/`.
+
+Keep the C3 in its usual position for the next comparison. Record exact browser request times and send results alongside physical observations. Compare one failed and one successful instance of the same CH3 command at similar travel positions and intervals. When CH3 fails, use the Situo on blind 3 and the C3 on blind 1 as controls while the failure is present. If matched C3 bursts remain equivalent, use a receive-only monitor nearer blind 3 when practical to narrow the remaining reception and drive-acceptance questions. Keep the saved CH3 identity, counter and motor association as found.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

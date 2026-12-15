@@ -34,6 +34,8 @@ The desktop panel on `develop` provides explicit CH1–CH5 selection, per-channe
 
 Blind 3 reproduced the individual C3 STOP failure through the browser. UP started travel. The independent DevKit decoded all four authenticated copies of the first STOP about 1.64 s later, and the operator observed continued travel. The Situo needed repeated presses for its final baseline STOP, and later moved and stopped the blind while C3 commands were being ignored. C3 UP and STOP worked after a page reload and channel refresh. The documented recovery has no established cause. The C3 counter advanced throughout, and the monitor verified all 28 C3 commands. Reception and acceptance at the drive remain open. [HW-113](EXPERIMENTS.md#hw-113--matched-situo-and-c3-stop-on-blind-3)
 
+The CH3 failure recurred and persisted through repeated page reloads and channel refreshes. The browser reported full transmission for UP and DOWN, and the DevKit decoded authenticated copies of both. Blind 1 still responded to the C3, and the Situo worked on blind 3. The failure is specific to the C3-to-blind-3 path in this test. Later C3 commands worked intermittently during the same run. [HW-114](EXPERIMENTS.md#hw-114--ch3-failure-persists-through-browser-refresh)
+
 ## CH6 group control
 
 CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit result. The host suite has 40 tests, including group routing, partial failures and STOP cancellation. Blind 3 missed group STOP after UP in HW-101. In HW-103 all five stopped after UP, and blind 1 continued to its lower limit in the DOWN pass. In both misses, the DevKit decoded and authenticated the expected STOP. The cause remains open. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Two-second retest](EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
@@ -322,5 +324,5 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 The C3 and CC1101 bench setup drew about 525 mW at baseline and 210 mW at idle with minimum Wi-Fi modem sleep. The operator observed normal individual and group STOP behavior. Verify AP reconnect with the C3 continuously powered as a separate follow-up. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 
-1. Repeat the blind 3 failure with timed retries before and after a channel refresh, correlating browser results and physical response with RF. Use a receiver near the drive where practical. [HW-113](EXPERIMENTS.md#hw-113--matched-situo-and-c3-stop-on-blind-3)
+1. Compare a failed and successful instance of the same C3 CH3 command at fixed transmitter placement. Correlate browser results, RF and physical response, with blind 1 and the Situo as controls. [HW-114](EXPERIMENTS.md#hw-114--ch3-failure-persists-through-browser-refresh)
 2. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)
