@@ -1245,6 +1245,12 @@ After the recorder stopped, the operator confirmed that blind 3 again responded 
 
 USB and LAN diagnostics reported firmware version `0.1.0`, profile `ps12`, the clean release commit, and ELF SHA-256 `5a8faf9df128fd01866e6cca998511b73940b0aa6d0e207ee48d581aca6a739c`. The browser page loaded at the same LAN address, USB reported maximum Wi-Fi modem sleep, and the radio returned to IDLE with capture inactive. The five stored IDs, keys and counters matched their pre-flash values. All verification requests were read-only. Physical blind response was outside this check. The configured image and verification logs are under `build/v0.1.0-c3-deployment.IO5nJe/`.
 
+## HW-120 — Deploy v0.1.0 to the DevKit receiver
+
+2026-12-16 local. Built `devkit-usb-rx` for the ESP32 DevKit V1 from clean release commit `8f3e4a5` with ESP-IDF v5.5.6. Esptool confirmed ESP32-D0WDQ6 rev 1.0 on the CP210x port and wrote and verified the bootloader, partition table and 213,456-byte application using the complete flash manifest. The C3 was outside the flash operation.
+
+USB at 921600 baud reported firmware `0.1.0`, profile `devkit-usb-rx`, the clean release commit and ELF SHA-256 `c9e1a874e5227e8a8f0d63f2c7768f981c56aeaad3ec40e034d7b8315ccda6e2`. The CC1101 reported RX at 868994934 Hz. A four-second passive capture started and stopped with zero blocks, drops or rearm errors and returned to idle RX. No known RF source was used. The image, flash log and capture are under `build/v0.1.0-devkit-deployment.ilOwp2/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

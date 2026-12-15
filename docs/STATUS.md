@@ -8,6 +8,8 @@ Release preparation passed all eight native suites and 47 Python tests, includin
 
 The installed C3 runs the tagged `ps12` image from clean commit `8f3e4a5`. An application-only flash preserved all five IDs, keys and counters. USB and LAN verification confirmed the image, the browser page and radio standby. Physical blind response was outside the deployment check. [Deployment record](EXPERIMENTS.md#hw-119--deploy-v010-to-the-c3)
 
+The DevKit receiver also runs clean release commit `8f3e4a5` as `devkit-usb-rx`. USB confirmed the firmware and tuning at 868994934 Hz. A passive capture started and stopped, then the radio returned to idle RX. [DevKit deployment record](EXPERIMENTS.md#hw-120--deploy-v010-to-the-devkit-receiver)
+
 ## Verified baseline
 
 The original Situo controls all five upstairs blinds on their matching groups. [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller) established a second controller for blind 5. The operator confirmed UP and STOP from the C3 before and after a C3 reboot and confirmed that the Situo still worked. The DevKit verified the C3 source `51039D` and the advance from sequences 9/10 to 11/12 across the reboot. There was no factory reset or motor power interruption during this enrollment. The channel upgrade retained that identity as CH5. CH1 and CH5 now independently control their matching blinds with all five drives powered. [Upgrade and reboot](EXPERIMENTS.md#hw-093--c3-channel-upgrade-preserves-blind-5-control) · [Two-channel selectivity](EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered)
