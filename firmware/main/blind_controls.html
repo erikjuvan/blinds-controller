@@ -175,6 +175,7 @@
         <dt>Wi-Fi disconnects</dt><dd id="diagnostics-wifi-disconnects">—</dd>
         <dt>Last controller command</dt><dd id="diagnostics-command">—</dd>
         <dt>Firmware</dt><dd id="diagnostics-firmware">—</dd>
+        <dt>Git revision</dt><dd id="diagnostics-git">—</dd>
       </dl>
     </details>
   </main>
@@ -320,6 +321,10 @@
             : "No RF send attempted") : "—";
       document.getElementById("diagnostics-firmware").textContent = controllerStatus
         ? controllerStatus.firmware + " · " + controllerStatus.elf_sha256.slice(0, 12) : "—";
+      const git = controllerStatus?.git;
+      document.getElementById("diagnostics-git").textContent = typeof git?.commit === "string"
+        ? git.commit.slice(0, 12) + (git.dirty === true ? " (dirty)" : "")
+        : controllerStatus ? "Unavailable" : "—";
     }
 
     async function refreshControllerDiagnostics() {

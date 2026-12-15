@@ -5,6 +5,22 @@ idf_component_register(SRCS "main.c"
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
              "${CMAKE_CURRENT_LIST_DIR}/Kconfig.projbuild")
 
+find_package(Git QUIET)
+get_filename_component(source_root "${CMAKE_CURRENT_LIST_DIR}/../.." REALPATH)
+set(git_provenance_source "${CMAKE_CURRENT_BINARY_DIR}/git_provenance.c")
+add_custom_target(iohc_git_provenance
+    COMMAND "${CMAKE_COMMAND}"
+            "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+            "-DSOURCE_ROOT=${source_root}"
+            "-DOUTPUT_FILE=${git_provenance_source}"
+            -P "${CMAKE_CURRENT_LIST_DIR}/../cmake/write_git_provenance.cmake"
+    BYPRODUCTS "${git_provenance_source}"
+    VERBATIM
+)
+add_dependencies(${COMPONENT_LIB} iohc_git_provenance)
+target_sources(${COMPONENT_LIB} PRIVATE "${git_provenance_source}")
+target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+
 if(IOHC_BUILD_CONTROLLER)
     target_sources(${COMPONENT_LIB} PRIVATE "bench_command.c" "command_execution.c" "oneway_service.c" "system_diagnostics.c")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE IOHC_ENABLE_BENCH=1)

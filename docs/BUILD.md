@@ -51,6 +51,10 @@ For a power comparison, enable **Enable minimum Wi-Fi modem sleep** under **C3 W
 
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 
+#### Flashed firmware revision
+
+USB `iohc info PORT` and `GET /api/diagnostics` report the running firmware's version, ELF SHA-256, and `git` metadata. The `git.commit` field is the full source commit. The `git.dirty` flag records staged or unstaged changes to tracked files when the build ran. Builds without a usable Git checkout report `git: null`. The browser and Python desktop diagnostics show the first 12 characters of the commit and a dirty marker when applicable. The build checks Git metadata on every invocation, so an incremental build records the current checkout's revision even if the firmware source files are identical across those commits.
+
 #### HTTP channel status
 
 The HTTP server starts with the Wi-Fi station and is available to clients on the local network without a token. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
@@ -59,7 +63,7 @@ The HTTP server starts with the Wi-Fi station and is available to clients on the
 | --- | --- |
 | `GET /api/channels` | Lists CH1–CH5 with their saved identity status. The read uses local storage and sends no RF. |
 | `GET /api/status?channel=1` | Returns the status for one channel. |
-| `GET /api/diagnostics` | Returns radio, capture, firmware, and the shared `system` diagnostics snapshot. Unavailable measurements return `null`. |
+| `GET /api/diagnostics` | Returns radio, capture, firmware version, ELF hash, Git provenance, and the shared `system` diagnostics snapshot. Unavailable measurements return `null`. |
 | `POST /api/command?channel=1&action=stop` | Requests an RF command. Send an empty body and the header `X-IOHC-Command: 1`. |
 
 Discovery and status list identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP server returns 503 if a status read takes more than 750 ms.
@@ -249,7 +253,7 @@ Select **CH6 · All** to send UP, DOWN, STOP or a tilt step to the configured id
 
 **Known CH6 limitation.** Group STOP was intermittent in the bench trials. Blind 3 continued to the upper limit on one UP/STOP pass, and blind 1 continued to the lower limit on a DOWN/STOP pass. In both misses, the monitor decoded valid, authenticated STOP frames. A full transmission result confirms the C3 sent the frames. Verify that each blind actually stops. The most recent group test measured about 0.56 seconds between the first and last decoded STOP on the air. Cancellation during an in-progress send and group tilt routing were verified offline. [First group test](EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [Two-second retest](EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
 
-Diagnostics show the selected channel's source and counter, radio, capture, RSSI and the latest transmission. Showing the key uses a separate USB request and the field clears on a channel or port change. The Setup tab exposes Open programming window and Send PROG with separate confirmation dialogs. Open the window with an enrolled channel. Send PROG from the identity being added or removed only after observing that the intended blind entered programming. [Bench command semantics](#one-way-controller-bench)
+Diagnostics show the selected channel's source and counter, radio, capture, RSSI, firmware and Git revision, and the latest transmission. Showing the key uses a separate USB request and the field clears on a channel or port change. The Setup tab exposes Open programming window and Send PROG with separate confirmation dialogs. Open the window with an enrolled channel. Send PROG from the identity being added or removed only after observing that the intended blind entered programming. [Bench command semantics](#one-way-controller-bench)
 
 ```text
 iohc summarize captures/examples/synthetic.jsonl

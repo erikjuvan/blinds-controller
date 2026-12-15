@@ -210,6 +210,19 @@ class DesktopPanelTest(unittest.TestCase):
             time.sleep(0.005)
         self.assertTrue(predicate())
 
+    def test_displays_flashed_git_revision_when_available(self):
+        info, *status = self.read_controller("/dev/c3", 5)
+        self.assertEqual(self.panel.values["Git revision"].get(), "Unavailable")
+        info["git"] = {"commit": "0123456789abcdef0123456789abcdef01234567", "dirty": False}
+        self.panel.display("/dev/c3", 5, (info, *status))
+        self.assertEqual(self.panel.values["Git revision"].get(), "0123456789ab")
+        info["git"]["dirty"] = True
+        self.panel.display("/dev/c3", 5, (info, *status))
+        self.assertEqual(self.panel.values["Git revision"].get(), "0123456789ab (dirty)")
+        info["git"] = None
+        self.panel.display("/dev/c3", 5, (info, *status))
+        self.assertEqual(self.panel.values["Git revision"].get(), "Unavailable")
+
     def test_channel_switch_resets_key_and_queued_stop_stays_with_movement_target(self):
         self.panel.show_key("1" * 32)
         self.panel.channel_buttons[1].invoke()
