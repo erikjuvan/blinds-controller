@@ -1,9 +1,5 @@
 # TODO
 
-## In progress
-
-- [ ] Prepare the first prerelease, `v0.1.0`, and tag the merge of `develop` into `main`. Branch `feature/prepare-v0.1.0`.
-
 ## Known issue
 
 - [ ] Investigate intermittent periods when a blind stops responding to C3 commands. The symptom has been reported on individual channels and during CH6 group control. A movement command can start travel, then STOP or subsequent commands can go unanswered until the blind recovers. When work resumes, start with a fresh assessment and new measurements. [Observed behavior](docs/STATUS.md#intermittent-blind-response)
@@ -17,6 +13,10 @@
 - [ ] Design network capture streaming if remote RF diagnostics are needed.
 
 ## Completed
+
+### Releases
+
+- [x] Prepare the first prerelease, `v0.1.0`, and tag the merge of `develop` into `main`. Branch `feature/prepare-v0.1.0`.
 
 ### Controller enclosure
 
