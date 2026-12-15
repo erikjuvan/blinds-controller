@@ -1137,6 +1137,14 @@ Private bench readbacks and HTTP timing data are under `captures/local/c3-wifi-m
 
 Eight native suites passed with and without UndefinedBehaviorSanitizer, and 44 Python host tests passed. Native fixtures covered brownout and watchdog labels, a station disconnect reason, unset telemetry, and queued and pre-RF command timing. A Chrome stub verified STOP timing and confirmed that uptime ticks without triggering HTTP requests. All on-board checks were passive. Live watchdog and brownout injection, access-point loss, and timing for a live movement command were outside this diagnostics trial. Private records and the browser check are under `captures/local/c3-system-diagnostics/`. The deployed image is under `build/c3-system-diagnostics-verified/` and the preceding image remains under `build/c3-wifi-min-modem-verified/`.
 
+## HW-112 — Flashed firmware Git provenance
+
+2026-12-15. Built and checked all four firmware profiles with ESP-IDF v5.5.6. The first Wi-Fi ELF recorded the tracked working tree as dirty. A clean rebuild recorded commit `70b9ae1c2b614ddce11ca7cbb5d5531aa2d7de7d`. Switching between it and the test-plan-only commit `61fbcc677b2bf0ca2fb7c1342d4974b2d472747c` updated the embedded revision in the same build directory. Rebuilding the same clean revision preserved the exact ELF. Running the metadata generator without Git or a checkout produced JSON `null`. Eight native suites and 45 Python host tests passed. A browser stub verified the dirty label.
+
+After confirming the installed partition table matched the build, esptool wrote and verified the 909,632-byte application only. USB `info` and HTTP diagnostics agreed on commit `61fbcc677b2bf0ca2fb7c1342d4974b2d472747c`, clean state, version `0.1.0`, and ELF SHA-256 `9ff063f4ba8d2ce966ac836c2b3027647e182f4b62e3b877c645fc02f58a920e`. The live browser and Python desktop Diagnostics both displayed `61fbcc677b2b`. The C3 stayed on the minimum modem sleep configuration and returned to idle RX. All five saved IDs, keys and counters matched. Hardware verification used passive reads.
+
+The deployed image and its build configuration are under `build/c3-firmware-git-verified/`. Private live snapshots and the browser check are under `captures/local/firmware-git-provenance/`. The prior application remains under `build/c3-system-diagnostics-verified/`.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
