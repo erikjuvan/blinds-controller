@@ -1182,7 +1182,9 @@ Min/Avg/Max values are probably not very precise since FLUKE probably has quite 
 Note: AVG falls over time since at the start of each measurement I spam wifi requests which raises current consumption, e.g. ps12 goes from IDLE=5mA to max spam browser refresh from start=60mA
 Note: Most important measurement I believe is the IDLE Avg.
 
-For each run, record the supply voltage and connection point, meter and averaging/window settings, board/module, firmware commit and profile, Wi-Fi/access-point state, whether USB data is connected, and the measurement duration and workload. The table contains the operator’s idle and use measurements for all 16 profiles.
+The bench supply delivered 5 V, measured with a dedicated multimeter at the ESP32 board power pins. USB was disconnected for all runs. The firmware source revision was `004aba1b822c`. AP beacon interval and DTIM were unknown.
+
+For a continuously powered controller with infrequent browser use, start with `ps12` as the deployment candidate. It averaged 5.4 mA idle and 20 mA during the browser workload, compared with 88 mA idle for `ps00`. It keeps the CC1101 in IDLE between RF operations. The 0.4 mA idle advantage of `ps15` is small relative to the precision of this comparison. If maximum modem sleep causes HTTP reachability or latency problems at the installation location, try `ps06` with minimum modem sleep and 10 mA measured idle average. Installation-site acceptance checks are tracked in [TODO.md](../TODO.md#c3-power-saving-with-the-web-page-reachable).
 
 ## HW-116 — CC1101 standby pilot
 
