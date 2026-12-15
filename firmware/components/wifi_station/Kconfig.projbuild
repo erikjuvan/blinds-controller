@@ -19,4 +19,22 @@ config IOHC_WIFI_MIN_MODEM_SLEEP
         Keep the station associated while allowing its modem to sleep between
         access-point DTIM beacons. Incoming requests may take longer after idle.
 
+choice IOHC_WIFI_CC1101_STANDBY
+    prompt "CC1101 state between operations"
+    default IOHC_WIFI_CC1101_CONTINUOUS_RX
+    help
+        Select an experimental standby mode for the Wi-Fi controller.
+        Capture and explicit RF operations wake the radio before using it.
+
+config IOHC_WIFI_CC1101_CONTINUOUS_RX
+    bool "Continuous receive"
+
+config IOHC_WIFI_CC1101_IDLE
+    bool "IDLE"
+
+config IOHC_WIFI_CC1101_SLEEP
+    bool "SLEEP"
+
+endchoice
+
 endmenu

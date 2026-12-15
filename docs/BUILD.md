@@ -51,6 +51,12 @@ For a power comparison, enable **Enable minimum Wi-Fi modem sleep** under **C3 W
 
 The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
 
+#### Experimental CC1101 standby
+
+The Wi-Fi controller profile offers **CC1101 state between operations** under **C3 Wi-Fi station**. Select **IDLE** for the first bench trial or **SLEEP** for the next trial. **Continuous receive** is the default. Keep the same Wi-Fi power setting, board, supply and amplifier configuration across measurements. Apply the application-only flash procedure and retain the current continuous-RX application for rollback.
+
+Browser and USB diagnostics show IDLE or SLEEP while parked. In this state the reported `standby` is the requested state, `marcstate` is null, and browser RSSI is unavailable. Reading channel identities and diagnostics leaves the radio parked. A capture, explicit RSSI or register read, or RF command wakes it and waits for RX. Ongoing capture and its drain keep RX active. A failed parking transition attempts to restore continuous RX for the rest of the boot. A wake failure leaves the radio unavailable until it can be reset. The last-command diagnostics report `radio_wake_us` when an RF request had to wake the radio. This measures wake through verified RX. Use the independent receiver to measure when the actual RF command appears.
+
 #### Flashed firmware revision
 
 USB `iohc info PORT` and `GET /api/diagnostics` report the running firmware's version, ELF SHA-256, and `git` metadata. The `git.commit` field is the full source commit. The `git.dirty` flag records staged or unstaged changes to tracked files when the build ran. Builds without a usable Git checkout report `git: null`. The browser and Python desktop diagnostics show the first 12 characters of the commit and a dirty marker when applicable. The build checks Git metadata on every invocation, so an incremental build records the current checkout's revision even if the firmware source files are identical across those commits.

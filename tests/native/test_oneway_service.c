@@ -16,7 +16,7 @@ static cc1101_t chip;
 static cc1101_tuning_t tuning;
 static cc1101_settings_t settings = {.frequency_hz = 868950000};
 static bool radio_ready = true, capture_ready = true, stopping, active, pending;
-static bool storage_fail, open_fails, close_fails;
+static bool storage_fail, open_fails, close_fails, wake_fails;
 static uint8_t marcstate = 13;
 static unsigned rssi_reads;
 static uint32_t config_id = 1;
@@ -70,6 +70,15 @@ bool cc1101_state(cc1101_t *radio, uint8_t *state)
 {
     assert(radio == &chip && radio_ready);
     *state = marcstate;
+    return true;
+}
+
+bool cc1101_wake_rx(cc1101_t *radio)
+{
+    assert(radio == &chip && radio->standby != CC1101_STANDBY_NONE);
+    tick_us += 400;
+    if (wake_fails) return false;
+    radio->standby = CC1101_STANDBY_NONE;
     return true;
 }
 
@@ -210,7 +219,7 @@ static void test_command_execution(void)
     open_fails = close_fails = false;
     assert(!iohc_command_execute(&service, &status).status.has_identity);
     stopping = true;
-    iohc_command_service_next(&service);
+    assert(iohc_command_service_next(&service));
     assert(blocked.order == 1 && blocked.result.oneway.outcome == IOHC_ONEWAY_CAPTURE_UNAVAILABLE);
     assert(reserved[4] == 0);
 
@@ -219,16 +228,18 @@ static void test_command_execution(void)
     assert(before.order == 2 && before.result.status.error == ESP_OK && !before.result.status.has_identity);
     assert(iohc_command_execute(&service, &move).oneway.last_reserved_sequence == 1);
     assert(iohc_command_last_timing().queue_wait_us == 0);
+    chip.standby = CC1101_STANDBY_SLEEP;
     iohc_command_service_next(&service);
     assert(sent.order == 3 && sent.result.oneway.send_result == IOHC_SEND_OK);
     assert(sent.result.oneway.last_reserved_sequence == 2 && reserved[4] == 2);
     const iohc_command_timing_t timing = iohc_command_last_timing();
     assert(timing.channel == 4 && timing.action == IOHC_1W_STOP);
-    assert(timing.queue_wait_us == 90100 && timing.rf_send_us == 90000);
+    assert(timing.queue_wait_us == 90100 && timing.rf_send_us == 90000 && timing.radio_wake_us == 400);
+    assert(chip.standby == CC1101_STANDBY_NONE);
     iohc_command_service_next(&service);
     assert(after.order == 4 && after.result.status.error == ESP_OK && after.result.status.has_identity);
     assert(after.result.status.source[2] == 4 && after.result.status.last_reserved_sequence == 2);
-    iohc_command_service_next(&service);
+    assert(!iohc_command_service_next(&service));
     assert(completions == 4 && rejected.order == 0);
 
     const iohc_command_channels_t snapshot = iohc_command_execute(&service, &list).channels;
@@ -244,6 +255,18 @@ static void test_command_execution(void)
     uint8_t key[IOHC_KEY_SIZE] = {0};
     const iohc_command_status_t local = iohc_command_read_status(4, key);
     assert(local.has_identity && local.last_reserved_sequence == 2 && key[0] == 0x7b);
+
+    chip.standby = CC1101_STANDBY_IDLE;
+    expired.oneway.start_deadline_us = tick_us + 100;
+    assert(iohc_command_execute(&service, &expired).oneway.outcome == IOHC_ONEWAY_REQUEST_EXPIRED);
+    assert(reserved[4] == 2 && chip.standby == CC1101_STANDBY_NONE);
+
+    chip.standby = CC1101_STANDBY_SLEEP;
+    wake_fails = true;
+    assert(iohc_command_execute(&service, &stop).oneway.outcome == IOHC_ONEWAY_RADIO_UNAVAILABLE);
+    assert(reserved[4] == 2 && !radio_ready);
+    wake_fails = false;
+    chip.standby = CC1101_STANDBY_NONE;
 }
 
 static void test_diagnostics(void)
@@ -260,6 +283,10 @@ static void test_diagnostics(void)
     marcstate = 1;
     status = iohc_command_execute(&service, &command).diagnostics;
     assert(status.radio_available && !status.rssi_available && rssi_reads == 1);
+    chip.standby = CC1101_STANDBY_SLEEP;
+    status = iohc_command_execute(&service, &command).diagnostics;
+    assert(status.radio_available && status.standby == CC1101_STANDBY_SLEEP && !status.rssi_available);
+    assert(chip.standby == CC1101_STANDBY_SLEEP);
     radio_ready = false;
     status = iohc_command_execute(&service, &command).diagnostics;
     assert(!status.radio_available && !status.rssi_available && status.capture_active);

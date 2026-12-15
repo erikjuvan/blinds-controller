@@ -68,6 +68,10 @@ The firmware reports its build-time Git commit and tracked-tree dirty state thro
 
 The operator accepted the printed [SuperMini and CC1101 enclosure v1](../enclosure/README.md) for the current setup. The PCBs fit slightly tight, and the lid and base do not snap together cleanly. CAD checks verified latch engagement and opening clearance, and both parts generated Cura toolpaths with supports disabled. Keep PCB insertion clearance and latch fit as the first items to revisit if a new revision is needed.
 
+## CC1101 standby pilot
+
+The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the default. The initial on-board IDLE trial could not verify HTTP diagnostics, and the original image was restored and verified. With USB unplugged and the original continuous-RX image powered at 5 V, the operator reported about 48 mA average. Follow-up hardware checks and standby current measurements remain open. [HW-116](EXPERIMENTS.md#hw-116--cc1101-standby-pilot)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

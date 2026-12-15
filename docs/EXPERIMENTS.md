@@ -1145,6 +1145,14 @@ After confirming the installed partition table matched the build, esptool wrote 
 
 The deployed image and its build configuration are under `build/c3-firmware-git-verified/`. Private live snapshots and the browser check are under `captures/local/firmware-git-provenance/`. The prior application remains under `build/c3-system-diagnostics-verified/`.
 
+## HW-116 — CC1101 standby pilot
+
+2026-12-15. Built the Wi-Fi controller with continuous RX, CC1101 IDLE and CC1101 SLEEP, keeping minimum Wi-Fi modem sleep and the installed partition layout. Eight native suites and 46 host tests passed. The native fixtures cover parked diagnostics, wake failure before counter reservation, a queued STOP from SLEEP and capture rejection. The original deployed continuous-RX image returned RX during passive capture and recorded 747 blocks with no reported drops. A subsequent HTTP request timed out around USB close, and a later uptime snapshot showed a restart.
+
+The first application-only flash of the IDLE pilot completed and verified, but the scripted HTTP diagnostics check did not succeed. The cause was not established. The original application was restored and subsequently confirmed by matching the full ELF hash, RX state and all five saved sources. The CH3 counter increased from 193 to 197 between channel readbacks. The bench harness sent read-only requests, and that interval also allowed ordinary controller use. A follow-up build reduced the HTTP diagnostics stack frame by writing diagnostics into the existing response buffer. No successful live IDLE or SLEEP test had been recorded at that point.
+
+The operator powered the original continuous-RX image from the external 5 V bench supply with USB unplugged. Before the measurement, HTTP diagnostics confirmed the original ELF hash, RX and minimum modem sleep. The operator reported about 48 mA average, corresponding to about 240 mW at 5 V. The observed maximum and exact averaging window were not supplied. Keep the same supply and USB-disconnected setup for IDLE and SLEEP after each image passes the USB and Wi-Fi reachability and passive capture checks. Originals, status snapshots and application logs are under `captures/local/c3-cc1101-standby-20261215T085656Z-i2It5D/` in the main checkout. [Single-source setup](HARDWARE.md#bench-power-measurements)
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

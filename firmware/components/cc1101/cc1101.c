@@ -3,14 +3,14 @@
 /* TI SWRS061I register map. No TX strobe, FIFO write, or arbitrary write API. */
 enum {
     IOCFG2 = 0x00, IOCFG1, IOCFG0,
-    PKTCTRL1 = 0x07, PKTCTRL0, CHANNR = 0x0a, FSCTRL1, FSCTRL0, FREQ2,
+    FIFOTHR = 0x03, PKTCTRL1 = 0x07, PKTCTRL0, CHANNR = 0x0a, FSCTRL1, FSCTRL0, FREQ2,
     MDMCFG4 = 0x10, DEVIATN = 0x15, MCSM2, MCSM1, MCSM0,
     FOCCFG, BSCFG, AGCCTRL2, AGCCTRL1, AGCCTRL0,
     FREND1 = 0x21, FSCAL3 = 0x23, FSCAL2, FSCAL1, FSCAL0,
     TEST2 = 0x2c, TEST1, TEST0,
-    SRES = 0x30, SRX = 0x34, SIDLE = 0x36,
+    SRES = 0x30, SRX = 0x34, SIDLE = 0x36, SPWD = 0x39,
     PARTNUM = 0x30, VERSION, RSSI = 0x34, MARCSTATE,
-    READ = 0x80, BURST = 0x40,
+    READ = 0x80, BURST = 0x40, ADC_RETENTION = 0x40,
 };
 
 static bool read_register(cc1101_t *radio, uint8_t address, uint8_t *value)
@@ -59,6 +59,39 @@ static bool wait_state(cc1101_t *radio, uint8_t expected)
     return false;
 }
 
+bool cc1101_park(cc1101_t *radio, cc1101_standby_t mode)
+{
+    if (mode != CC1101_STANDBY_IDLE && mode != CC1101_STANDBY_SLEEP) return false;
+    if (radio->standby != CC1101_STANDBY_NONE) {
+        return mode == radio->standby;
+    }
+    if (!strobe(radio, SIDLE) || !wait_state(radio, 0x01)) {
+        return false;
+    }
+    if (mode == CC1101_STANDBY_SLEEP) {
+        uint8_t threshold;
+        /* Preserve the diagnostic analog TEST1/TEST2 settings across SLEEP. */
+        if (!read_register(radio, FIFOTHR, &threshold) ||
+            !write_register(radio, FIFOTHR, threshold | ADC_RETENTION) ||
+            !strobe(radio, SPWD)) {
+            return false;
+        }
+    }
+    radio->standby = mode;
+    return true;
+}
+
+bool cc1101_wake_rx(cc1101_t *radio)
+{
+    if (radio->standby != CC1101_STANDBY_NONE) {
+        if (!strobe(radio, SRX) || !wait_state(radio, 0x0d)) {
+            return false;
+        }
+        radio->standby = CC1101_STANDBY_NONE;
+    }
+    return true;
+}
+
 bool cc1101_apply(cc1101_t *radio, const cc1101_tuning_t *tuning)
 {
     if (!strobe(radio, SIDLE) || !wait_state(radio, 0x01)) {
@@ -77,7 +110,11 @@ bool cc1101_apply(cc1101_t *radio, const cc1101_tuning_t *tuning)
             return false;
         }
     }
-    return strobe(radio, SRX) && wait_state(radio, 0x0d);
+    if (!strobe(radio, SRX) || !wait_state(radio, 0x0d)) {
+        return false;
+    }
+    radio->standby = CC1101_STANDBY_NONE;
+    return true;
 }
 
 bool cc1101_start(cc1101_t *radio, const cc1101_tuning_t *tuning)

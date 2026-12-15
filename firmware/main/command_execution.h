@@ -36,11 +36,13 @@ typedef struct {
     unsigned channel; /* Zero until the first one-way request is handled. */
     iohc_oneway_action_t action;
     int64_t queue_wait_us;
+    int64_t radio_wake_us;
     int64_t rf_send_us;
 } iohc_command_timing_t;
 
 typedef struct {
     bool radio_available;
+    cc1101_standby_t standby;
     uint8_t marcstate;
     uint32_t frequency_hz;
     bool rssi_available;
@@ -65,7 +67,8 @@ iohc_command_result_t iohc_command_execute(const iohc_oneway_service_t *service,
                                            const iohc_command_t *command);
 iohc_command_timing_t iohc_command_last_timing(void);
 void iohc_command_queue_init(void);
-void iohc_command_service_next(const iohc_oneway_service_t *service);
+/* Returns true when a queued command was serviced. */
+bool iohc_command_service_next(const iohc_oneway_service_t *service);
 
 /* Runs on the application task. Copy the result before returning and keep this
  * callback nonblocking so it cannot stall USB or capture. */

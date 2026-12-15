@@ -108,21 +108,35 @@ static void ok_reply(void)
     reply("{\"type\":\"response\",\"ok\":true}\n");
 }
 
+static bool wake_diagnostic_radio(void)
+{
+    if (cc1101_wake_rx(&radio)) return true;
+    radio_ok = false;
+    error_reply("could not wake radio. Use radio reset");
+    return false;
+}
+
 static void send_status(void)
 {
-    uint8_t state;
-    if (!cc1101_state(&radio, &state)) {
-        error_reply("radio status read failed");
-        return;
+    char state[5] = "null";
+    const char *standby = cc1101_standby_name(radio.standby);
+    if (!standby) {
+        uint8_t marcstate;
+        if (!cc1101_state(&radio, &marcstate)) {
+            error_reply("radio status read failed");
+            return;
+        }
+        snprintf(state, sizeof(state), "%u", (unsigned)marcstate);
     }
+    const char *quote = standby ? "\"" : "";
     const cc1101_settings_t *a = &tuned.actual;
     reply("{\"type\":\"response\",\"ok\":true,\"config_id\":%" PRIu32
-          ",\"partnum\":%u,\"version\":%u,\"marcstate\":%u,\"xtal_hz\":%" PRIu32
+          ",\"partnum\":%u,\"version\":%u,\"marcstate\":%s,\"standby\":%s%s%s,\"xtal_hz\":%" PRIu32
           ",\"frequency_hz\":%" PRIu32 ",\"bitrate\":%" PRIu32 ",\"deviation_hz\":%" PRIu32
           ",\"bandwidth_hz\":%" PRIu32 ",\"modulation\":\"%s\""
           ",\"requested_hz\":%" PRIu32 ",\"requested_bitrate\":%" PRIu32
           ",\"requested_deviation_hz\":%" PRIu32 ",\"requested_bandwidth_hz\":%" PRIu32 "}\n",
-          config_id, radio.partnum, radio.version, state, radio.crystal_hz,
+          config_id, radio.partnum, radio.version, state, quote, standby ? standby : "null", quote, radio.crystal_hz,
           a->frequency_hz, a->bitrate, a->deviation_hz, a->bandwidth_hz,
           modulation_name(a->modulation), requested.frequency_hz, requested.bitrate,
           requested.deviation_hz, requested.bandwidth_hz);
@@ -346,6 +360,7 @@ static void capture_scan(void)
         return;
     }
     if (!scan_tuning(&plan, channels)) return;
+    if (!wake_diagnostic_radio()) return;
     if (!capture_ok || rf_capture_active() || rf_capture_pending() || stop_pending ||
         rf_capture_deinit() != ESP_OK) {
         error_reply("capture unavailable or busy");
@@ -363,6 +378,7 @@ static void capture_scan(void)
 
 static void capture_direct(bool split)
 {
+    if (!wake_diagnostic_radio()) return;
     if (!capture_ok || rf_capture_active() || rf_capture_pending() || stop_pending ||
         rf_capture_deinit() != ESP_OK) {
         error_reply("capture unavailable or busy");
@@ -630,6 +646,7 @@ static void bench_discover(const char *command)
         error_reply("expected bench discover, bench trace, bench scan or bench pair");
         return;
     }
+    if (!wake_diagnostic_radio()) return;
     static iohc_rx_trace_t trace;
     static iohc_exchange_diagnostics_t diagnostics;
     if (rf_capture_active() || rf_capture_pending() || stop_pending) {
@@ -862,15 +879,19 @@ static void handle_command(const char *command)
         bench_discover(command);
 #endif
     } else if (strcmp(command, "capture start") == 0) {
-        if (capture_ok && !rf_capture_active() && !rf_capture_pending() &&
-            rf_capture_start() == ESP_OK) {
-            ok_reply();
-        } else {
+        if (!capture_ok || rf_capture_active() || rf_capture_pending()) {
             error_reply("capture unavailable or already active");
+        } else if (wake_diagnostic_radio()) {
+            if (rf_capture_start() == ESP_OK) {
+                ok_reply();
+            } else {
+                error_reply("capture unavailable or already active");
+            }
         }
     } else if (strcmp(command, "radio status") == 0) {
         send_status();
     } else if (strcmp(command, "radio rssi") == 0) {
+        if (!wake_diagnostic_radio()) return;
         int rssi;
         int64_t timestamp = esp_timer_get_time();
         if (cc1101_rssi(&radio, &rssi)) {
@@ -881,6 +902,7 @@ static void handle_command(const char *command)
             error_reply("RSSI read failed");
         }
     } else if (strcmp(command, "radio registers") == 0) {
+        if (!wake_diagnostic_radio()) return;
         uint8_t config[CC1101_CONFIG_COUNT], status[CC1101_STATUS_COUNT];
         char config_hex[sizeof(config) * 2 + 1], status_hex[sizeof(status) * 2 + 1];
         if (cc1101_dump(&radio, config, status)) {
@@ -976,6 +998,13 @@ void app_main(void)
         http_start_result = iohc_http_status_start();
     }
 #endif
+#if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_IOHC_WIFI_CC1101_SLEEP)
+    cc1101_standby_t standby_mode = CC1101_STANDBY_SLEEP;
+#elif defined(IOHC_ENABLE_WIFI) && defined(CONFIG_IOHC_WIFI_CC1101_IDLE)
+    cc1101_standby_t standby_mode = CC1101_STANDBY_IDLE;
+#else
+    cc1101_standby_t standby_mode = CC1101_STANDBY_NONE;
+#endif
     static rf_block_t block;
     while (true) {
         rf_capture_service();
@@ -1001,8 +1030,19 @@ void app_main(void)
             }
         }
 #ifdef IOHC_ENABLE_BENCH
-        iohc_command_service_next(&oneway_service);
+        const bool command_handled = iohc_command_service_next(&oneway_service);
+#else
+        const bool command_handled = false;
 #endif
+        if (!command_handled && standby_mode != CC1101_STANDBY_NONE && radio_ok &&
+            radio.standby == CC1101_STANDBY_NONE && !stop_pending &&
+            !rf_capture_active() && !rf_capture_pending() &&
+            !cc1101_park(&radio, standby_mode)) {
+            /* Fall back to continuous RX after a failed standby transition. */
+            standby_mode = CC1101_STANDBY_NONE;
+            radio_ok = cc1101_start(&radio, &tuned);
+            if (radio_ok) ++config_id;
+        }
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1));
     }
 }

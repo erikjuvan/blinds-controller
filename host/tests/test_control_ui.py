@@ -223,6 +223,13 @@ class DesktopPanelTest(unittest.TestCase):
         self.panel.display("/dev/c3", 5, (info, *status))
         self.assertEqual(self.panel.values["Git revision"].get(), "Unavailable")
 
+    def test_parked_radio_keeps_controls_available(self):
+        info, identities, capture, radio, signal = self.read_controller("/dev/c3", 5)
+        radio.update(marcstate=None, standby="sleep")
+        self.panel.display("/dev/c3", 5, (info, identities, capture, radio, signal))
+        self.assertTrue(self.panel.radio_ready)
+        self.assertIn("SLEEP", self.panel.values["Radio"].get())
+
     def test_channel_switch_resets_key_and_queued_stop_stays_with_movement_target(self):
         self.panel.show_key("1" * 32)
         self.panel.channel_buttons[1].invoke()

@@ -15,10 +15,13 @@ def preflight(link, *profiles):
     info = link.request("info")
     radio = link.request("radio status")
     stats = link.request("capture statistics")
+    can_receive = radio.get("marcstate") == 13 or (
+        info.get("profile") in C3_USB_CONTROLLER_PROFILES and radio.get("standby") in ("idle", "sleep")
+    )
     if (info.get("profile") not in profiles or info.get("schema") != SCHEMA_VERSION
             or not info.get("capture_ready") or not info.get("radio_ready")
-            or stats.get("active") is not False or radio.get("marcstate") != 13):
-        raise LinkError(f"expected idle {' or '.join(profiles)} in RX")
+            or stats.get("active") is not False or not can_receive):
+        raise LinkError(f"expected an idle {' or '.join(profiles)} receiver")
     if info.get("profile") in C3_USB_CONTROLLER_PROFILES and info.get("bench_scan") is not True:
         raise LinkError("C3 firmware does not support bench-scan")
     return info, radio, stats
