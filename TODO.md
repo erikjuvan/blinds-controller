@@ -11,9 +11,11 @@
 
 [Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
+## In progress
+
 ### C3 system diagnostics
 
-- [ ] Extend the browser Diagnostics panel and expose the same controller metrics over USB where practical. Show uptime and the last reset reason, including brownout and watchdog resets. [USB-open reset investigation](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
+- [ ] Extend the browser Diagnostics panel and expose the same controller metrics over USB where practical. Show uptime and the last reset reason, including brownout and watchdog resets. [USB-open reset investigation](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay) Branch `feature/c3-system-diagnostics`.
   - Show the active Wi-Fi power-save mode, Wi-Fi RSSI separately from CC1101 RSSI, time since the current connection started, disconnect count since boot, and the most recent disconnect reason.
   - Show current free heap and minimum free heap since boot to help investigate memory pressure over long runs.
   - Record the most recent command's firmware queue wait and RF send duration. Show browser request round-trip time for browser commands to help diagnose delayed STOP responses.
