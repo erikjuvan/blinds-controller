@@ -6,8 +6,6 @@
   - Start with a matched RF comparison on one blind. Record 10 consecutive **UP → STOP → DOWN → STOP** cycles with the original Somfy Situo, then 10 with the C3 on the same blind. Match starting position, transmitter placement and command intervals as closely as practical. Record the C3 interface used. Use the independent DevKit receiver and retain the original captures and timestamps.
   - Log each button press, C3 results, and physical response. If the blind becomes unresponsive, record any follow-up presses and when it responds again, including whether it reached a limit. Compare successful and failed actions for decoded command and payload, counter progression, authentication where applicable, copy count, repeat spacing and command-to-STOP timing.
 
-- [ ] Verify recovery after access-point loss with the C3 continuously powered. Compare `WIFI_PS_MIN_MODEM` and `WIFI_PS_NONE` on the installation AP. Confirm uptime continuity, IPv4 recovery, and a fresh HTTP status response, and record reconnect timing. Branch `feature/c3-ap-reconnect`. [Modem-sleep bench results](docs/EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
-
 - [ ] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`.
 
 ## Open tasks
@@ -25,6 +23,7 @@
 
 ## Deferred · optional features
 
+- [ ] Verify recovery after access-point loss with the C3 continuously powered. Compare `WIFI_PS_MIN_MODEM` and `WIFI_PS_NONE` on the installation AP. Confirm uptime continuity, IPv4 recovery, and a fresh HTTP status response, and record reconnect timing. Branch `feature/c3-ap-reconnect`. [Modem-sleep bench results](docs/EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image) Minimum modem sleep recovered on the installation AP. The no-sleep comparison is deferred.
 - [ ] Add **Hide channel**, guided **Unpair from blind**, or **Erase saved identity** if a channel management need comes up. The existing per-channel programming opener and PROG already support enrollment and removal. Preserve the ID, key and counter until removal is physically confirmed or a protected backup is made. Preserve the identity if the motor is unreachable or the result is uncertain, and require explicit confirmation before retrying PROG. [Enrollment recovery](docs/ONE_WAY_QA.md#q22-what-happens-to-a-motor-enrollment-if-we-erase-the-c3)
 - [ ] Add favorite recall and save to the app if needed. Verify both on one authorized drive against the Situo capture before enabling them, and keep changes to the saved favorite explicit. [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5)
 - [ ] Consider a shared CH6 RF identity only if a single group transmission is needed. It would occupy an additional control-point slot on each drive. [Somfy specifications](https://device.report/m/4d41c8c9b6a8a4d67d110869c2b4c610e5207e25cad78eabd552669ae9b2a316.pdf#page=19)
