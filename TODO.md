@@ -7,16 +7,6 @@
   - Log each button press, C3 results, and physical response. If the blind becomes unresponsive, record any follow-up presses and when it responds again, including whether it reached a limit. Compare successful and failed actions for decoded command and payload, counter progression, authentication where applicable, copy count, repeat spacing and command-to-STOP timing.
 
 
-## Open tasks
-
-### C3 power saving with the web page reachable
-
-Use `feature/power-savings` as the long-running integration branch from `develop`. Start new stages from it in separate worktrees and merge verified stages back into it. Name stage branches `feature/power-savings-<stage>` (for example, `feature/power-savings-build-profiles`) because Git cannot use `feature/power-savings` as both a branch and a branch-name directory. Merge the integrated feature into `develop` after verification.
-
-- [ ] Verify the selected always-on profile at the installation location. Check HTTP after idle, AP reconnect, capture, wake-to-RF latency, and individual and CH6 STOP behavior. Compare USB data connected with power-only operation and use matched profiles to isolate CPU scaling and automatic light sleep if further diagnosis is needed. Record AP beacon and DTIM settings if available.
-
-[Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
-
 ## Known issues · separate follow-up
 
 - [ ] Investigate intermittent CH6 STOP on a dedicated branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
@@ -51,9 +41,11 @@ Use `feature/power-savings` as the long-running integration branch from `develop
 
 ### C3 power saving
 
+- [x] Verify the selected always-on profile at the installation location. Branch `feature/power-savings`. The operator confirmed AP outage recovery, a quick page load after idle, and working commands including STOP on `ps12`. Selected `ps12` as the default production build. Quantitative HTTP and wake-to-RF timing, capture and USB-connected current were outside final acceptance. [HW-113](docs/EXPERIMENTS.md#hw-113--numbered-power-profile-current-measurements)
+
 - [x] Build, measure and document current consumption for `ps00` through `ps15` using a repeatable workload. Branch `feature/power-savings-testings`, based on `feature/power-savings`. Recorded minimum, average and maximum current at 5 V with USB disconnected, along with firmware revision and workload. AP beacon and DTIM settings were unknown. [HW-113](docs/EXPERIMENTS.md#hw-113--numbered-power-profile-current-measurements)
 
-- [x] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`. Implementation integrated into `feature/power-savings`. Remaining measurements and live checks are tracked in the bench task.
+- [x] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`. Implementation integrated into `feature/power-savings`. See the measurement and deployment entries above.
 
 - [x] Create distinct, named build profiles for the available power-saving levels. Make the selected level clear in build output and diagnostics so bench comparisons are repeatable and the savings options are easy to see. Retain `c3-supermini-usb-wifi-rx-tx` as the full-stack debug profile with continuous RX and TX. Production power profiles should use CC1101 IDLE or SLEEP between transmissions and omit continuous-RX variants. Branch `feature/power-savings-build-profiles`. Implementation integrated into `feature/power-savings`, including CPU frequency scaling, maximum Wi-Fi modem sleep and automatic light sleep.
   - Use `c3-supermini-usb-wifi-tx-ps00` as the full-power production baseline: Wi-Fi modem sleep off, CPU fixed at 160 MHz, and CC1101 in IDLE between transmissions.
