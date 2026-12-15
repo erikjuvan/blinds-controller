@@ -70,7 +70,7 @@ The operator accepted the printed [SuperMini and CC1101 enclosure v1](../enclosu
 
 ## CC1101 standby pilot
 
-The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the default. The initial on-board IDLE trial could not verify HTTP diagnostics, and the original image was restored and verified. Follow-up hardware checks and input-current measurements remain open. [HW-116](EXPERIMENTS.md#hw-116--cc1101-standby-pilot)
+The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the default. The initial on-board IDLE trial could not verify HTTP diagnostics, and the original image was restored and verified. With USB unplugged and the original continuous-RX image powered at 5 V, the operator reported about 48 mA average. Follow-up hardware checks and standby current measurements remain open. [HW-116](EXPERIMENTS.md#hw-116--cc1101-standby-pilot)
 
 ## Verification
 
