@@ -30,6 +30,14 @@ The application-task dispatcher routes USB one-way commands and status and provi
 
 The desktop panel on `develop` provides explicit CH1–CH5 selection, per-channel diagnostics and a separate programming setup tab. All 34 host tests passed under Xvfb, including button routing, channel locking, queued STOP and programming confirmation. A passive panel check read the correct identity and counter on each channel. During HW-100, the operator confirmed that CH2 and CH4 each raised and stopped only their matching blind through the panel. The DevKit decoded all four commands. In the subsequent manual test, CH2 was intermittently responsive and CH3 initially did not respond. Both then passed an instrumented retest without handset use during the pass. The original misses were not recorded and their cause remains open. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Hardware check](EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
 
+## Intermittent blind response
+
+Periods of unresponsiveness during individual and CH6 control are tracked as one [known issue](../TODO.md#known-issue). The underlying cause remains unresolved.
+
+Blind 3 reproduced the individual C3 STOP failure through the browser. UP started travel. The independent DevKit decoded all four authenticated copies of the first STOP about 1.64 s later, and the operator observed continued travel. The Situo needed repeated presses for its final baseline STOP, and later moved and stopped the blind while C3 commands were being ignored. C3 UP and STOP worked after a page reload and channel refresh. The documented recovery has no established cause. The C3 counter advanced throughout, and the monitor verified all 28 C3 commands. Reception and acceptance at the drive remain open. [HW-117](EXPERIMENTS.md#hw-117--matched-situo-and-c3-stop-on-blind-3)
+
+The CH3 failure recurred and persisted through repeated page reloads and channel refreshes. The browser reported full transmission for UP and DOWN, and the DevKit decoded authenticated copies of both. Blind 1 still responded to the C3, and the Situo worked on blind 3. The failure is specific to the C3-to-blind-3 path in this test. Later C3 commands worked intermittently during the same run. After recording ended, the operator reported full response on all five blinds with the C3 at its original position. Read-only diagnostics showed uninterrupted uptime and zero Wi-Fi disconnects. [HW-118](EXPERIMENTS.md#hw-118--ch3-failure-persists-through-browser-refresh)
+
 ## CH6 group control
 
 CH6 is available on `develop`. It reuses CH1–CH5 and reports each RF transmit result. The host suite has 40 tests, including group routing, partial failures and STOP cancellation. Blind 3 missed group STOP after UP in HW-101. In HW-103 all five stopped after UP, and blind 1 continued to its lower limit in the DOWN pass. In both misses, the DevKit decoded and authenticated the expected STOP. The cause remains open. [Desktop panel commands](BUILD.md#python-desktop-panel) · [Two-second retest](EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
@@ -330,5 +338,4 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 The C3 and CC1101 bench setup drew about 525 mW at baseline and 210 mW at idle with minimum Wi-Fi modem sleep. The operator observed normal individual and group STOP behavior. Minimum modem sleep recovered its IPv4 address and HTTP after installation AP loss with continuous C3 uptime. The no-sleep comparison image is built and its AP test remains open. [Power measurements](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image) · [AP recovery](EXPERIMENTS.md#hw-115--minimum-modem-sleep-recovers-after-access-point-loss)
 
-1. Compare matched Somfy and C3 RF sequences for the intermittent individual command failures. [Diagnostic backlog](../TODO.md#known-issues--separate-follow-up)
-2. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)
+The [intermittent response investigation](../TODO.md#known-issue) is paused. Resume with a fresh assessment and new measurements covering any affected individual channel and CH6.
