@@ -11,6 +11,12 @@
 
 [Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
+## In progress
+
+### Firmware build provenance
+
+- [ ] Embed the source Git commit and tracked-working-tree dirty state at firmware build time. Keep the firmware version and ELF SHA-256. Report the full commit through USB `info` and HTTP diagnostics, and show a short commit with any dirty marker in the browser and Python desktop diagnostics. Report Git metadata as unavailable for builds outside a checkout, and verify that an incremental build after switching commits updates the reported revision. Branch `feature/firmware-git-provenance`.
+
 ## Known issues · separate follow-up
 
 - [ ] Investigate intermittent CH6 STOP on a dedicated branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
