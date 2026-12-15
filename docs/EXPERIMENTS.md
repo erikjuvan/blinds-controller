@@ -1145,6 +1145,76 @@ After confirming the installed partition table matched the build, esptool wrote 
 
 The deployed image and its build configuration are under `build/c3-firmware-git-verified/`. Private live snapshots and the browser check are under `captures/local/firmware-git-provenance/`. The prior application remains under `build/c3-system-diagnostics-verified/`.
 
+## HW-113 — Numbered power-profile current measurements
+
+2026-12-15. The operator began measuring the numbered `c3-supermini-usb-wifi-tx-psNN` profiles, `ps00` through `ps15`, for input current, min (idle/use), avg (idle/use), max (idle/use).
+
+Used instruments:
+1. Fluke 175 True RMS multimeter
+2. SIGLENT SPD3303C bench power supply (PS shorthand)
+
+Profile settings are from the [build definitions](../firmware/build_profile.py). CC1101 state applies between RF operations. Maximum Wi-Fi modem sleep uses a listen interval of three beacons.
+
+| Profile | Build profile settings | Min (mA) IDLE* / USE** | Avg (mA) IDLE / USE | Max (mA) IDLE / USE | Live variation measurement (mA) | Test conditions / notes |
+|---|---|---:|---:|---:|---|---|
+| `ps00` | Wi-Fi modem sleep off,     CC1101 IDLE,  CPU fixed 160 MHz,  auto light sleep off | 86  / 87  | 88  / 89 | 89 / 110 | | |
+| `ps01` | Wi-Fi modem sleep off,     CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep off | 84  / 82  | 85  / 86 | 86 / 107 | | |
+| `ps02` | Wi-Fi modem sleep off,     CC1101 SLEEP, CPU fixed 160 MHz,  auto light sleep off | 86  / 86  | 87  / 87 | 89 / 112 | | |
+| `ps03` | Wi-Fi modem sleep off,     CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep off | 82  / 82  | 84  / 84 | 86 / 106 | | |
+| `ps04` | Wi-Fi modem sleep minimum, CC1101 IDLE,  CPU fixed 160 MHz,  auto light sleep off | 25  / 25  | 29  / 31 | 88 / 94  | FLUKE: 24-35, PS: 20-60 | |
+| `ps05` | Wi-Fi modem sleep minimum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep off | 16  / 16  | 20  / 26 | 83 / 104 | FLUKE: 15-21, PS: 10-70 | |
+| `ps06` | Wi-Fi modem sleep minimum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep on  | 5   / 5   | 10  / 17 | 82 / 101 | FLUKE:  5-12, PS: 0-80  | |
+| `ps07` | Wi-Fi modem sleep minimum, CC1101 SLEEP, CPU fixed 160 MHz,  auto light sleep off | 23  / 23  | 26  / 40 | 84 / 103 | FLUKE: 23-29, PS: 20-80 | |
+| `ps08` | Wi-Fi modem sleep minimum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep off | 14  / 14  | 17  / 28 | 80 / 96  | FLUKE: 14-20, PS: 10-80 | |
+| `ps09` | Wi-Fi modem sleep minimum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep on  | 5   / 5   | 10  / 30 | 83 / 112 | FLUKE:  5-12,  PS: 0-60  | |
+| `ps10` | Wi-Fi modem sleep maximum, CC1101 IDLE,  CPU fixed 160 MHz,  auto light sleep off | 23  / 23  | 25  / 40 | 85 / 136 | | |
+| `ps11` | Wi-Fi modem sleep maximum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep off | 13  / 13  | 15  / 35 | 82 / 98  | FLUKE: 13-20, PS: 10-80 | |
+| `ps12` | Wi-Fi modem sleep maximum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep on  | 2.6 / 2.6 | 5.4 / 20 | 82 / 116 | FLUKE:  2-11, PS: 0-80 | |
+| `ps13` | Wi-Fi modem sleep maximum, CC1101 SLEEP, CPU fixed 160 MHz,  auto light sleep off | 21  / 21  | 23  / 32 | 84 / 100 | FLUKE: 21-27 | |
+| `ps14` | Wi-Fi modem sleep maximum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep off | 12  / 12  | 14  / 29 | 80 / 110 | FLUKE: 12-19, PS: 10-60mA | |
+| `ps15` | Wi-Fi modem sleep maximum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep on  | 2.6 / 2.6 | 5.0 / 23 | 74 / 99  | FLUKE: 2.7-12 | |
+
+* IDLE - >=60s no using of web interface or anything. Simply start a measurement and leave the device idling.
+** USE - 10-20s heavy usage, spam web page refresh, press a few buttons. This measurement only perhaps make sense for the max measurement, since min should be the same as IDLE, and avg should be just a higher value held up by heavy usage and starts falling to IDLE levels with decreased usage.
+
+Min/Avg/Max values are probably not very precise since FLUKE probably has quite a low sampling rate and might miss many peaks and valleys.
+
+Note: AVG falls over time since at the start of each measurement I spam wifi requests which raises current consumption, e.g. ps12 goes from IDLE=5mA to max spam browser refresh from start=60mA
+Note: Most important measurement I believe is the IDLE Avg.
+
+The bench supply delivered 5 V, measured with a dedicated multimeter at the ESP32 board power pins. USB was disconnected for all runs. The firmware source revision was `004aba1b822c`. AP beacon interval and DTIM were unknown.
+
+For a continuously powered controller with infrequent browser use, use `ps12` as the default production profile. It averaged 5.4 mA idle and 20 mA during the browser workload, compared with 88 mA idle for `ps00`. It keeps the CC1101 in IDLE between RF operations. The 0.4 mA idle advantage of `ps15` is small relative to the precision of this comparison. If maximum modem sleep causes HTTP reachability or latency problems at the installation location, try `ps06` with minimum modem sleep and 10 mA measured idle average. On deployed firmware `f140dc647af0`, the operator confirmed AP outage recovery, working commands including STOP, and a quick page load after idle with working controls. The acceptance observations were qualitative.
+
+## HW-116 — CC1101 standby pilot
+
+2026-12-15. Built the Wi-Fi controller with continuous RX, CC1101 IDLE and CC1101 SLEEP, keeping minimum Wi-Fi modem sleep and the installed partition layout. Eight native suites and 46 host tests passed. The native fixtures cover parked diagnostics, wake failure before counter reservation, a queued STOP from SLEEP and capture rejection. The original deployed continuous-RX image returned RX during passive capture and recorded 747 blocks with no reported drops. A subsequent HTTP request timed out around USB close, and a later uptime snapshot showed a restart.
+
+The first application-only flash of the IDLE pilot completed and verified, but the scripted HTTP diagnostics check did not succeed. The cause was not established. The original application was restored and subsequently confirmed by matching the full ELF hash, RX state and all five saved sources. The CH3 counter increased from 193 to 197 between channel readbacks. A follow-up build reduced the HTTP diagnostics stack frame by writing diagnostics into the existing response buffer.
+
+The operator powered the original continuous-RX image from the external 5 V bench supply with USB unplugged. Before the measurement, HTTP diagnostics confirmed the original ELF hash, RX and minimum modem sleep. The operator reported about 48 mA average, corresponding to about 240 mW at 5 V. The observed maximum and exact averaging window were not supplied.
+
+After the operator reconnected USB, the original app was read back as ELF `9ff063f4ba8d2ce966ac836c2b3027647e182f4b62e3b877c645fc02f58a920e`, with all five identities present and radio MARCSTATE 13. The first resumed IDLE check stopped before capture because it compared against a stale CH3 sequence value of 193; the operator had advanced that counter to 204 during intervening use. No identity data was changed, and the original app was restored. With a fresh channel snapshot, application-only flash of the IDLE image (`59c3af7f15ba541ecf9a8109ef3c4545a7126142a7098c58f00094c8d821be6a`) verified. USB info and radio status worked, HTTP diagnostics reported the expected image and IDLE state, and five seconds of passive capture woke the radio into RX and returned it to IDLE. The capture recorded 738 blocks with zero drops and rearm errors. After 30 seconds idle, the channel 1 HTTP status matched the fresh channel record and returned in 90.9 ms. All five channel records remained unchanged. This verifies the live IDLE transition and capture wake path; it does not yet verify current draw.
+
+The operator then measured the installed IDLE image from the same external 5 V supply with USB unplugged. They reported an approximate average of 35 mA, a minimum of 24 mA and a maximum of 102 mA. At 5 V nominal, the approximate average is 175 mW. The averaging interval and voltage measured during this pass were not reported, so compare the result as approximate.
+
+After the operator reconnected USB, the SLEEP image (`33de9da5bc55be7534b965743794da02156e3aecbfb4de6f01564fc35b4af4ff`) was flashed to the application partition and verified. USB info and radio status worked, HTTP diagnostics reported SLEEP, and five seconds of passive capture woke the radio into RX and returned it to SLEEP. The capture recorded 730 blocks with zero drops and rearm errors. After 30 seconds idle, channel 1 HTTP status matched the fresh channel record and returned in 105.3 ms. All five channel records remained unchanged. This verifies the live SLEEP transition and capture wake path; it does not yet verify current draw.
+
+The operator measured SLEEP with no web requests and reported 22.8 mA minimum, 88.5 mA maximum and 27.5 mA average. During heavy use they reported 30 mA average and 102 mA maximum. The averaging intervals and measured voltage were not supplied. Compared with the approximate 35 mA IDLE average, the no-request SLEEP average is about 21% lower. Both values are operator-reported bench readings.
+
+The operator noted that blind control felt somewhat intermittent at the beginning of the SLEEP measurement, then returned to working. They clarified that the deeper power-saving mode may not be related to this behavior. The observation was not isolated to the standby mode, so no causal link is established.
+
+SLEEP current measurement and passive capture verification are complete. Remaining work is to check wake-to-RF behavior and confirm no effect on ordinary blind control under observation. Originals, status snapshots and application logs are under `captures/local/c3-cc1101-standby-20261215T085656Z-i2It5D/` in the main checkout. [Single-source setup](HARDWARE.md#bench-power-measurements)
+
+
+## HW-115 — Minimum modem sleep recovers after access-point loss
+
+2026-12-15. The operator interrupted and restored the installation access point while the C3 and laptop stayed powered. The AP served channel 11 with a 100 TU beacon interval and DTIM period 1. The C3 used its deployed clean build `61fbcc677b2b` in minimum modem sleep mode. Before the outage, three fresh HTTP status calls after 30 seconds idle returned HTTP 200 in 94.8–95.7 ms. The same laptop used this AP, so its WLAN link and the interactive session also went down. A persistent native USB session sampled `wifi status` and `system diagnostics` about twice a second and stored the evidence locally.
+
+The first C3 disconnect was observed at 08:44:09.701 UTC. The C3 reported `connecting` until it regained the original IPv4 address at 08:46:42.965 UTC, 153.264 s after the observed loss. The laptop reported association again at 08:46:53.325 UTC, and the fresh status request returned HTTP 200 in 178.3 ms. The elapsed intervals include AP unavailability and laptop reassociation as applicable. The AP's first available beacon was outside the measurements. USB uptime rose continuously throughout the trial. The disconnect counter reached 63 at the first successful HTTP response, then reached 64 in a later snapshot. A subsequent read confirmed HTTP status, idle RX, all five channel records and 117 s of current association uptime.
+
+Prepared a `WIFI_PS_NONE` build for comparison. Its SDK configuration differs from the deployed image only in the minimum modem sleep option, and the firmware source files are the same. The ELF profile check passed, and the partition table matched byte for byte. The comparison image was left unflashed and the modem-sleep image remains deployed. The AP recovery comparison between modes, current measurements, and movement latency were outside this run. Measurement logs are under `captures/local/c3-power-baseline-20261215T083850Z-MiqIq9/` in the main checkout.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.

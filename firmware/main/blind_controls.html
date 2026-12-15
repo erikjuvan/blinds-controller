@@ -291,8 +291,9 @@
       const radio = controllerStatus?.radio;
       const capture = controllerStatus?.capture;
       const rssi = controllerStatus?.rssi_half_dbm;
+      const radioMode = radio?.standby?.toUpperCase() ?? (radio?.marcstate === 13 ? "RX" : "State " + radio?.marcstate);
       document.getElementById("diagnostics-radio").textContent = radio
-        ? (radio.frequency_hz / 1e6).toFixed(6) + " MHz · " + (radio.marcstate === 13 ? "RX" : "State " + radio.marcstate)
+        ? (radio.frequency_hz / 1e6).toFixed(6) + " MHz · " + radioMode
         : readingDiagnostics ? "Reading…" : "Unavailable";
       document.getElementById("diagnostics-capture").textContent = capture
         ? (capture.active ? "Active" : capture.draining ? "Draining" : capture.ready ? "Idle" : "Unavailable")

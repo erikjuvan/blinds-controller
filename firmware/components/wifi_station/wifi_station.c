@@ -100,7 +100,10 @@ esp_err_t iohc_wifi_station_start(const char *ssid, const char *password)
     const wifi_init_config_t wifi_init = WIFI_INIT_CONFIG_DEFAULT();
     result = esp_wifi_init(&wifi_init);
     if (result != ESP_OK) goto destroy_netif;
-#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+#if defined(CONFIG_IOHC_WIFI_MAX_MODEM_SLEEP)
+    const wifi_ps_type_t power_save = WIFI_PS_MAX_MODEM;
+    config.sta.listen_interval = 3;
+#elif defined(CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP)
     const wifi_ps_type_t power_save = WIFI_PS_MIN_MODEM;
 #else
     const wifi_ps_type_t power_save = WIFI_PS_NONE;

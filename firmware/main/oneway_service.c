@@ -44,6 +44,21 @@ iohc_oneway_result_t iohc_oneway_execute(const iohc_oneway_service_t *service,
         return result;
     }
 
+    if (service->radio->standby != CC1101_STANDBY_NONE) {
+        const int64_t wake_started_us = esp_timer_get_time();
+        const bool awake = cc1101_wake_rx(service->radio);
+        result.radio_wake_us = esp_timer_get_time() - wake_started_us;
+        if (!awake) {
+            *service->radio_ready = false;
+            result.outcome = IOHC_ONEWAY_RADIO_UNAVAILABLE;
+            return result;
+        }
+        if (request->start_deadline_us && esp_timer_get_time() >= request->start_deadline_us) {
+            result.outcome = IOHC_ONEWAY_REQUEST_EXPIRED;
+            return result;
+        }
+    }
+
     const bool programming = request->action == IOHC_1W_PROGRAM;
     const iohc_oneway_action_t first = programming ? IOHC_1W_REMOVE : request->action;
     const size_t count = programming ? 2 : 1;

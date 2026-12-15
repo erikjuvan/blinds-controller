@@ -34,7 +34,7 @@ static bool transfer(void *context, const uint8_t *tx, uint8_t *rx, size_t size)
         ++fake->strobes;
         assert(rx == NULL);
         /* Any command beyond these RX-only strobes fails this test. */
-        assert(tx[0] == 0x30 || tx[0] == 0x34 || tx[0] == 0x36);
+        assert(tx[0] == 0x30 || tx[0] == 0x34 || tx[0] == 0x36 || tx[0] == 0x39);
         if (tx[0] == 0x30) {
             fake->reset = true;
             memset(fake->config, 0, sizeof(fake->config));
@@ -43,7 +43,7 @@ static bool transfer(void *context, const uint8_t *tx, uint8_t *rx, size_t size)
             fake->status[4] = 0xec;
             fake->status[5] = 1;
         } else if (!fake->stuck_state) {
-            fake->status[5] = tx[0] == 0x34 ? 0x0d : 1;
+            fake->status[5] = tx[0] == 0x34 ? 0x0d : tx[0] == 0x39 ? 0 : 1;
         }
         return true;
     }
@@ -93,6 +93,21 @@ int main(void)
     assert(cc1101_rssi(&radio, &rssi) && rssi == -168); /* 0xec = -20, hence -84 dBm. */
     fake.status[4] = 40;
     assert(cc1101_rssi(&radio, &rssi) && rssi == -108);
+
+    assert(cc1101_park(&radio, CC1101_STANDBY_IDLE));
+    assert(radio.standby == CC1101_STANDBY_IDLE && fake.status[5] == 1);
+    const unsigned idle_strobes = fake.strobes;
+    assert(cc1101_park(&radio, CC1101_STANDBY_IDLE) && fake.strobes == idle_strobes);
+    assert(cc1101_wake_rx(&radio));
+    assert(radio.standby == CC1101_STANDBY_NONE && fake.status[5] == 0x0d);
+    fake.config[3] = 7;
+    assert(cc1101_park(&radio, CC1101_STANDBY_SLEEP));
+    assert(radio.standby == CC1101_STANDBY_SLEEP && fake.status[5] == 0);
+    assert(fake.config[3] == 0x47);
+    fake.stuck_state = true;
+    assert(!cc1101_wake_rx(&radio) && radio.standby == CC1101_STANDBY_SLEEP);
+    fake.stuck_state = false;
+    assert(cc1101_wake_rx(&radio) && radio.standby == CC1101_STANDBY_NONE);
 
     settings.frequency_hz = 869850000;
     settings.modulation = CC1101_GFSK;

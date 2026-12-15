@@ -237,6 +237,13 @@ int main(void)
                             "\"disconnect_count\":2,\"last_disconnect_reason\":200}"));
     assert(strstr(response, "\"last_command\":{\"channel\":5,\"action\":\"STOP\","
                             "\"queue_wait_us\":1750,\"rf_send_us\":101000}"));
+    next_result.diagnostics.standby = CC1101_STANDBY_SLEEP;
+    next_result.diagnostics.rssi_available = false;
+    next_result.diagnostics.last_command.radio_wake_us = 400;
+    request(HTTP_GET, "/api/diagnostics", "", NULL, 0, 200);
+    assert(strstr(response, "{\"frequency_hz\":868950104,\"marcstate\":null,\"standby\":\"sleep\"}"));
+    assert(strstr(response, "\"rssi_half_dbm\":null"));
+    assert(strstr(response, "\"radio_wake_us\":400"));
     reset_reason = ESP_RST_TASK_WDT;
     wifi = (iohc_wifi_diagnostics_t){.power_save = "none", .connected_us = -1};
     next_result.diagnostics = (iohc_command_diagnostics_t){0};
