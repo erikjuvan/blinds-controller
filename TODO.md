@@ -8,12 +8,13 @@
 
 - [ ] Verify recovery after access-point loss with the C3 continuously powered. Compare `WIFI_PS_MIN_MODEM` and `WIFI_PS_NONE` on the installation AP. Confirm uptime continuity, IPv4 recovery, and a fresh HTTP status response, and record reconnect timing. Branch `feature/c3-ap-reconnect`. [Modem-sleep bench results](docs/EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 
+- [ ] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`.
+
 ## Open tasks
 
 ### C3 power saving with the web page reachable
 
 - [ ] Measure the current C3 and CC1101 build's average USB input power and peak current. Record access-point beacon and DTIM settings, first HTTP response after idle, reconnect behavior, and individual and CH6 STOP latency as a comparison baseline.
-- [ ] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX.
 - [ ] Evaluate ESP-IDF dynamic frequency scaling and Wi-Fi-associated automatic light sleep separately. Replace the idle 1 ms polling where needed, preserve native USB with its connection-aware lock, and keep RMT timing and active capture checks in the acceptance tests. Compare power with USB data connected and on a power-only supply.
 
 [Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
