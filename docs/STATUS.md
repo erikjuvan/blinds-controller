@@ -70,6 +70,8 @@ The operator accepted the printed [SuperMini and CC1101 enclosure v1](../enclosu
 
 ## CC1101 standby pilot
 
+The numbered build profile stage exposes `ps00`, `ps02`, `ps04` and `ps07` with fixed CPU speed and CC1101 standby. All four built with ESP-IDF 5.5.6. Checks confirmed their power settings, embedded profile names and matching partition tables. A deliberate IDLE/SLEEP mismatch failed at configuration. The profile definition table records the other candidates for later implementation. Named images still need bench checks for wake-to-RF timing and blind response. [Build options](BUILD.md#c3-wi-fi-station)
+
 The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the default. The initial on-board IDLE trial could not verify HTTP diagnostics, and the original image was restored and verified. With USB unplugged and the original continuous-RX image powered at 5 V, the operator reported about 48 mA average. Follow-up hardware checks and standby current measurements remain open. [HW-116](EXPERIMENTS.md#hw-116--cc1101-standby-pilot)
 
 ## Verification

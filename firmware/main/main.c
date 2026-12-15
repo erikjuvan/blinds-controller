@@ -22,7 +22,9 @@
 #elif CONFIG_IDF_TARGET_ESP32C3
 #define IOHC_STARTUP_HZ 868950000
 #if defined(IOHC_ENABLE_WIFI)
+#ifndef IOHC_PROFILE
 #define IOHC_PROFILE "c3-supermini-usb-wifi-rx-tx"
+#endif
 #elif defined(IOHC_ENABLE_BENCH)
 #define IOHC_PROFILE "c3-supermini-usb-rx-tx"
 #else

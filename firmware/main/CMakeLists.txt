@@ -29,6 +29,19 @@ endif()
 
 if(IOHC_BUILD_WIFI)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE IOHC_ENABLE_WIFI=1)
+    if(IOHC_POWER_PROFILE)
+        if(NOT CONFIG_IOHC_WIFI_CC1101_${IOHC_POWER_CC1101_STANDBY}
+           OR (IOHC_POWER_MIN_MODEM_SLEEP AND NOT CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP)
+           OR (NOT IOHC_POWER_MIN_MODEM_SLEEP AND CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP)
+           OR CONFIG_PM_ENABLE
+           OR NOT CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ EQUAL 160)
+            message(FATAL_ERROR
+                "The saved sdkconfig does not match ${IOHC_POWER_PROFILE}. "
+                "Restore the profile's radio, Wi-Fi and CPU settings in sdkconfig or "
+                "start with a fresh build directory.")
+        endif()
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE IOHC_PROFILE="${IOHC_POWER_PROFILE}")
+    endif()
     target_sources(${COMPONENT_LIB} PRIVATE "http_status.c")
     target_add_binary_data(${COMPONENT_LIB} "blind_controls.html" TEXT)
     target_link_libraries(${COMPONENT_LIB} PRIVATE idf::wifi_station idf::esp_http_server)
