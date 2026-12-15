@@ -21,7 +21,8 @@ Read `PROJECT_SPEC.md` for the complete project requirements.
 - Use a separate worktree by default. Reuse a clean `develop` checkout only with a specific, documented reason. Do not stash an active feature to switch tasks.
 - Track active tasks under **In progress** in `TODO.md` on `develop` and record the feature branch name. Find the branch’s local checkout with `git worktree list`.
 - Preserve a TODO item's wording and recorded branch name when moving it between states. If the wording or scope needs to change, prefer appending the clarification or scope change to the existing item. Rewrite the item when necessary.
-- After feature verification, merge from a clean checkout of `develop`, wherever it lives. If that checkout has local changes, leave the feature ready to merge and keep its worktree. After merging, move the TODO item to **Completed**, remove the feature worktree, and finish on the merged `develop`.
+- After feature verification, check out a clean `develop` and merge the feature branch into it with `git merge --no-ff <feature-branch>`. Resolve any integration conflicts in the `develop` checkout so the previous `develop` commit is the merge commit's first parent. If the `develop` checkout has local changes, leave the feature ready to merge and keep its worktree. After merging, move the TODO item to **Completed**, remove the feature worktree, and finish on the merged `develop`.
+- Use Git's standard merge subject with both branch names: `Merge branch '<source>' into <target>`. Keep this subject when resolving merge conflicts. Add any explanation in the commit body.
 - When moving a task to **Completed**, choose a group based on the task’s main deliverable. If a suitable group exists, add the task as its first item so the group stays newest first. Otherwise, add the task at the top of **Completed**, with a new group heading if needed.
 
 ## Prompt classification
