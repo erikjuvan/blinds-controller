@@ -8,15 +8,16 @@
 
 - [ ] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`. Merge this stage into `feature/power-savings` after verification.
 
+- [ ] Create distinct, named build profiles for the available power-saving levels. Make the selected level clear in build output and diagnostics so bench comparisons are repeatable and the savings options are easy to see. Retain `c3-supermini-usb-wifi-rx-tx` as the full-stack debug profile with continuous RX and TX. Production power profiles should use CC1101 IDLE or SLEEP between transmissions and omit continuous-RX variants. Branch `feature/power-savings-build-profiles`.
+  - Use `c3-supermini-usb-wifi-tx-ps00` as the full-power production baseline: Wi-Fi modem sleep off, CPU fixed at 160 MHz, and CC1101 in IDLE between transmissions.
+  - Start power savings at `c3-supermini-usb-wifi-tx-ps01` and use `-ps01` through `-ps15` for the other production candidates. Spell out the Wi-Fi, CC1101 and CPU settings in the profile definition table. Treat the numbering as the provisional bench order and revisit it after measuring the candidates.
+
 ## Open tasks
 
 ### C3 power saving with the web page reachable
 
 Use `feature/power-savings` as the long-running integration branch from `develop`. Start new stages from it in separate worktrees and merge verified stages back into it. Name stage branches `feature/power-savings-<stage>` (for example, `feature/power-savings-build-profiles`) because Git cannot use `feature/power-savings` as both a branch and a branch-name directory. Merge the integrated feature into `develop` after verification.
 
-- [ ] Create distinct, named build profiles for the available power-saving levels. Make the selected level clear in build output and diagnostics so bench comparisons are repeatable and the savings options are easy to see. Retain `c3-supermini-usb-wifi-rx-tx` as the full-stack debug profile with continuous RX and TX. Production power profiles should use CC1101 IDLE or SLEEP between transmissions and omit continuous-RX variants.
-  - Use `c3-supermini-usb-wifi-tx-ps00` as the full-power production baseline: Wi-Fi modem sleep off, CPU fixed at 160 MHz, and CC1101 in IDLE between transmissions.
-  - Start power savings at `c3-supermini-usb-wifi-tx-ps01` and use `-ps01` through `-ps15` for the other production candidates. Spell out the Wi-Fi, CC1101 and CPU settings in the profile definition table. Treat the numbering as the provisional bench order and revisit it after measuring the candidates.
 - [ ] Measure the current C3 and CC1101 build's average USB input power and peak current. Record access-point beacon and DTIM settings, first HTTP response after idle, reconnect behavior, and individual and CH6 STOP latency as a comparison baseline.
 - [ ] Evaluate ESP-IDF dynamic frequency scaling and Wi-Fi-associated automatic light sleep separately. Replace the idle 1 ms polling where needed, preserve native USB with its connection-aware lock, and keep RMT timing and active capture checks in the acceptance tests. Compare power with USB data connected and on a power-only supply.
 
