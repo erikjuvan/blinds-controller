@@ -194,7 +194,7 @@ class ControlPanel:
         self.group_summary = tk.StringVar()
         self.values = {name: tk.StringVar(value="—") for name in (
             "Source ID", "Last reserved counter", "Radio", "Capture", "RSSI",
-            "Firmware", "Last transmission",
+            "Firmware", "Git revision", "Last transmission",
         )}
 
         root.title("io-homecontrol · C3")
@@ -440,6 +440,13 @@ class ControlPanel:
         rssi = signal.get("rssi_half_dbm")
         self.values["RSSI"].set(f"{rssi / 2:.1f} dBm" if rssi is not None else "—")
         self.values["Firmware"].set(f"{info['firmware']} · {info['elf_sha256'][:12]}")
+        git = info.get("git")
+        revision = "Unavailable"
+        if isinstance(git, dict) and isinstance(git.get("commit"), str):
+            revision = git["commit"][:12]
+            if git.get("dirty") is True:
+                revision += " (dirty)"
+        self.values["Git revision"].set(revision)
         self.radio_ready = (rx and radio.get("requested_hz") == 868950000
                             and info.get("capture_ready") is True and capture["active"] is False)
         label = channel_label(channel)

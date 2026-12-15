@@ -9,6 +9,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "git_provenance.h"
 #include "hex_format.h"
 #include "host_transport.h"
 #include "radio_port.h"
@@ -815,8 +816,9 @@ static void handle_command(const char *command)
               "\"bench_oneway_channels\":5,\"bench_oneway_open_window\":true,"
               "\"bench_trace\":true,\"capture_direct\":true,\"capture_split\":true,"
 #endif
-              "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"radio_ready\":%s,\"capture_ready\":%s,"
-              "\"pins_valid\":%s}\n", app->version, sha, radio_ok ? "true" : "false",
+              "\"profile\":\"" IOHC_PROFILE "\",\"elf_sha256\":\"%s\",\"git\":%s,"
+              "\"radio_ready\":%s,\"capture_ready\":%s,\"pins_valid\":%s}\n",
+              app->version, sha, iohc_git_json, radio_ok ? "true" : "false",
               capture_ok ? "true" : "false", pins_ok ? "true" : "false");
     } else if (strcmp(command, "capture statistics") == 0) {
         send_statistics();

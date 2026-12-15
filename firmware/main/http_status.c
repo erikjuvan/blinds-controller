@@ -10,6 +10,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "git_provenance.h"
 #include "hex_format.h"
 #include "system_diagnostics.h"
 
@@ -178,13 +179,14 @@ static esp_err_t get_diagnostics(httpd_req_t *request)
     if (!iohc_system_diagnostics_json(system, sizeof(system), &status->last_command)) {
         return controller_unavailable(request);
     }
-    char response[320 + IOHC_SYSTEM_JSON_SIZE];
+    char response[448 + IOHC_SYSTEM_JSON_SIZE];
     snprintf(response, sizeof(response),
              "{\"radio\":%s,\"rssi_half_dbm\":%s,\"capture\":{\"ready\":%s,\"active\":%s,"
-             "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\",\"system\":%s}",
+             "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\","
+             "\"git\":%s,\"system\":%s}",
              radio, rssi, status->capture_ready ? "true" : "false",
              status->capture_active ? "true" : "false",
-             status->capture_draining ? "true" : "false", status->capture_dropped, version, sha, system);
+             status->capture_draining ? "true" : "false", status->capture_dropped, version, sha, iohc_git_json, system);
     return send_json(request, "200 OK", response);
 }
 

@@ -1,0 +1,3 @@
+#include "git_provenance.h"
+
+const char iohc_git_json[] = "@git_json_c@";

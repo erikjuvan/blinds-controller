@@ -62,6 +62,8 @@ Minimum Wi-Fi modem sleep is available as an opt-in Wi-Fi build option. The benc
 
 The browser Diagnostics panel and USB CLI expose system uptime, reset reason, Wi-Fi association and disconnect history, current and minimum free heap, and the most recent controller command timing. The browser also shows its request round-trip time per channel. Live passive checks verified both interfaces and the installed firmware. Native and browser fixtures exercised the command timing and failure fields. [HW-111](EXPERIMENTS.md#hw-111--live-c3-system-diagnostics)
 
+The firmware reports its build-time Git commit and tracked-tree dirty state through USB and HTTP. The browser and Python desktop Diagnostics show the short revision. Incremental builds followed the checked-out commit, and live readback matched the flashed image. [HW-112](EXPERIMENTS.md#hw-112--flashed-firmware-git-provenance)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

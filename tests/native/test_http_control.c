@@ -12,11 +12,12 @@
 #include "freertos/queue.h"
 
 const char _binary_blind_controls_html_start[] = "<html>Browser controls</html>";
+const char iohc_git_json[] = "{\"commit\":\"0123456789abcdef0123456789abcdef01234567\",\"dirty\":true}";
 
 static httpd_uri_t routes[5];
 static size_t registered;
 static unsigned response_code, submissions;
-static char response[600];
+static char response[1024];
 static bool frame_denied;
 static const char *request_id;
 static iohc_command_t submitted;
@@ -228,6 +229,7 @@ int main(void)
     assert(strstr(response, "\"capture\":{\"ready\":true,\"active\":true,\"draining\":false,\"dropped\":2}"));
     assert(strstr(response, "\"firmware\":\"0.1.0\"") && !strstr(response, "key"));
     assert(strstr(response, "\"elf_sha256\":\"ab000000000000000000000000000000000000000000000000000000000000ef\""));
+    assert(strstr(response, "\"git\":{\"commit\":\"0123456789abcdef0123456789abcdef01234567\",\"dirty\":true}"));
     assert(strstr(response, "\"system\":{\"uptime_ms\":10000,\"reset_reason\":\"Brownout\""));
     assert(strstr(response, "\"free_heap_bytes\":80000,\"minimum_free_heap_bytes\":70000"));
     assert(strstr(response, "\"wifi\":{\"power_save\":\"min_modem\",\"rssi_dbm\":-64,\"connected_ms\":2200,"
