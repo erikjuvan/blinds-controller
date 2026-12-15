@@ -5,6 +5,7 @@
 ### C3 power saving with the web page reachable
 
 - [ ] Measure the current C3 and CC1101 build's average USB input power and peak current. Record access-point beacon and DTIM settings, first HTTP response after idle, reconnect behavior, and individual and CH6 STOP latency as a comparison baseline.
+- [ ] Verify recovery after access-point loss with the C3 continuously powered. Compare `WIFI_PS_MIN_MODEM` and `WIFI_PS_NONE` on the installation AP. Confirm uptime continuity, IPv4 recovery, and a fresh HTTP status response, and record reconnect timing. [Modem-sleep bench results](docs/EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 - [ ] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX.
 - [ ] Evaluate ESP-IDF dynamic frequency scaling and Wi-Fi-associated automatic light sleep separately. Replace the idle 1 ms polling where needed, preserve native USB with its connection-aware lock, and keep RMT timing and active capture checks in the acceptance tests. Compare power with USB data connected and on a power-only supply.
 
@@ -17,10 +18,6 @@
   - Show current free heap and minimum free heap since boot to help investigate memory pressure over long runs.
   - Record the most recent command's firmware queue wait and RF send duration. Show browser request round-trip time for browser commands to help diagnose delayed STOP responses.
   - Refresh the metrics on demand. If the panel displays ticking uptime, advance it locally from the last firmware reading without adding background network requests.
-
-## In progress
-
-- [ ] Benchmark opt-in `WIFI_PS_MIN_MODEM` against the existing `WIFI_PS_NONE` mode on the installation's access point. Preserve a documented source of entropy for new keys and identities. Keep the existing mode selectable and verify HTTP reachability after idle and AP reconnect, USB diagnostics, capture and STOP timing. Compare `WIFI_PS_MAX_MODEM` only if minimum mode leaves worthwhile savings on the table. Branch `feature/c3-wifi-min-modem`.
 
 ## Known issues · separate follow-up
 
@@ -40,6 +37,7 @@
 
 ### C3 control over Wi-Fi
 
+- [x] Benchmark opt-in `WIFI_PS_MIN_MODEM` against the existing `WIFI_PS_NONE` mode on the installation's access point. Preserve a documented source of entropy for new keys and identities. Keep the existing mode selectable and verify HTTP reachability after idle and AP reconnect, USB diagnostics, capture and STOP timing. Compare `WIFI_PS_MAX_MODEM` only if minimum mode leaves worthwhile savings on the table. Branch `feature/c3-wifi-min-modem`. Delivered as an opt-in feature. Idle current fell from 105 mA to about 42 mA and the browser STOP checks passed. AP reconnect is tracked above. [HW-110](docs/EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 - [x] Investigate intermittent TCP connection delays and timeouts before the C3 receives an HTTP request. Reproduce with read-only requests and collect TCP handshake timing, ARP state and access-point events. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration) Branch `feature/c3-wifi-connection-delays`. [HW-109](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
 - [x] Verify request ordering from both interfaces, recovery from interrupted requests, coexistence with capture, and counter continuity after reboot. Branch `feature/c3-wifi-verification`. [HW-108](docs/EXPERIMENTS.md#hw-108--live-c3-usb-and-wi-fi-integration)
 - [x] Match the USB diagnostic fields in the browser, show identity and transmission details per channel, and move Diagnostics below the control panel. Branch `feature/c3-browser-diagnostics-parity`. [HW-107](docs/EXPERIMENTS.md#hw-107--browser-and-usb-diagnostics-comparison)
