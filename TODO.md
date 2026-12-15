@@ -6,13 +6,14 @@
   - Start with a matched RF comparison on one blind. Record 10 consecutive **UP → STOP → DOWN → STOP** cycles with the original Somfy Situo, then 10 with the C3 on the same blind. Match starting position, transmitter placement and command intervals as closely as practical. Record the C3 interface used. Use the independent DevKit receiver and retain the original captures and timestamps.
   - Log each button press, C3 results, and physical response. If the blind becomes unresponsive, record any follow-up presses and when it responds again, including whether it reached a limit. Compare successful and failed actions for decoded command and payload, counter progression, authentication where applicable, copy count, repeat spacing and command-to-STOP timing.
 
-- [ ] Build, measure and document current consumption for `ps00` through `ps15` using a repeatable workload. Record minimum, average and peak current, supply and USB state, firmware revision, and AP beacon and DTIM settings. Check HTTP after idle, AP reconnect, capture, wake-to-RF latency, and individual and CH6 STOP behavior. Compare USB data connected with power-only operation and evaluate CPU scaling and automatic light sleep separately. Branch `feature/power-savings-testings`, based on `feature/power-savings`.
 
 ## Open tasks
 
 ### C3 power saving with the web page reachable
 
 Use `feature/power-savings` as the long-running integration branch from `develop`. Start new stages from it in separate worktrees and merge verified stages back into it. Name stage branches `feature/power-savings-<stage>` (for example, `feature/power-savings-build-profiles`) because Git cannot use `feature/power-savings` as both a branch and a branch-name directory. Merge the integrated feature into `develop` after verification.
+
+- [ ] Verify the selected always-on profile at the installation location. Check HTTP after idle, AP reconnect, capture, wake-to-RF latency, and individual and CH6 STOP behavior. Compare USB data connected with power-only operation and use matched profiles to isolate CPU scaling and automatic light sleep if further diagnosis is needed. Record AP beacon and DTIM settings if available.
 
 [Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
@@ -49,6 +50,8 @@ Use `feature/power-savings` as the long-running integration branch from `develop
   - Refresh the metrics on demand. If the panel displays ticking uptime, advance it locally from the last firmware reading without adding background network requests.
 
 ### C3 power saving
+
+- [x] Build, measure and document current consumption for `ps00` through `ps15` using a repeatable workload. Branch `feature/power-savings-testings`, based on `feature/power-savings`. Recorded minimum, average and maximum current at 5 V with USB disconnected, along with firmware revision and workload. AP beacon and DTIM settings were unknown. [HW-113](docs/EXPERIMENTS.md#hw-113--numbered-power-profile-current-measurements)
 
 - [x] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`. Implementation integrated into `feature/power-savings`. Remaining measurements and live checks are tracked in the bench task.
 
