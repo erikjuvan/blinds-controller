@@ -1000,7 +1000,7 @@ void app_main(void)
     iohc_command_queue_init();
 #endif
 #ifdef IOHC_ENABLE_WIFI
-#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+#if defined(CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP) || defined(CONFIG_IOHC_WIFI_MAX_MODEM_SLEEP)
     wifi_start_result = iohc_store_seed_identity_rng();
     if (wifi_start_result == ESP_OK)
 #endif
