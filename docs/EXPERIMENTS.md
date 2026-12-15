@@ -1145,6 +1145,31 @@ After confirming the installed partition table matched the build, esptool wrote 
 
 The deployed image and its build configuration are under `build/c3-firmware-git-verified/`. Private live snapshots and the browser check are under `captures/local/firmware-git-provenance/`. The prior application remains under `build/c3-system-diagnostics-verified/`.
 
+## HW-113 — Numbered power-profile current measurements
+
+2026-12-15. The operator began measuring the numbered `c3-supermini-usb-wifi-tx-psNN` profiles, `ps00` through `ps15`, for input current, min, avg, max. The planned run is approximately 60 seconds with a repeatable browser workload.
+
+| Profile | Minimum (mA) | Average (mA) | Maximum (mA) | Test conditions / notes |
+|---|---:|---:|---:|---|
+| `ps00` | 87 | 89 | 110 | Operator-provided baseline; conditions not recorded. |
+| `ps01` | — | — | — | |
+| `ps02` | — | — | — | |
+| `ps03` | — | — | — | |
+| `ps04` | — | — | — | |
+| `ps05` | — | — | — | |
+| `ps06` | — | — | — | |
+| `ps07` | — | — | — | |
+| `ps08` | — | — | — | |
+| `ps09` | — | — | — | |
+| `ps10` | — | — | — | |
+| `ps11` | — | — | — | |
+| `ps12` | — | — | — | |
+| `ps13` | — | — | — | |
+| `ps14` | — | — | — | |
+| `ps15` | — | — | — | |
+
+For each run, record the supply voltage and connection point, meter and averaging/window settings, board/module, firmware commit and profile, Wi-Fi/access-point state, whether USB data is connected, and the measurement duration and workload. The table contains the initial operator reading. Repeat `ps00` with the same recorded conditions as the other profiles before comparing results.
+
 ## HW-116 — CC1101 standby pilot
 
 2026-12-15. Built the Wi-Fi controller with continuous RX, CC1101 IDLE and CC1101 SLEEP, keeping minimum Wi-Fi modem sleep and the installed partition layout. Eight native suites and 46 host tests passed. The native fixtures cover parked diagnostics, wake failure before counter reservation, a queued STOP from SLEEP and capture rejection. The original deployed continuous-RX image returned RX during passive capture and recorded 747 blocks with no reported drops. A subsequent HTTP request timed out around USB close, and a later uptime snapshot showed a restart.

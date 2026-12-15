@@ -6,20 +6,13 @@
   - Start with a matched RF comparison on one blind. Record 10 consecutive **UP → STOP → DOWN → STOP** cycles with the original Somfy Situo, then 10 with the C3 on the same blind. Match starting position, transmitter placement and command intervals as closely as practical. Record the C3 interface used. Use the independent DevKit receiver and retain the original captures and timestamps.
   - Log each button press, C3 results, and physical response. If the blind becomes unresponsive, record any follow-up presses and when it responds again, including whether it reached a limit. Compare successful and failed actions for decoded command and payload, counter progression, authentication where applicable, copy count, repeat spacing and command-to-STOP timing.
 
-- [ ] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`. Merge this stage into `feature/power-savings` after verification.
-
-- [ ] Create distinct, named build profiles for the available power-saving levels. Make the selected level clear in build output and diagnostics so bench comparisons are repeatable and the savings options are easy to see. Retain `c3-supermini-usb-wifi-rx-tx` as the full-stack debug profile with continuous RX and TX. Production power profiles should use CC1101 IDLE or SLEEP between transmissions and omit continuous-RX variants. Branch `feature/power-savings-build-profiles`.
-  - Use `c3-supermini-usb-wifi-tx-ps00` as the full-power production baseline: Wi-Fi modem sleep off, CPU fixed at 160 MHz, and CC1101 in IDLE between transmissions.
-  - Start power savings at `c3-supermini-usb-wifi-tx-ps01` and use `-ps01` through `-ps15` for the other production candidates. Spell out the Wi-Fi, CC1101 and CPU settings in the profile definition table. Treat the numbering as the provisional bench order and revisit it after measuring the candidates.
+- [ ] Build, measure and document current consumption for `ps00` through `ps15` using a repeatable workload. Record minimum, average and peak current, supply and USB state, firmware revision, and AP beacon and DTIM settings. Check HTTP after idle, AP reconnect, capture, wake-to-RF latency, and individual and CH6 STOP behavior. Compare USB data connected with power-only operation and evaluate CPU scaling and automatic light sleep separately. Branch `feature/power-savings-testings`, based on `feature/power-savings`.
 
 ## Open tasks
 
 ### C3 power saving with the web page reachable
 
 Use `feature/power-savings` as the long-running integration branch from `develop`. Start new stages from it in separate worktrees and merge verified stages back into it. Name stage branches `feature/power-savings-<stage>` (for example, `feature/power-savings-build-profiles`) because Git cannot use `feature/power-savings` as both a branch and a branch-name directory. Merge the integrated feature into `develop` after verification.
-
-- [ ] Measure the current C3 and CC1101 build's average USB input power and peak current. Record access-point beacon and DTIM settings, first HTTP response after idle, reconnect behavior, and individual and CH6 STOP latency as a comparison baseline.
-- [ ] Evaluate ESP-IDF dynamic frequency scaling and Wi-Fi-associated automatic light sleep separately. Replace the idle 1 ms polling where needed, preserve native USB with its connection-aware lock, and keep RMT timing and active capture checks in the acceptance tests. Compare power with USB data connected and on a power-only supply.
 
 [Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
@@ -54,6 +47,12 @@ Use `feature/power-savings` as the long-running integration branch from `develop
   - Refresh the metrics on demand. If the panel displays ticking uptime, advance it locally from the last firmware reading without adding background network requests.
 
 ### C3 power saving
+
+- [x] Prototype an opt-in controller mode that puts the CC1101 into IDLE, then tests SLEEP, when no capture or RF operation needs it. Keep HTTP discovery available from NVS and report the intended radio state. Wake and verify RX before channel access, transmission or capture. Measure wake-to-RF latency, verify that capture and queued STOP retain priority, and compare the savings with continuous RX. Branch `feature/c3-cc1101-standby`. Implementation integrated into `feature/power-savings`. Remaining measurements and live checks are tracked in the bench task.
+
+- [x] Create distinct, named build profiles for the available power-saving levels. Make the selected level clear in build output and diagnostics so bench comparisons are repeatable and the savings options are easy to see. Retain `c3-supermini-usb-wifi-rx-tx` as the full-stack debug profile with continuous RX and TX. Production power profiles should use CC1101 IDLE or SLEEP between transmissions and omit continuous-RX variants. Branch `feature/power-savings-build-profiles`. Implementation integrated into `feature/power-savings`, including CPU frequency scaling, maximum Wi-Fi modem sleep and automatic light sleep.
+  - Use `c3-supermini-usb-wifi-tx-ps00` as the full-power production baseline: Wi-Fi modem sleep off, CPU fixed at 160 MHz, and CC1101 in IDLE between transmissions.
+  - Start power savings at `c3-supermini-usb-wifi-tx-ps01` and use `-ps01` through `-ps15` for the other production candidates. Spell out the Wi-Fi, CC1101 and CPU settings in the profile definition table. Treat the numbering as the provisional bench order and revisit it after measuring the candidates.
 
 - [x] Benchmark opt-in `WIFI_PS_MIN_MODEM` against the existing `WIFI_PS_NONE` mode on the installation's access point. Preserve a documented source of entropy for new keys and identities. Keep the existing mode selectable and verify HTTP reachability after idle and AP reconnect, USB diagnostics, capture and STOP timing. Compare `WIFI_PS_MAX_MODEM` only if minimum mode leaves worthwhile savings on the table. Branch `feature/c3-wifi-min-modem`. Delivered as an opt-in feature. Idle current fell from 105 mA to about 42 mA and the browser STOP checks passed. AP reconnect is tracked above. [HW-110](docs/EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 
