@@ -2,8 +2,6 @@
 
 ## In progress
 
-- [ ] Show the running firmware build profile in browser and Python app diagnostics. Branch `feature/build-profile-diagnostics`.
-
 - [ ] Investigate intermittent unresponsive commands on individual C3 channels. The operator reports this can happen on any channel. For example, UP starts travel, STOP and subsequent commands can go unanswered, and control returns after the blind reaches its upper limit. Branch `feature/individual-command-reliability`. [Earlier individual-channel observations](docs/EXPERIMENTS.md#hw-100--multi-channel-python-panel-through-usb)
   - Start with a matched RF comparison on one blind. Record 10 consecutive **UP → STOP → DOWN → STOP** cycles with the original Somfy Situo, then 10 with the C3 on the same blind. Match starting position, transmitter placement and command intervals as closely as practical. Record the C3 interface used. Use the independent DevKit receiver and retain the original captures and timestamps.
   - Log each button press, C3 results, and physical response. If the blind becomes unresponsive, record any follow-up presses and when it responds again, including whether it reached a limit. Compare successful and failed actions for decoded command and payload, counter progression, authentication where applicable, copy count, repeat spacing and command-to-STOP timing.
@@ -41,6 +39,8 @@ Use `feature/power-savings` as the long-running integration branch from `develop
 - [x] Embed the source Git commit and tracked-working-tree dirty state at firmware build time. Keep the firmware version and ELF SHA-256. Report the full commit through USB `info` and HTTP diagnostics, and show a short commit with any dirty marker in the browser and Python desktop diagnostics. Report Git metadata as unavailable for builds outside a checkout, and verify that an incremental build after switching commits updates the reported revision. Branch `feature/firmware-git-provenance`. [HW-112](docs/EXPERIMENTS.md#hw-112--flashed-firmware-git-provenance)
 
 ### C3 system diagnostics
+
+- [x] Show the running firmware build profile in browser and Python app diagnostics. Branch `feature/build-profile-diagnostics`.
 
 - [x] Extend the browser Diagnostics panel and expose the same controller metrics over USB where practical. Show uptime and the last reset reason, including brownout and watchdog resets. [USB-open reset investigation](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay) Branch `feature/c3-system-diagnostics`. [HW-111](docs/EXPERIMENTS.md#hw-111--live-c3-system-diagnostics)
   - Show the active Wi-Fi power-save mode, Wi-Fi RSSI separately from CC1101 RSSI, time since the current connection started, disconnect count since boot, and the most recent disconnect reason.
