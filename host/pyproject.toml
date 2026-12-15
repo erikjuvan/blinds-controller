@@ -5,12 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "iohc-toolkit"
 version = "0.1.0"
-description = "Receive-only io-homecontrol capture and analysis tools"
+description = "io-homecontrol capture, analysis, and bench controller tools"
 requires-python = ">=3.10"
 dependencies = ["pyserial==3.5"]
 
 [project.scripts]
 iohc = "iohc_toolkit.cli:main"
+iohc-control = "iohc_toolkit.control_ui:main"
 
 [tool.setuptools.packages.find]
 include = ["iohc_toolkit*"]

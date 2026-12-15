@@ -14,6 +14,58 @@ Read `PROJECT_SPEC.md` for the complete project requirements.
 - Review existing code, tests and Git history.
 - Do not repeat research or experiments that have already been documented unless verification is necessary.
 
+## Task and branch workflow
+
+- Start implementation only once the task is listed in `TODO.md`. Add newly authorized tasks there before starting.
+- Create a dedicated feature branch from `develop` for each task. Keep an existing feature checkout dedicated to its current task and start new tasks in a separate worktree.
+- Use a separate worktree by default. Reuse a clean `develop` checkout only with a specific, documented reason. Do not stash an active feature to switch tasks.
+- Track active tasks under **In progress** in `TODO.md` on `develop` and record the feature branch name. Find the branch’s local checkout with `git worktree list`.
+- Preserve a TODO item's wording and recorded branch name when moving it between states. If the wording or scope needs to change, prefer appending the clarification or scope change to the existing item. Rewrite the item when necessary.
+- After feature verification, check out a clean `develop` and merge the feature branch into it with `git merge --no-ff <feature-branch>`. Resolve any integration conflicts in the `develop` checkout so the previous `develop` commit is the merge commit's first parent. If the `develop` checkout has local changes, leave the feature ready to merge and keep its worktree. After merging, move the TODO item to **Completed**, remove the feature worktree, and finish on the merged `develop`.
+- Use Git's standard merge subject with both branch names: `Merge branch '<source>' into <target>`. Keep this subject when resolving merge conflicts. Add any explanation in the commit body.
+- When moving a task to **Completed**, choose a group based on the task’s main deliverable. If a suitable group exists, add the task as its first item so the group stays newest first. Otherwise, add the task at the top of **Completed**, with a new group heading if needed.
+
+## Prompt classification
+User prompts may contain the following prefixes:
+
+TLDR:
+Q: "How does this work?" - Explain.
+T: "Do this." - Execute.
+P: "Would this approach work? - Evaluate a specific idea.
+D: "What should we do?" - Explore options.
+
+### Q: Question
+- Answer directly.
+- Add the question and response to a Q&A document if explicitly requested by the user or if you think the question and answer are of high value to keep as part of the repository.
+- Do not add every question and answer to the Q&A document to not pollute the repo.
+
+### T: Task
+- Implement the requested task.
+- Follow the established implementation workflow.
+- If implementation is deffered add it to TODO.md.
+
+### P: Proposal
+- Investigate feasibility.
+- Evaluate complexity, risks, and architectural impact.
+- Explain trade offs and provide recommendation.
+- If clearly feasible, beneficial and low risk add it to TODO.md,
+- otherwise request user approval or discussion before proceeding.
+- Never implement a proposal without explicit approval.
+
+### D: Design
+- Analyze the existing implementation and requirements.
+- Identify possible design approaches.
+- Compare alternatives.
+- Recommend the most suitable approach.
+- Identify potential risks and trade-offs.
+- Do not modify code or add tasks to TODO.md unless explicitly requested.
+- Ask clarifying questions when neccessary.
+
+### General rules
+- Prompts may contain multiple Q, T, P and D items.
+- If a prompt has no prefix infer intent from context.
+- Ask for clarification when intent is ambigous.
+
 ## Knowledge preservation
 
 The repository is the persistent source of project knowledge. Do not rely on conversation history or agent memory.

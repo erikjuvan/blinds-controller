@@ -1,14 +1,44 @@
 """Serial enumeration and a bounded request/response transport."""
 import json
+import os
 import secrets
+import struct
+import sys
 import time
 from collections.abc import Callable
 
 import serial
 from serial.tools import list_ports
 
+if sys.platform == "linux":
+    import fcntl
+    import termios
+
 MAX_LINE = 4096
 MAX_COMMAND = 90
+DEVKIT_USB_RX = "devkit-usb-rx"
+C3_SUPERMINI_USB_RX_TX = "c3-supermini-usb-rx-tx"
+C3_USB_CONTROLLER_PROFILES = (
+    C3_SUPERMINI_USB_RX_TX,
+    "c3-supermini-usb-wifi-rx-tx",
+    "c3-supermini-usb-wifi-tx-ps00",
+    "c3-supermini-usb-wifi-tx-ps01",
+    "c3-supermini-usb-wifi-tx-ps02",
+    "c3-supermini-usb-wifi-tx-ps03",
+    "c3-supermini-usb-wifi-tx-ps04",
+    "c3-supermini-usb-wifi-tx-ps05",
+    "c3-supermini-usb-wifi-tx-ps06",
+    "c3-supermini-usb-wifi-tx-ps07",
+    "c3-supermini-usb-wifi-tx-ps08",
+    "c3-supermini-usb-wifi-tx-ps09",
+    "c3-supermini-usb-wifi-tx-ps10",
+    "c3-supermini-usb-wifi-tx-ps11",
+    "c3-supermini-usb-wifi-tx-ps12",
+    "c3-supermini-usb-wifi-tx-ps13",
+    "c3-supermini-usb-wifi-tx-ps14",
+    "c3-supermini-usb-wifi-tx-ps15",
+)
+DEVKIT_BAUDRATE = 921600
 
 
 class LinkError(RuntimeError):
@@ -30,13 +60,43 @@ def record_from_line(line: bytes) -> dict | None:
     return record if isinstance(record, dict) else None
 
 
+class _LinuxNativeUsbSerial(serial.Serial):
+    def _update_dtr_state(self):
+        if not self._dtr_state and not self._rts_state:
+            # pySerial clears DTR first on open. The C3 resets if RTS is still high.
+            mask = struct.pack("I", termios.TIOCM_DTR | termios.TIOCM_RTS)
+            fcntl.ioctl(self.fd, termios.TIOCMBIC, mask)
+        else:
+            super()._update_dtr_state()
+
+
+def _serial_class(port: str):
+    if sys.platform == "linux":
+        device = os.path.realpath(port)
+        if device.startswith("/dev/ttyACM") and any(
+            info.device == device and (info.vid, info.pid) == (0x303A, 0x1001)
+            for info in list_ports.comports()
+        ):
+            return _LinuxNativeUsbSerial
+    return serial.Serial
+
+
 class SerialLink:
-    def __init__(self, port: str):
-        self.port = serial.Serial(baudrate=115200, timeout=0.1, write_timeout=2)
+    def __init__(self, port: str, baudrate: int = 115200):
+        devkit = baudrate == DEVKIT_BAUDRATE
+        self.port = _serial_class(port)(baudrate=115200 if devkit else baudrate, timeout=0.1, write_timeout=2)
         self.port.dtr = False
         self.port.rts = False
         self.port.port = port
         self.port.open()
+        if devkit:
+            # Give the ESP32 time to boot before switching its CP210x connection to the app rate.
+            try:
+                time.sleep(0.5)
+                self.port.baudrate = baudrate
+            except BaseException:
+                self.port.close()
+                raise
         self.buffer = bytearray()
 
     def __enter__(self):

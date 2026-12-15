@@ -22,6 +22,9 @@ bool iohc_frame_build(iohc_wire_frame_t *frame, uint8_t flags, uint8_t control,
                       const uint8_t dst[3], const uint8_t src[3], uint8_t command,
                       const uint8_t *payload, size_t payload_size);
 bool iohc_frame_valid(const uint8_t *bytes, size_t size);
+bool iohc_frame_build_oneway(iohc_wire_frame_t *frame, const uint8_t src[3],
+                             uint8_t control, uint8_t command,
+                             const uint8_t *payload, size_t payload_size);
 
 /* Pack alternating preamble, sync and 8N1 cells into MSB-first bytes.
  * Returns the exact symbol count. Unused low bits in the last byte are idle high. */
@@ -33,6 +36,10 @@ size_t iohc_pack_symbols(const iohc_wire_frame_t *frame, size_t preamble_bytes,
 size_t iohc_find_frame(const uint8_t *symbols, size_t symbol_count, size_t start,
                         iohc_wire_frame_t *out);
 
+/* Passive framing also accepts nominal-length one-way frames. */
+size_t iohc_find_passive_frame(const uint8_t *symbols, size_t symbol_count, size_t start,
+                               iohc_wire_frame_t *out);
+
 /* Prepare an RMT waveform in memory. Each word contains two level/duration
  * halves, with the level in bit 15. A zero high half ends an odd run count. */
 size_t iohc_prepare_rmt(const uint8_t *symbols, size_t symbol_count, uint32_t tick_hz,
@@ -41,6 +48,28 @@ size_t iohc_prepare_rmt(const uint8_t *symbols, size_t symbol_count, uint32_t ti
 typedef bool (*iohc_encrypt_block_t)(const uint8_t key[16], const uint8_t input[16],
                                      uint8_t output[16]);
 bool iohc_esp_encrypt_block(const uint8_t key[16], const uint8_t input[16], uint8_t output[16]);
+
+enum {
+    IOHC_ONEWAY_FIRST_CHANNEL = 1,
+    IOHC_ONEWAY_LAST_CHANNEL = 5,
+    IOHC_ONEWAY_LEGACY_CHANNEL = 5,
+};
+
+typedef enum {
+    IOHC_1W_UP,
+    IOHC_1W_DOWN,
+    IOHC_1W_STOP,
+    IOHC_1W_TILT_OPEN,
+    IOHC_1W_TILT_CLOSE,
+    IOHC_1W_ADD,
+    IOHC_1W_REMOVE,
+    IOHC_1W_OPEN_WINDOW,
+    IOHC_1W_PROGRAM, /* Gesture handled by the service, with REMOVE and ADD frames. */
+} iohc_oneway_action_t;
+
+bool iohc_oneway_frame(iohc_wire_frame_t *out, iohc_oneway_action_t action,
+                        const uint8_t own[3], const uint8_t key[16], uint16_t sequence,
+                        iohc_encrypt_block_t encrypt);
 
 typedef enum {
     IOHC_EXCHANGE_IDLE,
@@ -86,6 +115,8 @@ bool iohc_discovery_candidate(const uint8_t own[3], const uint8_t *bytes, size_t
                                uint8_t target[3]);
 bool iohc_begin_pairing(iohc_controller_t *controller, bool confirm_discovery,
                         iohc_wire_frame_t *out);
+/* Proceed to key initiation when a directed discovery confirmation was unanswered. */
+bool iohc_discovery_confirm_timeout(iohc_controller_t *controller, iohc_wire_frame_t *out);
 /* After the caller explicitly selects a candidate and initializes controller
  * with its address, continue from that reply without repeating discovery. */
 iohc_reply_t iohc_pair_discovered(iohc_controller_t *controller, bool confirm_discovery,

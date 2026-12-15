@@ -39,6 +39,10 @@ The firmware runs SPI2 at 1 MHz and routes SCLK, MISO and MOSI through the GPIO 
 - Use `idf.py -C firmware menuconfig`, **io-homecontrol receiver**, to change pins or set the oscillator frequency. Verify the specific SuperMini's silkscreen, LEDs, pin exposures and module crystal before changing the defaults.
 - Native USB Serial/JTAG appears as a COM port or a Linux `/dev/ttyACM*` device. If automatic flashing fails, hold BOOT, tap RESET and release BOOT, then try the newly enumerated port. On Linux, grant serial access using the distribution's port group. Close serial monitors before capturing. [ESP-IDF native USB guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-guides/usb-serial-jtag-console.html)
 
+### Bench power measurements
+
+Use one supply for the SuperMini. For a metered 5.0 V bench supply, unplug USB and power the board at `5V` and `G` with the ammeter in series. Switch the bench output off and disconnect it before reconnecting USB for a flash. Read the Wi-Fi diagnostics during measurements. The PCB revision and the isolation between USB VBUS and the bench board's `5V` pin remain unverified. Published SuperMini layouts show both a direct connection and a diode. The board guide specifies one power source at a time. [SuperMini external power guide](https://www.th3dstudio.com/wp-content/uploads/2024/05/ESP32-C3-SuperMini-datasheet.pdf#page=3) · [SuperMini layout comparison](https://michel.sigmdel.ca/ha/esp8266/super_mini_esp32c3_en.html#powering-the-board)
+
 ### CC1101 868 MHz breakout reference
 
 The project module was compared with this annotated reference using photos from 2026-12-10. Its `CC1101 868MHz Module` marking, 8+3 pad layout, visible traces and component placement match the reference. The pad order agrees with a supplier photo of this layout and the VT-CC1101-868/915M module manual. TI's chip datasheet identifies `MOSI` as `SI`, `MISO` as `SO`, and `CSN` as active low. [Electro-Pro pinout photo](https://electro-proto.fr/1090-large_default/module-sans-fil-cc1101-868-mhz-transmission-longue-distance-avec-antenne.jpg) · [DigiRF module manual, p. 4](https://www.digirf.com/media/datasheet/VT-CC1101-868-915M.pdf#page=4) · [TI CC1101 datasheet, §5 and §10](https://www.ti.com/lit/ds/symlink/cc1101.pdf#page=20)
@@ -48,6 +52,27 @@ The project module was compared with this annotated reference using photos from 
 With the components facing up and the three antenna pads at the top, the eight pads along the bottom are `VCC, GND, MOSI, SCLK, MISO, GDO2, GDO0, CSN` from left to right. The top pads are `GND, ANT, GND`. Connect the antenna to the center `ANT` pad. The adjacent pads are antenna ground for a coax shield. Power VCC from the SuperMini's `3.3` pad and use the GND pad beside VCC for the shared ground. The project module's crystal is marked `26.000 MHz`, which matches the firmware default.
 
 The annotated image was supplied for reference. Its original publisher and the project module's manufacturer and PCB revision are unconfirmed. The comparison establishes the visible layout. Electrical verification is part of SPI bring-up.
+
+## Second receiver — ESP32 DevKit V1
+
+Proposed 2026-12-11 from owner photos 20261211_095607.jpg and 20261211_095552.jpg. Disconnect USB and place both boards component-side up. Point the DevKit USB connector down and the green CC1101 antenna pads to the right. Count the radio pads from top to bottom on the left edge. All eight DevKit connections use the right row. Verify existing leads by continuity with power removed.
+
+![ESP32 DevKit V1 receiver with eight color-coded connections to the CC1101 and the antenna on the center pad](images/devkit-v1-cc1101-wiring.svg)
+
+The colors identify connections in the drawing. Match the labels on the board regardless of wire color. Crossings are separate wires. Connect the 868 MHz antenna to the center ANT pad. Use only 3V3 for VCC.
+
+| CC1101 pad | DevKit label | Right row from top |
+|---|---|---|
+| 1 VCC | 3V3 | 15 |
+| 2 GND | GND | 14 |
+| 3 SI / MOSI | D23 | 1 |
+| 4 SCLK | D18 | 7 |
+| 5 SO / MISO | D19 | 6 |
+| 6 GDO2 carrier | D22 | 2 |
+| 7 GDO0 data | D21 | 5 |
+| 8 CSn | D5 | 8 |
+
+[Espressif SPI pin example](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/spi.html) matches the apparent existing SPI leads. D21 and D22 are project choices. [GPIO5 defaults high at reset](https://documentation.espressif.com/esp32_datasheet_en.pdf#page=22). Keep CSn high during reset with a 10 kΩ pull-up to 3V3 if absent. Use the [devkit-usb-rx profile](BUILD.md#firmware-profiles). Leave TX0 and RX0 free for the USB bridge. GDO2 is required because the [DevKit capture path](ARCHITECTURE.md#devkit-v1-receiver) waits for carrier detection. The C3 image is incompatible. [HW-011](EXPERIMENTS.md#hw-011--devkit-v1-flash-and-passive-bring-up) verified SPI and passive capture. [HW-016](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes) verified both reference remotes with the +45 kHz receive correction now applied at startup.
 
 ## Expected register and activity checks
 

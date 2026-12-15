@@ -1,0 +1,54 @@
+menu "C3 Wi-Fi station"
+
+config IOHC_WIFI_SSID
+    string "Wi-Fi SSID"
+    default ""
+    help
+        Local 2.4 GHz network name. Leave both credentials empty for USB-only operation.
+
+config IOHC_WIFI_PASSWORD
+    string "Wi-Fi passphrase"
+    default ""
+    help
+        WPA2 or WPA3 network passphrase, 8 to 63 bytes.
+
+choice IOHC_WIFI_MODEM_SLEEP
+    prompt "Wi-Fi modem sleep"
+    default IOHC_WIFI_NONE_MODEM_SLEEP
+
+config IOHC_WIFI_NONE_MODEM_SLEEP
+    bool "Off"
+
+config IOHC_WIFI_MIN_MODEM_SLEEP
+    bool "Enable minimum Wi-Fi modem sleep"
+    help
+        Keep the station associated while allowing its modem to sleep between
+        access-point DTIM beacons. Incoming requests may take longer after idle.
+
+config IOHC_WIFI_MAX_MODEM_SLEEP
+    bool "Maximum modem sleep"
+    help
+        Listen every three access-point beacons. Incoming requests may wait
+        longer, and broadcast or multicast packets can be missed.
+
+endchoice
+
+choice IOHC_WIFI_CC1101_STANDBY
+    prompt "CC1101 state between operations"
+    default IOHC_WIFI_CC1101_CONTINUOUS_RX
+    help
+        Select an experimental standby mode for the Wi-Fi controller.
+        Capture and explicit RF operations wake the radio before using it.
+
+config IOHC_WIFI_CC1101_CONTINUOUS_RX
+    bool "Continuous receive"
+
+config IOHC_WIFI_CC1101_IDLE
+    bool "IDLE"
+
+config IOHC_WIFI_CC1101_SLEEP
+    bool "SLEEP"
+
+endchoice
+
+endmenu

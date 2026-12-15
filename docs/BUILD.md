@@ -20,7 +20,109 @@ cd ~/esp-idf-v5.5.6
 cd /path/to/somfy_controller
 ```
 
-### Build and flash
+### Firmware profiles
+
+Install both the ESP32 and ESP32-C3 toolchains in ESP-IDF 5.5.6. For an existing C3-only installation, run `python "$env:IDF_PATH/tools/idf_tools.py" install xtensa-esp-elf` in the activated PowerShell session, then refresh the SDK environment. On Linux use `./install.sh esp32,esp32c3` in the SDK directory and source `export.sh` again.
+
+Run these commands from the repository root in the SDK environment. Each profile keeps its own sdkconfig, ELF and flash files under `build/<profile>/`. The script only builds.
+
+~~~text
+python firmware/build_profile.py devkit-usb-rx
+python firmware/build_profile.py c3-supermini-usb-rx
+python firmware/build_profile.py c3-supermini-usb-rx-tx
+python tests/check_firmware.py
+~~~
+
+| Profile | Board | Host connection | Radio |
+|---|---|---|---|
+| `devkit-usb-rx` | ESP-WROOM-32 DevKit V1 | USB bridge to UART0 at 921600 8N1 | Carrier-triggered receive diagnostics |
+| `c3-supermini-usb-rx` | ESP32-C3 SuperMini | Native USB | Continuous receive diagnostics |
+| `c3-supermini-usb-rx-tx` | ESP32-C3 SuperMini | Native USB | RX and explicit RF transmission for one-way commands, discovery and experimental two-way pairing |
+
+Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan.
+
+#### Default production build
+
+Use `c3-supermini-usb-wifi-tx-ps12` for an always-on ESP32-C3 controller. It uses maximum Wi-Fi modem sleep, CC1101 IDLE between RF operations, 40–160 MHz CPU frequency scaling and automatic light sleep. The measured average at idle was 5.4 mA at 5 V with USB disconnected. The deployed controller recovered after an AP outage, opened the page quickly after idle and responded to commands including STOP. If maximum modem sleep causes HTTP latency or reachability problems on the installation AP, use `c3-supermini-usb-wifi-tx-ps06` with minimum modem sleep. [Bench results](EXPERIMENTS.md#hw-113--numbered-power-profile-current-measurements)
+
+Build it with `python firmware/build_profile.py c3-supermini-usb-wifi-tx-ps12`. Configure Wi-Fi using the procedure below and use application-only flashing on an existing controller with a matching partition table.
+
+#### C3 Wi-Fi station
+
+Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the isolated configuration. Then run `idf.py -C firmware -B build/c3-supermini-usb-wifi-rx-tx menuconfig`. Under **C3 Wi-Fi station**, enter the SSID and an 8–63 byte passphrase for the local 2.4 GHz network. Rerun the build command after saving. The build configuration and application image contain the credentials. Use the same application-only flash procedure as the USB controller and substitute the Wi-Fi build directory.
+
+Run `iohc wifi-status PORT` over USB. Empty credentials report `unconfigured`. The station reports `connecting` until it has an IPv4 address, then reports `online` and the address. It reconnects when the link drops. A setup failure reports `startup_error` and the ESP-IDF error code. Verify USB radio status and capture independently.
+
+The numbered controller builds use the `c3-supermini-usb-wifi-tx-psNN` names, from `ps00` to `ps15`. The [profile table](../firmware/build_profile.py) lists the exact radio, Wi-Fi and CPU settings. USB `info` reports the full profile name, and the build checks that the saved power settings match it. Configure credentials in each numbered build directory using the same procedure as for the debug profile, then rebuild. To build the matrix from Bash in the SDK environment:
+
+```bash
+for level in {00..15}; do
+    python firmware/build_profile.py "c3-supermini-usb-wifi-tx-ps${level}" || break
+done
+```
+
+In the debug profile, **Wi-Fi modem sleep** offers Off, Minimum modem sleep and Maximum modem sleep. With maximum modem sleep, the station requests a listen interval of three beacons. Automatic light sleep uses CPU frequency scaling and ends the long idle wait when an HTTP command enters the queue. RF work and active capture hold the controller awake. ESP-IDF blocks light sleep while USB Serial/JTAG is connected, so use power alone for sleep current measurements.
+
+To compare Wi-Fi modem sleep while keeping continuous RX, set **Wi-Fi modem sleep** under **C3 Wi-Fi station** in `menuconfig` on the full-stack debug profile, rebuild, and flash the application only. The option defaults off. When online, `iohc wifi-status PORT` reports the active mode as `power_save` (`none`, `min_modem`, or `max_modem`). Modem-sleep builds seed a SHA-256 HMAC DRBG for new controller identities and keys from the ESP32-C3 SAR ADC entropy source before Wi-Fi starts. Use the same access point and measurement window for the comparison. [Power-saving test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+
+The station keeps the Wi-Fi radio active without modem sleep so the hardware RNG can use its entropy while issuing new controller identities. USB operation with Wi-Fi disabled uses the temporary SAR ADC entropy source. With the USB RX + TX build also present, run `python tests/check_firmware.py --wifi` to check the image and partition layout. [ESP-IDF random number generation](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32c3/api-reference/system/random.html)
+
+#### Experimental CC1101 standby
+
+The Wi-Fi controller profile offers **CC1101 state between operations** under **C3 Wi-Fi station**. Select **IDLE** for the first bench trial or **SLEEP** for the next trial. **Continuous receive** is the default. Keep the same Wi-Fi power setting, board, supply and amplifier configuration across measurements. Apply the application-only flash procedure and retain the current continuous-RX application for rollback.
+
+Browser and USB diagnostics show IDLE or SLEEP while parked. In this state the reported `standby` is the requested state, `marcstate` is null, and browser RSSI is unavailable. Reading channel identities and diagnostics leaves the radio parked. A capture, explicit RSSI or register read, or RF command wakes it and waits for RX. Ongoing capture and its drain keep RX active. A failed parking transition attempts to restore continuous RX for the rest of the boot. A wake failure leaves the radio unavailable until it can be reset. The last-command diagnostics report `radio_wake_us` when an RF request had to wake the radio. This measures wake through verified RX. Use the independent receiver to measure when the actual RF command appears.
+
+#### Flashed firmware revision
+
+USB `iohc info PORT` and `GET /api/diagnostics` report the running firmware's build profile (`profile`), version, ELF SHA-256, and `git` metadata. The browser and Python desktop Diagnostics panels show the full build profile name. The `git.commit` field is the full source commit. The `git.dirty` flag records staged or unstaged changes to tracked files when the build ran. Builds without a usable Git checkout report `git: null`. The browser and Python desktop diagnostics show the first 12 characters of the commit and a dirty marker when applicable. The build checks Git metadata on every invocation, so an incremental build records the current checkout's revision even if the firmware source files are identical across those commits.
+
+#### HTTP channel status
+
+The HTTP server starts with the Wi-Fi station and is available to clients on the local network without a token. Over USB, `iohc http-status PORT` reports whether HTTP is `ready`, `disabled` or saw a `startup_error`.
+
+| Request | Behavior |
+| --- | --- |
+| `GET /api/channels` | Lists CH1–CH5 with their saved identity status. The read uses local storage and sends no RF. |
+| `GET /api/status?channel=1` | Returns the status for one channel. |
+| `GET /api/diagnostics` | Returns radio, capture, firmware version, ELF hash, Git provenance, and the shared `system` diagnostics snapshot. Unavailable measurements return `null`. |
+| `POST /api/command?channel=1&action=stop` | Requests an RF command. Send an empty body and the header `X-IOHC-Command: 1`. |
+
+Discovery and status list identity presence. A configured channel also returns its source ID and last reserved counter. The HTTP server returns 503 if a status read takes more than 750 ms.
+
+Use a channel from 1 through 5 and one of `up`, `down`, `stop`, `tilt-open` or `tilt-close` in the query order shown above. Movement shares the USB controller's saved identities and counters and uses the bench PA byte `0x50`. Enrollment remains on USB. Any LAN client that can reach the C3 can use this API. The command header prevents ordinary cross-origin forms and simple requests from issuing commands, and the server does not allow cross-origin preflight.
+
+A completed attempt returns HTTP 200 with `result` equal to `sent`, `channel_busy`, `timeout` or `radio_error`. It includes the number of copies sent, source, last reserved counter and `rx_restored`. The result describes the local transmitter. If restoring diagnostic RX fails, HTTP 500 returns the same fields with `rx_restored: false`.
+
+A request rejected before transmission reports `not_sent`. Operating outside 868.95 MHz or with capture active or draining returns 409. A command that cannot start within 400 ms will not transmit. If an accepted request has no reply after 1.5 seconds, HTTP 504 reports `unknown`. An interrupted HTTP connection can also leave the result unknown, so do not automatically repeat the command.
+
+Clients can send `X-IOHC-Request-ID` with a fresh 32-character lowercase hex value per action. The C3 remembers the last 32 supplied IDs in memory. A repeated ID returns HTTP 409 with `result: unknown` and sends no RF. This covers immediate transport retries during the same uptime. A request without an ID uses the original API behavior.
+
+#### Browser controls
+
+Open the C3's LAN IPv4 address in a browser using HTTP. Choose CH1–CH5 for an individual blind or CH6 All blinds for a group action. The page uses the saved channel identities and sends one request per eligible channel in order. **Tilt Up** tilts the slats toward open. **Tilt Down** tilts them toward closed.
+
+Open **Diagnostics** below the movement and tilt controls to see the selected channel's source ID, last reserved counter and latest browser transmission, including its request round-trip time when a reply is received. CH6 lists these fields for all five channels. The shared diagnostics include the radio and capture state, CC1101 RSSI, firmware hash, uptime, reset reason, current and minimum free heap, and Wi-Fi health. The panel starts collapsed. Opening it, using **Refresh channels** while it is open, or finishing a command while it is open reads the shared snapshot. The uptime and Wi-Fi connection time tick locally in the browser without polling. **Refresh channels** also reads the current saved identities and counters, including changes made through USB.
+
+Run `iohc system-diagnostics PORT` to read the same `system` object over USB on either C3 controller profile. Uptime and Wi-Fi connection age are in milliseconds. Wi-Fi age starts at association, and the disconnect count includes station disconnect events since boot, including failed connection attempts. The last disconnect reason uses the ESP-IDF numeric reason code. On the USB-only profile, the Wi-Fi object is `null`. [ESP-IDF Wi-Fi reason codes](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-guides/wifi.html#wifi-reason-code)
+
+The last controller command includes the channel, action, queue wait and RF send duration in microseconds. USB commands run directly and report zero queue wait. The RF duration spans channel access and repeat copies and excludes diagnostic RX restoration. It is `null` if the request never reached an RF send attempt. Browser round-trip time also includes network transfer and reading the response. A group action sends individual requests, so browser round-trip times belong to individual channels.
+
+STOP remains available while movement or tilt is active. It finishes the current HTTP request, skips any remaining movement requests and then sends STOP to the original target. On CH6 that means every channel with a saved identity. The result list shows the transmitter outcome for each channel. It cannot verify that a motor moved or stopped. The page sends a new request ID with each command and shows an unconfirmed result if the response is lost.
+
+### DevKit receive profile
+
+The DevKit startup request is 868995000 Hz, including the +45000 Hz correction measured for the [HW-016 module](EXPERIMENTS.md#hw-016--fixed-45-khz-with-both-remotes). The programmed value rounds to 868994934 Hz with a 26 MHz crystal. For another module, adjust `CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ` in the DevKit configuration or set it to zero for nominal tuning. All C3 profiles request 868950000 Hz. Serial frequency changes are absolute and last until another change or board reboot. A radio-only reset reapplies the current setting.
+
+For a DevKit flash, identify the **DevKit** port with `iohc ports`. Replace PORT below and run from `build/devkit-usb-rx` in the SDK environment. Use the complete flash manifest because the bootloader offsets differ between chips.
+
+~~~text
+python -m esptool --chip esp32 -p PORT write_flash "@flash_args"
+~~~
+
+After boot use `iohc --baud 921600 info PORT`, `iohc --baud 921600 status PORT` and `iohc --baud 921600 capture PORT captures/local/devkit.jsonl --label working_remote --seconds 60` with a known remote. Place the baud option before the subcommand. At 921600 the host opens at 115200, allows the ESP32 to boot and switches to the application rate on the same connection. The C3 uses the default 115200. The [DevKit wiring](HARDWARE.md#second-receiver--esp32-devkit-v1) uses different pins from the SuperMini. The receiver can return an empty recording if carrier sense never asserts.
+
+### Single SuperMini build and flash
 
 Run from the repository root in an activated ESP-IDF shell.
 
@@ -34,11 +136,105 @@ Replace `COM7` with the detected port (for example `/dev/ttyACM0` on Linux). `se
 
 ### Opt-in discovery bench
 
-From the repository root, build the bench firmware in a separate build directory with `idf.py -C firmware -B build/bench -DIOHC_BUILD_CONTROLLER=ON build`. Use `-DIOHC_BUILD_CONTROLLER=OFF` to return an existing CMake build directory to the default receive-only configuration.
+From the repository root, build `c3-supermini-usb-rx-tx` to enable the discovery bench commands. For a direct CMake build, `-DIOHC_BUILD_CONTROLLER=ON` enables these commands and `-DIOHC_BUILD_CONTROLLER=OFF` selects the receive-only configuration.
 
 On isolated bench equipment, with capture stopped, send `bench discover 0xNN` over USB or use `iohc bench-discover PORT --pa-byte 0xNN`. Substitute the serial port and a PA table byte verified for the module, channel and bench setup. The firmware uses the current io-homecontrol channel selected with `configure` (868.25, 868.95 or 869.85 MHz nominal). Each command attempts one discovery broadcast and reports the first eligible reply, `channel_busy` or `timeout`. The current bench profile uses a 32-byte preamble and a two-second transaction deadline. A reply includes the responding address and CRC-checked frame in hex.
 
 The command temporarily uses GDO0 for TX and GDO2 for demodulated RX, then restores diagnostic receive mode and the previous tuning before replying. This is a discovery-only command. Use the [hardware validation plan](TEST_PLAN.md#offline-controller-validation) before operating it near the installation.
+
+### Passive channel switching
+
+On the C3 bench profile with capture stopped, send the exact USB command `capture scan` and collect the streamed records until the response (allow six seconds). This command skips the transmit adapter. It alternates between the other two io-homecontrol channels for two seconds and returns to the original tuning. Check `result` is `passive`, compare visits with distinct capture config IDs by frequency, then verify ordinary capture restart. The two-second deadline can cut short the final visit. The separate `bench scan` command below transmits.
+
+### Recorded discovery scan
+
+This is an **active** operation on the opt-in `c3-supermini-usb-rx-tx` build. Use `iohc bench-scan --help` to inspect arguments offline. The CLI checks the C3 profile and `bench_scan: true` before sending a probe.
+
+For an authorized bench session supply the C3 port, a new output directory under `captures/local/` and an explicit `--pa-byte`. The C3 transmits on its current nominal channel. One attempt sends a single 0x28 request. No enrollment, confirmation or motion follows.
+
+| Option | Behavior |
+|---|---|
+| `--listen other` | Default. Rotate through the two non-request channels in cyclic order. From 868.95 MHz visit 869.85 then 868.25 MHz. |
+| `--listen all` | Include the request channel last in each rotation. |
+| `--listen same` or `1`, `2`, `3` | Hold the request channel or a fixed 868.25, 868.95 or 869.85 MHz respectively. |
+| `--preamble-bytes` | 4–512 bytes, default 32. 48 bytes gives about 10 ms at 38.4 kbaud. |
+| `--attempts` | 1–3, default 1. Additional attempts require explicit selection and repeat the same transmit channel. Check total airtime before any trial. |
+| `--monitor-port` | Optional second DevKit serial path at 921600. Capture starts before the C3 attempt. Use the direct CP210x path where COM5 is ambiguous. |
+| `--monitor-hz` | Absolute DevKit receive frequency in Hz, including any correction. Omit to keep its current tuning. The host restores and checks the original setting afterward. |
+
+For complementary reception with C3 TX on channel 2, hold C3 RX on 3 and the monitor on 1. A provisional monitor request of 868295000 Hz applies the measured +45 kHz offset to channel 1. Only the channel 2 correction has been validated. Neither board monitors channel 2 replies in that configuration.
+
+Each attempt has raw JSONL per board, sibling `.frames.jsonl` files for all decoder candidates and a line in `results.jsonl` for completed analysis. A CRC-valid 2W 0x29 addressed to the probe from another individual node counts as a candidate, without authenticating the sender. Review other commands, bad CRCs, channel visits and loss reports too. Retries stop on a candidate from either receiver, busy channel, error, zero C3 blocks, detected loss or an unconfirmed attempt. An interrupted recording may be incomplete. Never infer silence from a missing file or a gap.
+
+### Passive pairing receiver check
+
+The C3 bench build accepts `capture direct` with ordinary capture stopped. It opens the pairing receiver on GDO2 using the same 1 MHz RMT configuration as the live exchange and leaves out the TX channel. Start collecting USB records before issuing the command. The `capture_ready` event marks the first arm. For 75 seconds it reports raw pulse blocks with local sequence and burst counters. The records use the ordinary capture format with `tick_hz` set to 1000000. The carrier field is zero because GDO2 carries data in this mode. The final response reports receive arms, chunk and empty-chunk counts, block drops, detected receive gaps and the largest chunk. Its counts are separate from regular capture statistics. Ordinary RX is restored before the response.
+
+Capture an ordinary button tap with an independent receiver at the same time. Compare raw activity and decoded frames, allowing for rearm gaps while direct capture reports its blocks. Decoding a handset frame in this diagnostic establishes the receive route and pulse data. The live handoff from TX and decoding of a motor reply remain separate checks.
+
+### Passive split-frame check
+
+With ordinary capture stopped, send `capture split` on the C3 bench build. The command listens for 75 seconds using 48-word RMT buffers and reports CRC-valid frames only when their sync or data spans a callback boundary. It uses the exchange decoder's pulse stream and accepts nominal-length one-way frames for this diagnostic. The USB records contain frame bytes, burst and chunk numbers. Record raw RF on a second receiver for independent comparison. No RF is transmitted. The normal direct capture and discovery receivers still use 240-word buffers.
+
+### Traced discovery on the pairing receiver
+
+The C3 bench build accepts `bench trace 0xNN` with ordinary capture stopped. This uses the same fixed-channel TX and GDO2 receive sequence as bench discovery, with one request and no key exchange. The receiver delivers partial RMT chunks while the same capture is armed. The exchange decoder retains a bounded tail of bits across chunks and clears it when a chunk is lost or the capture ends. The C3 saves evidence during the reply wait and emits it after returning to ordinary RX. The `rx_trace` record contains the TX-end and first-arm timestamps, total chunks, empty chunks, partial chunks and detected gaps. The `rx_chunk` records describe up to 32 chunks, including their capture group and whether they start after a gap or end an arm. The trace retains up to 4096 RMT words as 1 MHz capture blocks. Timestamps on those blocks belong to the receive callback. RSSI is unavailable for saved words. Compare the trace to an independent DevKit recording of the same exchange.
+
+### Blind 5 Wi-Fi bench relay
+
+The Wi-Fi-controlled power relay can be connected to an individual blind. Its Python client is in the Linux sibling checkout `../esp32-blind-relay/relay.py`. Confirm the connected blind with the operator and use the relay's current LAN IP or hostname. Keep the configured access key in the local `BLIND_RELAY_KEY` environment variable and out of source, shell arguments and capture records.
+
+Run the client from the relay checkout. The read-only `status` command reports the commanded state and GPIO readback. For an authorized cut with only the target drive powered, use `power-sequence` after arming the C3 session and the independent DevKit recorder.
+
+```powershell
+$env:BLIND_RELAY_KEY = Read-Host -MaskInput "Relay key"
+$relayAddress = Read-Host "Relay LAN IP or hostname"
+python relay.py $relayAddress status
+```
+
+```powershell
+python -u relay.py $relayAddress power-sequence
+```
+
+The client uses off 2 s, on 7 s, off 2 s, then on. It waits 20 s before the cuts if it had to turn the relay on. If the relay already reports on, establish the required steady-power interval before starting because the client skips that wait. Timers start after each acknowledged state change. If a command fails, the client stops and may leave the relay in its last state.
+
+Record the final ON acknowledgment, the observed jog and any separately authorized RF command as distinct events. The HTTP acknowledgment verifies the reported relay state. Actual motor power and the jog still require observation. The sequence stops at power restore and sends no RF. For active trials, keep the operator's explicit jog cue as the RF trigger.
+
+### One-way controller bench
+
+The opt-in C3 bench build accepts `bench oneway ACTION 0xNN [CHANNEL]` over USB. Actions are `up`, `down`, `stop`, `tilt-open`, `tilt-close` and `prog`. Channels 1–5 correspond to physical blinds 1–5. Omitting the channel preserves the original behavior on CH5. Use the existing 868.95 MHz tuning with capture inactive and a verified PA byte. A normal command on an empty channel fails without creating an identity. The first programming command for that channel creates and saves an independent ID and key. Each action reserves its counters in NVS before sending.
+
+Use `bench oneway status CHANNEL` to read the selected channel's source and last reserved counter. `bench oneway key CHANNEL` also returns the key over USB. The [enrolled channel snapshot](C3_IDENTITIES.md) records the verified IDs and counters at the timestamp shown. Keep any exported keys in a private backup. `has_identity` indicates a local record. Physical response establishes whether the motor enrolled it. CH5 uses the original NVS record in place. Channels 1–4 use separate versioned records. Application-only flashes with the same partition layout preserve these records.
+
+Use PROG only when the intended blind alone is in its programming window. The opener can be an individual Situo channel or an already enrolled C3 channel. Send `bench oneway open-window 0xNN CHANNEL` with an explicit enrolled channel to transmit four copies of the authenticated `0x2E` frame. This reserves one counter and does not create an identity. Wait for the intended blind to jog before sending `prog` on the different channel to be added or removed. `sent` confirms RF transmission. A control check establishes the effect on the motor. CH6 is a desktop panel target. Firmware commands address CH1–CH5. [J406 hardware verification](EXPERIMENTS.md#hw-096--ch1-opens-j406-programming-for-ch2-add-and-removal)
+
+On the isolated test blind, open the programming window with the corresponding working Situo group and listen with the DevKit. With RF approval, issue the C3 programming command once in that window. It sends a Somfy `0x39` burst for its own identity, then a `0x30` burst, with four copies per burst. Repeating PROG can remove an identity already held by the receiver. The response counts completed copies, and user-observed movement and STOP establish that the C3 controls the blind. Follow the first successful control test with a handset check and a C3 reboot check. Keep enrollment captures private because they contain credential material.
+
+### Single-motor pairing
+
+For an existing controller installation with a matching partition table, identify the C3 with `python -m esptool --chip esp32c3 -p PORT read_mac`. Check the MAC against the known controller before flashing. From `build/c3-supermini-usb-rx-tx`, run `python -m esptool --chip esp32c3 -p PORT -b 460800 write_flash "@app-flash_args"`. This writes only the application at `0x10000` and preserves NVS. Check that USB `info` reports the SHA-256 of the rebuilt `iohc_rx.elf`, then confirm radio RX (`marcstate` 13) and inactive capture.
+
+The C3 bench build exposes the USB command `bench pair 0xNN TARGET [REPLY_CHANNEL] [confirm]`. Use a PA byte appropriate to the frequencies used and an explicit six-digit node address. This operation can change motor enrollment. Run it only on the chosen motor with the required authorization and with capture stopped.
+
+Discovery transmits on the current configured channel. Omit the optional reply channel to stay at that frequency throughout. Specify `1`, `2` or `3` to select nominal 868.25, 868.95 or 869.85 MHz after the discovery transmission. For example, with the C3 initially configured for 868.95 MHz, `bench pair 0x50 A38F05 3` sends discovery there, then switches to 869.85 MHz for the reply and the rest of the exchange. The C3 restores its original diagnostic RX tuning afterward. USB `info` advertises this option with `bench_pair_reply_channel`.
+
+Append `confirm` to send one directed `0x2C` after accepting `0x29`. The C3 starts key initiation after an addressed `0x2D` acknowledgment or a 1.5-second confirmation timeout. A directed refusal ends the exchange. The `0x2C` stage records whether the wait timed out, and `info` advertises `bench_pair_discovery_confirm`.
+
+The exchange continues only after a CRC-valid reply from the selected target addressed to this C3. It has one eight-second deadline and creates no movement commands. A completed key confirmation yields `confirmed`. The firmware reports `enrolled` only after saving the record in NVS. A storage failure after confirmation is reported separately. A timeout can occur before any challenge or key confirmation is decoded.
+
+After restoring RX, the C3 emits one `pair_stage` record per send attempt, up to eight, followed by the normal USB result. These records report the attempted command and send outcome, programmed TX and RX frequencies, RX arm status, callback counts and gaps, CRC-valid candidates, candidates addressed between the selected motor and C3, and the accepted command if present. An unarmed stage reports zero RX frequency. Inspections can see an ignored candidate more than once as buffered bits are retained. The candidate counters count inspections. The RX arm and acceptance times are relative to the completion of the send routine. Numeric phase and acceptance fields use the enums in `iohc_controller.h`. The result indicates whether diagnostics were drained and whether any stages exceeded the log limit. These records contain no raw frame data or credentials.
+
+The C3 saves its own randomly generated key as pending before transmitting and reuses it on a later explicitly requested attempt for that same identity and motor. Existing confirmed enrollment blocks another pairing command. A pending attempt for a different motor is rejected. Keep flash and raw pairing captures private. This profile does not configure NVS encryption.
+
+## Moving the bench to Linux
+
+The already-flashed SuperMini and DevKit can keep their firmware. For USB control and capture, install only the [Python host CLI](#python-cli). Start with `iohc ports`, then use `iohc info /dev/ttyACM0` for the C3 and `iohc --baud 921600 info /dev/ttyUSB0` for the DevKit, substituting the actual paths. The C3's native USB usually appears as `ttyACM*` and the DevKit's CP210x bridge as `ttyUSB*`. Use `/dev/serial/by-id/` links where available. If access is denied, check which group owns the serial device and give the operator account access through that group, commonly `dialout`. [Espressif USB Serial/JTAG guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/api-guides/usb-serial-jtag-console.html) · [Espressif serial connection guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c3/get-started/establish-serial-connection.html)
+
+On Linux the Python host tools clear DTR and RTS together when opening the Espressif native USB Serial/JTAG port. Use the toolkit's serial transport for mixed USB and Wi-Fi checks. Some serial clients clear the lines in sequence, which can reset the C3 and briefly interrupt its LAN connection. [HW-109](EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
+
+The sibling relay client runs with Python 3 over the LAN. Check reachability with `python3 relay.py "$relay_address" status`. For an authorized sequence on Bash, enter the key with `read -rsp 'Relay key: ' BLIND_RELAY_KEY`, export `BLIND_RELAY_KEY`, and use the same `power-sequence` action. The relay remains connected to Wi-Fi.
+
+The private HW-053 and HW-054 orchestration helpers read device paths from earlier Windows captures. Use explicit Linux serial paths when adapting those helpers and preserve the original captures. The first receiver-placement comparison can run the DevKit capture on the laptop while the C3 and relay control stay on the original host.
 
 ## Python CLI
 
@@ -64,6 +260,22 @@ python -m unittest discover -s host/tests -v
 ```
 
 For the commands elsewhere in the docs, run `iohc` with the host environment active, or use `.\.venv\Scripts\iohc.exe` on Windows. The synthetic example works without a serial port.
+
+### Python desktop panel
+
+Install the host package as above and run `iohc-control` on a desktop with Python Tkinter available. The panel detects the C3 or accepts an explicit port. Use the five-channel SuperMini bench firmware. The C3's `info` reply reports `bench_oneway_channels: 5`.
+
+```sh
+iohc-control --port /dev/ttyACM0 --channel 5
+```
+
+The Controls tab shows the selected target beside UP, DOWN, STOP and the two tilt directions. Each action checks the selected channel and source again before sending. While a motion command is being sent, STOP can queue for that exact target. The port and channel selectors stay locked until the command finishes. The reported transmit result counts RF copies. Check actual movement at the blind.
+
+Select **CH6 · All** to send UP, DOWN, STOP or a tilt step to the configured identities in CH1–CH5 order. The panel displays a separate transmit result for each blind. CH6 has no RF identity of its own and uses the existing five-channel firmware. If you press STOP before the group finishes sending a move, the panel cancels unsent movement commands and sends STOP to the blinds whose movement commands were attempted. The current USB request must finish or time out first. A standalone CH6 STOP sends the handset's MY/STOP action to each configured blind. A stationary blind can interpret that as favorite recall. Use a short movement with room on all five blinds when testing STOP. Setup and key display apply to the individual channels.
+
+**Known CH6 limitation.** Group STOP was intermittent in the bench trials. Blind 3 continued to the upper limit on one UP/STOP pass, and blind 1 continued to the lower limit on a DOWN/STOP pass. In both misses, the monitor decoded valid, authenticated STOP frames. A full transmission result confirms the C3 sent the frames. Verify that each blind actually stops. The most recent group test measured about 0.56 seconds between the first and last decoded STOP on the air. Cancellation during an in-progress send and group tilt routing were verified offline. [First group test](EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [Two-second retest](EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
+
+Diagnostics show the selected channel's source and counter, radio, capture, RSSI, build profile, firmware and Git revision, and the latest transmission. The **Connect** and **Refresh** buttons also read controller uptime and the last reset reason over USB. Older firmware without system diagnostics leaves those two fields blank. Showing the key uses a separate USB request and the field clears on a channel or port change. The Setup tab exposes Open programming window and Send PROG with separate confirmation dialogs. Open the window with an enrolled channel. Send PROG from the identity being added or removed only after observing that the intended blind entered programming. [Bench command semantics](#one-way-controller-bench)
 
 ```text
 iohc summarize captures/examples/synthetic.jsonl

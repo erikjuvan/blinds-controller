@@ -178,9 +178,91 @@ static void check_motion(iohc_controller_t *controller)
     assert(respond(controller, target, 0x04, accepted, sizeof(accepted), &out) == IOHC_IGNORED);
 }
 
+static bool oneway_vector_encrypt(const uint8_t aes_key[16], const uint8_t iv[16], uint8_t output[16])
+{
+    /* STOP, tilt, opener and enrollment fixtures with independently computed AES results. */
+    const uint8_t stop_iv[] = {0, 1, 0x43, 0xd2, 0, 0, 0, 0x55,
+                               5, 0, 5, 0x99, 0x55, 0x55, 0x55, 0x55};
+    const uint8_t stop_cipher[] = {0x4e, 0x4e, 0xad, 0xce, 0x2a, 0x75, 0x0e, 0xa7,
+                                   0x54, 0x73, 0x46, 0x31, 0xc8, 0x38, 0x85, 0x1f};
+    const uint8_t add_iv[] = {0x38, 0x57, 0x62, 0x38, 0x57, 0x62, 0x38, 0x57,
+                              0x62, 0x38, 0x57, 0x62, 0x38, 0x57, 0x62, 0x38};
+    const uint8_t add_cipher[] = {0x32, 0xc8, 0x60, 0xed, 0x9a, 0x2d, 0xac, 0xd2,
+                                  0x2f, 0xf2, 0x60, 0xe5, 0x77, 0x11, 0x2a, 0x30};
+    const uint8_t tilt_open_iv[] = {0, 1, 0x43, 0xd2, 0, 0x20, 0xcc, 0xa2,
+                                    0x12, 0xe8, 5, 0x99, 0x55, 0x55, 0x55, 0x55};
+    const uint8_t tilt_open_cipher[] = {0xdd, 0x7a, 0x7b, 0x5c, 0x99, 0x4f, 0x70, 0x2a,
+                                        0x9f, 0x37, 0xb7, 0xe2, 0x72, 0x52, 0x6f, 0xf4};
+    const uint8_t tilt_close_iv[] = {0, 1, 0x43, 0xd2, 0, 0x20, 0xcd, 0x2e,
+                                     0x10, 0xd0, 5, 0x99, 0x55, 0x55, 0x55, 0x55};
+    const uint8_t tilt_close_cipher[] = {0x2a, 0x65, 0x2f, 0xc8, 0x27, 0xf5, 0x05, 0x0b,
+                                         0xc0, 0xf1, 0x62, 0xaf, 0xd4, 0x6f, 0xc5, 0x46};
+    const uint8_t window_iv[] = {0x2e, 0, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55,
+                                 0, 0xb8, 5, 0x99, 0x55, 0x55, 0x55, 0x55};
+    const uint8_t window_cipher[] = {0x5d, 0xbe, 0x88, 0x88, 0xec, 0x96, 0x84, 0x62,
+                                     0x97, 0x88, 0xa5, 0x63, 0x3d, 0x05, 0xc4, 0xaf};
+    if (!memcmp(aes_key, key, sizeof(key)) && !memcmp(iv, window_iv, sizeof(window_iv))) {
+        memcpy(output, window_cipher, sizeof(window_cipher));
+        return true;
+    }
+    if (!memcmp(aes_key, key, sizeof(key)) && !memcmp(iv, stop_iv, sizeof(stop_iv))) {
+        memcpy(output, stop_cipher, sizeof(stop_cipher));
+        return true;
+    }
+    if (memcmp(aes_key, key, sizeof(key)) && !memcmp(iv, add_iv, sizeof(add_iv))) {
+        memcpy(output, add_cipher, sizeof(add_cipher));
+        return true;
+    }
+    if (!memcmp(aes_key, key, sizeof(key)) && !memcmp(iv, tilt_open_iv, sizeof(tilt_open_iv))) {
+        memcpy(output, tilt_open_cipher, sizeof(tilt_open_cipher));
+        return true;
+    }
+    if (!memcmp(aes_key, key, sizeof(key)) && !memcmp(iv, tilt_close_iv, sizeof(tilt_close_iv))) {
+        memcpy(output, tilt_close_cipher, sizeof(tilt_close_cipher));
+        return true;
+    }
+    return false;
+}
+
+static void check_oneway(void)
+{
+    const uint8_t source[] = {0x38, 0x57, 0x62};
+    const uint8_t stop[] = {0xf6, 0, 0, 0, 0x3f, 0x38, 0x57, 0x62, 0, 1, 0x43, 0xd2,
+                             0, 0, 0, 5, 0x99, 0x4e, 0x4e, 0xad, 0xce, 0x2a, 0x75, 0x97, 0x12};
+    const uint8_t add[] = {0xfc, 0, 0, 0, 0x3f, 0x38, 0x57, 0x62, 0x30, 0x32, 0xc9, 0x62,
+                            0xee, 0x9e, 0x28, 0xaa, 0xd5, 0x27, 0xfb, 0x6a, 0xee, 0x7b,
+                            0x1c, 0x24, 0x3f, 2, 1, 5, 0x99, 0x60, 0xad};
+    const uint8_t tilt_open[] = {0xf8, 0, 0, 0, 0x3f, 0x38, 0x57, 0x62, 0, 1, 0x43, 0xd2,
+                                  0, 0x20, 0xcc, 0xa2, 0, 5, 0x99, 0xdd, 0x7a, 0x7b,
+                                  0x5c, 0x99, 0x4f, 0x6b, 0x6d};
+    const uint8_t tilt_close[] = {0xf8, 0, 0, 0, 0x3f, 0x38, 0x57, 0x62, 0, 1, 0x43, 0xd2,
+                                   0, 0x20, 0xcd, 0x2e, 0, 5, 0x99, 0x2a, 0x65, 0x2f,
+                                   0xc8, 0x27, 0xf5, 0x3a, 0xb6};
+    const uint8_t window[] = {0xf1, 0x20, 0, 0, 0x3f, 0x38, 0x57, 0x62, 0x2e, 0,
+                               5, 0x99, 0x5d, 0xbe, 0x88, 0x88, 0xec, 0x96, 0xe2, 0xef};
+    iohc_wire_frame_t frame, decoded;
+    assert(iohc_oneway_frame(&frame, IOHC_1W_OPEN_WINDOW, source, key, 0x599, oneway_vector_encrypt));
+    assert(frame.size == sizeof(window) && !memcmp(frame.bytes, window, sizeof(window)));
+    assert(!iohc_oneway_frame(&frame, IOHC_1W_STOP, source, key, 0x598, oneway_vector_encrypt));
+    assert(iohc_oneway_frame(&frame, IOHC_1W_STOP, source, key, 0x599, oneway_vector_encrypt));
+    assert(frame.size == sizeof(stop) && !memcmp(frame.bytes, stop, sizeof(stop)));
+    assert(iohc_oneway_frame(&frame, IOHC_1W_TILT_OPEN, source, key, 0x599, oneway_vector_encrypt));
+    assert(frame.size == sizeof(tilt_open) && !memcmp(frame.bytes, tilt_open, sizeof(tilt_open)));
+    assert(iohc_oneway_frame(&frame, IOHC_1W_TILT_CLOSE, source, key, 0x599, oneway_vector_encrypt));
+    assert(frame.size == sizeof(tilt_close) && !memcmp(frame.bytes, tilt_close, sizeof(tilt_close)));
+    assert(iohc_oneway_frame(&frame, IOHC_1W_ADD, source, key, 0x599, oneway_vector_encrypt));
+    assert(frame.size == sizeof(add) && !memcmp(frame.bytes, add, sizeof(add)));
+    uint8_t packed[64];
+    const size_t bits = iohc_pack_symbols(&frame, 8, packed, sizeof(packed));
+    assert(bits && iohc_find_passive_frame(packed, bits, 0, &decoded) == bits);
+    assert(decoded.size == sizeof(add) && !memcmp(decoded.bytes, add, sizeof(add)));
+    assert(!iohc_find_frame(packed, bits, 0, &decoded));
+}
+
 int main(void)
 {
     check_rmt();
+    check_oneway();
     iohc_controller_t controller;
     const uint8_t group[] = {0, 0, 0x3b};
     assert(!iohc_controller_init(&controller, own, group, key, false, false, vector_encrypt));
