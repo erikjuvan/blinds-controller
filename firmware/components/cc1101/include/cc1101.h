@@ -39,15 +39,35 @@ typedef struct {
     void (*delay_us)(void *context, unsigned us);
 } cc1101_bus_t;
 
+typedef enum {
+    CC1101_STANDBY_NONE,
+    CC1101_STANDBY_IDLE,
+    CC1101_STANDBY_SLEEP,
+} cc1101_standby_t;
+
+static inline const char *cc1101_standby_name(cc1101_standby_t mode)
+{
+    switch (mode) {
+    case CC1101_STANDBY_IDLE: return "idle";
+    case CC1101_STANDBY_SLEEP: return "sleep";
+    default: return NULL;
+    }
+}
+
+
 typedef struct {
     cc1101_bus_t bus;
     uint32_t crystal_hz;
     uint8_t partnum, version;
+    cc1101_standby_t standby;
 } cc1101_t;
 
 /* Resets and identifies a CC1101, then applies the supplied continuous RX settings. */
 bool cc1101_start(cc1101_t *radio, const cc1101_tuning_t *tuning);
 bool cc1101_apply(cc1101_t *radio, const cc1101_tuning_t *tuning);
+/* Enter standby from RX, or wake a parked radio and verify RX before use. */
+bool cc1101_park(cc1101_t *radio, cc1101_standby_t mode);
+bool cc1101_wake_rx(cc1101_t *radio);
 bool cc1101_state(cc1101_t *radio, uint8_t *state);
 bool cc1101_rssi(cc1101_t *radio, int *half_dbm);
 bool cc1101_dump(cc1101_t *radio, uint8_t config[CC1101_CONFIG_COUNT],

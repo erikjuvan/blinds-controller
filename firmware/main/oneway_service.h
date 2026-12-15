@@ -37,6 +37,7 @@ typedef struct {
     uint8_t source[IOHC_NODE_SIZE];
     uint16_t last_reserved_sequence;
     unsigned copies_sent;
+    int64_t radio_wake_us; /* Zero if RX was already available. */
     int64_t rf_send_us; /* First send attempt through the last copy, or -1 before RF. */
 } iohc_oneway_result_t;
 

@@ -430,10 +430,13 @@ class ControlPanel:
         self.target = target
         self.supports_tilt = info.get("bench_oneway_tilt") is True
         self.supports_opener = info.get("bench_oneway_open_window") is True
-        rx = radio.get("marcstate") == 13
+        standby, state = radio.get("standby"), radio.get("marcstate")
+        mode = "RX" if state == 13 else f"state {state}"
+        if standby in ("idle", "sleep"):
+            mode = standby.upper()
         frequency = radio.get("frequency_hz")
         self.values["Radio"].set(
-            f"{frequency / 1e6:.6f} MHz · {'RX' if rx else 'state ' + str(radio.get('marcstate'))}"
+            f"{frequency / 1e6:.6f} MHz · {mode}"
             if frequency is not None else "Unavailable")
         self.values["Capture"].set(
             f"{'Active' if capture['active'] else 'Idle'} · {capture.get('dropped', 0)} drops")

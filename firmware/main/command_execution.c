@@ -57,13 +57,15 @@ static iohc_command_channels_t read_channels(const iohc_oneway_service_t *servic
 static iohc_command_diagnostics_t read_diagnostics(const iohc_oneway_service_t *service)
 {
     iohc_command_diagnostics_t status = {
+        .standby = service->radio->standby,
         .capture_ready = *service->capture_ready,
         .capture_active = rf_capture_active(),
         .capture_draining = *service->capture_stopping,
         .capture_dropped = rf_capture_statistics().dropped,
         .last_command = last_command,
     };
-    status.radio_available = *service->radio_ready && cc1101_state(service->radio, &status.marcstate);
+    status.radio_available = *service->radio_ready &&
+        (status.standby != CC1101_STANDBY_NONE || cc1101_state(service->radio, &status.marcstate));
     if (status.radio_available) {
         status.frequency_hz = service->tuning->actual.frequency_hz;
         if (status.marcstate == 13) {
@@ -90,7 +92,8 @@ static iohc_command_result_t execute(const iohc_oneway_service_t *service,
         const iohc_oneway_result_t result = iohc_oneway_execute(service, &command->oneway);
         last_command = (iohc_command_timing_t){
             .channel = command->oneway.channel, .action = command->oneway.action,
-            .queue_wait_us = queue_wait_us, .rf_send_us = result.rf_send_us,
+            .queue_wait_us = queue_wait_us, .radio_wake_us = result.radio_wake_us,
+            .rf_send_us = result.rf_send_us,
         };
         return (iohc_command_result_t){.oneway = result};
     }
@@ -126,12 +129,12 @@ bool iohc_command_submit(const iohc_command_t *command, iohc_command_complete_t 
     return xQueueSend(command_queue, &queued, 0) == pdPASS;
 }
 
-void iohc_command_service_next(const iohc_oneway_service_t *service)
+bool iohc_command_service_next(const iohc_oneway_service_t *service)
 {
     queued_command_t queued;
-    if (xQueueReceive(command_queue, &queued, 0) == pdPASS) {
-        const int64_t queue_wait_us = esp_timer_get_time() - queued.submitted_us;
-        const iohc_command_result_t result = execute(service, &queued.command, queue_wait_us);
-        queued.complete(queued.context, &result);
-    }
+    if (xQueueReceive(command_queue, &queued, 0) != pdPASS) return false;
+    const int64_t queue_wait_us = esp_timer_get_time() - queued.submitted_us;
+    const iohc_command_result_t result = execute(service, &queued.command, queue_wait_us);
+    queued.complete(queued.context, &result);
+    return true;
 }

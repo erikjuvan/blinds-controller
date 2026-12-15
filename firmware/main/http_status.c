@@ -159,10 +159,16 @@ static esp_err_t get_diagnostics(httpd_req_t *request)
         return controller_unavailable(request);
     }
     const iohc_command_diagnostics_t *status = &result.diagnostics;
-    char radio[64] = "null";
+    char radio[96] = "null";
     if (status->radio_available) {
-        snprintf(radio, sizeof(radio), "{\"frequency_hz\":%" PRIu32 ",\"marcstate\":%u}",
-                 status->frequency_hz, (unsigned)status->marcstate);
+        const char *standby = cc1101_standby_name(status->standby);
+        if (standby) {
+            snprintf(radio, sizeof(radio), "{\"frequency_hz\":%" PRIu32
+                     ",\"marcstate\":null,\"standby\":\"%s\"}", status->frequency_hz, standby);
+        } else {
+            snprintf(radio, sizeof(radio), "{\"frequency_hz\":%" PRIu32 ",\"marcstate\":%u}",
+                     status->frequency_hz, (unsigned)status->marcstate);
+        }
     }
     char rssi[16] = "null";
     if (status->rssi_available) snprintf(rssi, sizeof(rssi), "%d", status->rssi_half_dbm);
