@@ -76,6 +76,8 @@ The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the
 
 The integrated implementation passed eight native suites and 46 host tests. Offline checks on the existing `ps00`–`ps15` images verified profile settings, embedded profile identifiers and matching partition tables. Continue on `feature/power-savings-testings` with a repeatable `ps00` baseline, then measure the remaining profiles and run the live acceptance checks. [Current measurement record](EXPERIMENTS.md#hw-113--numbered-power-profile-current-measurements) · [Bench plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
+The browser and Python desktop Diagnostics panels show the full running firmware build profile alongside Git revision and the ELF hash. USB and HTTP use the same compiled profile name. The native HTTP fixture verifies the JSON field and the browser script passes syntax validation. Live display verification is pending on the next diagnostic firmware flash. [Firmware diagnostics](BUILD.md#flashed-firmware-revision)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)

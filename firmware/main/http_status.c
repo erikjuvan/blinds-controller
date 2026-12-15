@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "build_profile.h"
 #include "command_execution.h"
 #include "esp_app_desc.h"
 #include "esp_http_server.h"
@@ -181,11 +182,11 @@ static esp_err_t get_diagnostics(httpd_req_t *request)
     char sha[sizeof(app->app_elf_sha256) * 2 + 1];
     encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
 
-    char response[448 + IOHC_SYSTEM_JSON_SIZE];
+    char response[464 + sizeof(IOHC_PROFILE) + IOHC_SYSTEM_JSON_SIZE];
     const int prefix = snprintf(response, sizeof(response),
                                 "{\"radio\":%s,\"rssi_half_dbm\":%s,\"capture\":{\"ready\":%s,\"active\":%s,"
                                 "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\","
-                                "\"git\":%s,\"system\":",
+                                "\"profile\":\"" IOHC_PROFILE "\",\"git\":%s,\"system\":",
                                 radio, rssi, status->capture_ready ? "true" : "false",
                                 status->capture_active ? "true" : "false", status->capture_draining ? "true" : "false",
                                 status->capture_dropped, version, sha, iohc_git_json);

@@ -40,6 +40,8 @@ Use `feature/power-savings` as the long-running integration branch from `develop
 
 ### C3 system diagnostics
 
+- [x] Show the running firmware build profile in browser and Python app diagnostics. Branch `feature/build-profile-diagnostics`.
+
 - [x] Extend the browser Diagnostics panel and expose the same controller metrics over USB where practical. Show uptime and the last reset reason, including brownout and watchdog resets. [USB-open reset investigation](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay) Branch `feature/c3-system-diagnostics`. [HW-111](docs/EXPERIMENTS.md#hw-111--live-c3-system-diagnostics)
   - Show the active Wi-Fi power-save mode, Wi-Fi RSSI separately from CC1101 RSSI, time since the current connection started, disconnect count since boot, and the most recent disconnect reason.
   - Show current free heap and minimum free heap since boot to help investigate memory pressure over long runs.

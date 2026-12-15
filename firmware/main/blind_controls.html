@@ -174,6 +174,7 @@
         <dt>Wi-Fi connected</dt><dd id="diagnostics-wifi-connected">—</dd>
         <dt>Wi-Fi disconnects</dt><dd id="diagnostics-wifi-disconnects">—</dd>
         <dt>Last controller command</dt><dd id="diagnostics-command">—</dd>
+        <dt>Build profile</dt><dd id="diagnostics-profile">—</dd>
         <dt>Firmware</dt><dd id="diagnostics-firmware">—</dd>
         <dt>Git revision</dt><dd id="diagnostics-git">—</dd>
       </dl>
@@ -322,6 +323,8 @@
             : "No RF send attempted") : "—";
       document.getElementById("diagnostics-firmware").textContent = controllerStatus
         ? controllerStatus.firmware + " · " + controllerStatus.elf_sha256.slice(0, 12) : "—";
+      const profile = controllerStatus?.profile;
+      document.getElementById("diagnostics-profile").textContent = typeof profile === "string" ? profile : "—";
       const git = controllerStatus?.git;
       document.getElementById("diagnostics-git").textContent = typeof git?.commit === "string"
         ? git.commit.slice(0, 12) + (git.dirty === true ? " (dirty)" : "")
