@@ -228,6 +228,7 @@ int main(void)
     assert(strstr(response, "\"rssi_half_dbm\":-181"));
     assert(strstr(response, "\"capture\":{\"ready\":true,\"active\":true,\"draining\":false,\"dropped\":2}"));
     assert(strstr(response, "\"firmware\":\"0.1.0\"") && !strstr(response, "key"));
+    assert(strstr(response, "\"profile\":\"c3-supermini-usb-wifi-rx-tx\""));
     assert(strstr(response, "\"elf_sha256\":\"ab000000000000000000000000000000000000000000000000000000000000ef\""));
     assert(strstr(response, "\"git\":{\"commit\":\"0123456789abcdef0123456789abcdef01234567\",\"dirty\":true}"));
     assert(strstr(response, "\"system\":{\"uptime_ms\":10000,\"reset_reason\":\"Brownout\""));

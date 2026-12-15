@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "build_profile.h"
 #include "cc1101.h"
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
@@ -17,17 +18,9 @@
 #include "sdkconfig.h"
 
 #if CONFIG_IDF_TARGET_ESP32
-#define IOHC_PROFILE "devkit-usb-rx"
 #define IOHC_STARTUP_HZ (868950000 + CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ)
 #elif CONFIG_IDF_TARGET_ESP32C3
 #define IOHC_STARTUP_HZ 868950000
-#if defined(IOHC_ENABLE_WIFI)
-#define IOHC_PROFILE "c3-supermini-usb-wifi-rx-tx"
-#elif defined(IOHC_ENABLE_BENCH)
-#define IOHC_PROFILE "c3-supermini-usb-rx-tx"
-#else
-#define IOHC_PROFILE "c3-supermini-usb-rx"
-#endif
 #endif
 
 #ifdef IOHC_ENABLE_BENCH
