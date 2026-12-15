@@ -777,8 +777,8 @@ static void handle_command(const char *command)
         } else if (ip.addr == 0) {
             reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"connecting\"}\n");
         } else {
-            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"online\",\"ipv4\":\"" IPSTR "\"}\n",
-                  IP2STR(&ip));
+            reply("{\"type\":\"response\",\"ok\":true,\"wifi\":\"online\",\"ipv4\":\"" IPSTR "\","
+                  "\"power_save\":\"%s\"}\n", IP2STR(&ip), iohc_wifi_station_power_save());
         }
         return;
     }
@@ -949,7 +949,13 @@ void app_main(void)
     iohc_command_queue_init();
 #endif
 #ifdef IOHC_ENABLE_WIFI
-    wifi_start_result = iohc_wifi_station_start(CONFIG_IOHC_WIFI_SSID, CONFIG_IOHC_WIFI_PASSWORD);
+#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+    wifi_start_result = iohc_store_seed_identity_rng();
+    if (wifi_start_result == ESP_OK)
+#endif
+    {
+        wifi_start_result = iohc_wifi_station_start(CONFIG_IOHC_WIFI_SSID, CONFIG_IOHC_WIFI_PASSWORD);
+    }
     if (wifi_start_result == ESP_OK) {
         iohc_store_use_rf_entropy();
         http_start_result = iohc_http_status_start();

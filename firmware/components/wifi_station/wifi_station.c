@@ -7,6 +7,7 @@
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "nvs_flash.h"
+#include "sdkconfig.h"
 
 static atomic_uint_least32_t station_ipv4;
 
@@ -27,6 +28,18 @@ static void station_event(void *arg, esp_event_base_t base, int32_t id, void *da
 esp_ip4_addr_t iohc_wifi_station_ipv4(void)
 {
     return (esp_ip4_addr_t){.addr = atomic_load(&station_ipv4)};
+}
+
+const char *iohc_wifi_station_power_save(void)
+{
+    wifi_ps_type_t mode;
+    if (esp_wifi_get_ps(&mode) != ESP_OK) return "unavailable";
+    switch (mode) {
+    case WIFI_PS_NONE: return "none";
+    case WIFI_PS_MIN_MODEM: return "min_modem";
+    case WIFI_PS_MAX_MODEM: return "max_modem";
+    default: return "unknown";
+    }
 }
 
 esp_err_t iohc_wifi_station_start(const char *ssid, const char *password)
@@ -54,10 +67,15 @@ esp_err_t iohc_wifi_station_start(const char *ssid, const char *password)
     const wifi_init_config_t wifi_init = WIFI_INIT_CONFIG_DEFAULT();
     result = esp_wifi_init(&wifi_init);
     if (result != ESP_OK) goto destroy_netif;
+#ifdef CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP
+    const wifi_ps_type_t power_save = WIFI_PS_MIN_MODEM;
+#else
+    const wifi_ps_type_t power_save = WIFI_PS_NONE;
+#endif
     if ((result = esp_wifi_set_storage(WIFI_STORAGE_RAM)) != ESP_OK ||
         (result = esp_wifi_set_mode(WIFI_MODE_STA)) != ESP_OK ||
         (result = esp_wifi_set_config(WIFI_IF_STA, &config)) != ESP_OK ||
-        (result = esp_wifi_set_ps(WIFI_PS_NONE)) != ESP_OK) {
+        (result = esp_wifi_set_ps(power_save)) != ESP_OK) {
         goto deinit_wifi;
     }
     result = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, station_event, NULL);

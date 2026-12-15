@@ -58,6 +58,8 @@ The live C3 integration trial passed on CH5. USB and HTTP tilts used consecutive
 
 The HW-108 TCP connection delay was reproduced on Linux each time the old USB transport opened the C3. The host now clears DTR and RTS together on the Espressif native USB port. Six reopen cycles preserved C3 uptime, and all 15 HTTP connections completed in under 19 ms. The onboard firmware remained the HW-107 build. [HW-109](EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay)
 
+Minimum Wi-Fi modem sleep is available as an opt-in Wi-Fi build option. The bench C3 is running with the option enabled. USB confirmed the active mode and all five identities, keys and counters. LAN readback confirmed the browser and channel status. The operator measured about 42 mA at idle, down from 105 mA, and reported no perceptible change in browser or API response after 30 seconds idle. The operator confirmed normal CH5 and CH6 STOP behavior, and the DevKit decoded the corresponding RF commands. AP reconnect with the C3 continuously powered is tracked as a follow-up. The bench record includes the observed response and on-air timings. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
@@ -306,7 +308,7 @@ The first opt-in USB discovery run timed out at approximately 10 m and diagnosti
 
 ## Next steps
 
-The current C3 and CC1101 bench setup drew about 525 mW on average, and the operator reported no perceptible browser response delay. The next power-saving trial is an opt-in minimum Wi-Fi modem sleep comparison against this baseline. [Power-saving baseline and test plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+The C3 and CC1101 bench setup drew about 525 mW at baseline and 210 mW at idle with minimum Wi-Fi modem sleep. The operator observed normal individual and group STOP behavior. Verify AP reconnect with the C3 continuously powered as a separate follow-up. [HW-110](EXPERIMENTS.md#hw-110--minimum-wi-fi-modem-sleep-test-image)
 
 1. Compare matched Somfy and C3 RF sequences for the intermittent individual command failures. [Diagnostic backlog](../TODO.md#known-issues--separate-follow-up)
 2. Investigate intermittent CH6 STOP separately. Compare motor responses to matched individual and group commands. [CH6 results](#ch6-group-control)
