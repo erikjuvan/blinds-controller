@@ -41,6 +41,12 @@ python tests/check_firmware.py
 
 Each build reports its profile name in USB `info`. Install the current Python package and flash the matching current profile on each board before using the panel or the recorded discovery scan.
 
+#### Default production build
+
+Use `c3-supermini-usb-wifi-tx-ps12` for an always-on ESP32-C3 controller. It uses maximum Wi-Fi modem sleep, CC1101 IDLE between RF operations, 40–160 MHz CPU frequency scaling and automatic light sleep. The measured average at idle was 5.4 mA at 5 V with USB disconnected. The deployed controller recovered after an AP outage, opened the page quickly after idle and responded to commands including STOP. If maximum modem sleep causes HTTP latency or reachability problems on the installation AP, use `c3-supermini-usb-wifi-tx-ps06` with minimum modem sleep. [Bench results](EXPERIMENTS.md#hw-113--numbered-power-profile-current-measurements)
+
+Build it with `python firmware/build_profile.py c3-supermini-usb-wifi-tx-ps12`. Configure Wi-Fi using the procedure below and use application-only flashing on an existing controller with a matching partition table.
+
 #### C3 Wi-Fi station
 
 Run `python firmware/build_profile.py c3-supermini-usb-wifi-rx-tx` to create the isolated configuration. Then run `idf.py -C firmware -B build/c3-supermini-usb-wifi-rx-tx menuconfig`. Under **C3 Wi-Fi station**, enter the SSID and an 8–63 byte passphrase for the local 2.4 GHz network. Rerun the build command after saving. The build configuration and application image contain the credentials. Use the same application-only flash procedure as the USB controller and substitute the Wi-Fi build directory.

@@ -1184,7 +1184,7 @@ Note: Most important measurement I believe is the IDLE Avg.
 
 The bench supply delivered 5 V, measured with a dedicated multimeter at the ESP32 board power pins. USB was disconnected for all runs. The firmware source revision was `004aba1b822c`. AP beacon interval and DTIM were unknown.
 
-For a continuously powered controller with infrequent browser use, start with `ps12` as the deployment candidate. It averaged 5.4 mA idle and 20 mA during the browser workload, compared with 88 mA idle for `ps00`. It keeps the CC1101 in IDLE between RF operations. The 0.4 mA idle advantage of `ps15` is small relative to the precision of this comparison. If maximum modem sleep causes HTTP reachability or latency problems at the installation location, try `ps06` with minimum modem sleep and 10 mA measured idle average. Installation-site acceptance checks are tracked in [TODO.md](../TODO.md#c3-power-saving-with-the-web-page-reachable).
+For a continuously powered controller with infrequent browser use, use `ps12` as the default production profile. It averaged 5.4 mA idle and 20 mA during the browser workload, compared with 88 mA idle for `ps00`. It keeps the CC1101 in IDLE between RF operations. The 0.4 mA idle advantage of `ps15` is small relative to the precision of this comparison. If maximum modem sleep causes HTTP reachability or latency problems at the installation location, try `ps06` with minimum modem sleep and 10 mA measured idle average. On deployed firmware `f140dc647af0`, the operator confirmed AP outage recovery, working commands including STOP, and a quick page load after idle with working controls. The acceptance observations were qualitative.
 
 ## HW-116 — CC1101 standby pilot
 
