@@ -16,6 +16,7 @@ class BuildProfile:
     enable_wifi: bool = False
     cc1101_standby: str | None = None
     min_modem_sleep: bool = False
+    cpu_dfs: bool = False
 
 
 PROFILES = {
@@ -39,18 +40,24 @@ PROFILES = {
     "c3-supermini-usb-wifi-tx-ps00": BuildProfile(
         target="esp32c3", enable_rf_transmit=True, enable_wifi=True, cc1101_standby="IDLE"),
     # Wi-Fi modem sleep off; CC1101 IDLE; CPU DFS, automatic light sleep off.
-    # "c3-supermini-usb-wifi-tx-ps01": ...,
+    "c3-supermini-usb-wifi-tx-ps01": BuildProfile(
+        target="esp32c3", enable_rf_transmit=True, enable_wifi=True,
+        cc1101_standby="IDLE", min_modem_sleep=False, cpu_dfs=True),
     # Wi-Fi modem sleep off; CC1101 SLEEP; CPU fixed at 160 MHz.
     "c3-supermini-usb-wifi-tx-ps02": BuildProfile(
         target="esp32c3", enable_rf_transmit=True, enable_wifi=True, cc1101_standby="SLEEP"),
     # Wi-Fi modem sleep off; CC1101 SLEEP; CPU DFS, automatic light sleep off.
-    # "c3-supermini-usb-wifi-tx-ps03": ...,
+    "c3-supermini-usb-wifi-tx-ps03": BuildProfile(
+        target="esp32c3", enable_rf_transmit=True, enable_wifi=True,
+        cc1101_standby="SLEEP", min_modem_sleep=False, cpu_dfs=True),
     # Minimum Wi-Fi modem sleep; CC1101 IDLE; CPU fixed at 160 MHz.
     "c3-supermini-usb-wifi-tx-ps04": BuildProfile(
         target="esp32c3", enable_rf_transmit=True, enable_wifi=True,
         cc1101_standby="IDLE", min_modem_sleep=True),
     # Minimum Wi-Fi modem sleep; CC1101 IDLE; CPU DFS, automatic light sleep off.
-    # "c3-supermini-usb-wifi-tx-ps05": ...,
+    "c3-supermini-usb-wifi-tx-ps05": BuildProfile(
+        target="esp32c3", enable_rf_transmit=True, enable_wifi=True,
+        cc1101_standby="IDLE", min_modem_sleep=True, cpu_dfs=True),
     # Minimum Wi-Fi modem sleep; CC1101 IDLE; CPU DFS and automatic light sleep.
     # "c3-supermini-usb-wifi-tx-ps06": ...,
     # Minimum Wi-Fi modem sleep; CC1101 SLEEP; CPU fixed at 160 MHz.
@@ -58,7 +65,9 @@ PROFILES = {
         target="esp32c3", enable_rf_transmit=True, enable_wifi=True,
         cc1101_standby="SLEEP", min_modem_sleep=True),
     # Minimum Wi-Fi modem sleep; CC1101 SLEEP; CPU DFS, automatic light sleep off.
-    # "c3-supermini-usb-wifi-tx-ps08": ...,
+    "c3-supermini-usb-wifi-tx-ps08": BuildProfile(
+        target="esp32c3", enable_rf_transmit=True, enable_wifi=True,
+        cc1101_standby="SLEEP", min_modem_sleep=True, cpu_dfs=True),
     # Minimum Wi-Fi modem sleep; CC1101 SLEEP; CPU DFS and automatic light sleep.
     # "c3-supermini-usb-wifi-tx-ps09": ...,
     # Maximum Wi-Fi modem sleep; CC1101 IDLE; CPU fixed at 160 MHz.
@@ -109,11 +118,12 @@ def main():
         build.mkdir(parents=True, exist_ok=True)
         defaults = build / "sdkconfig.power.defaults"
         min_modem = "y" if profile.min_modem_sleep else "n"
+        pm_enable = "y" if profile.cpu_dfs else "n"
         defaults_text = (
             f"CONFIG_IOHC_WIFI_CC1101_{profile.cc1101_standby}=y\n"
             f"CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP={min_modem}\n"
             "CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y\n"
-            "# CONFIG_PM_ENABLE is not set\n"
+            f"CONFIG_PM_ENABLE={pm_enable}\n"
         )
         if not defaults.exists() or defaults.read_text(encoding="utf-8") != defaults_text:
             defaults.write_text(defaults_text, encoding="utf-8")
@@ -121,6 +131,7 @@ def main():
             f"-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;{defaults.as_posix()}",
             f"-DIOHC_POWER_PROFILE={args.profile}",
             f"-DIOHC_POWER_CC1101_STANDBY={profile.cc1101_standby}",
+            f"-DIOHC_POWER_CPU_DFS={'ON' if profile.cpu_dfs else 'OFF'}",
             f"-DIOHC_POWER_MIN_MODEM_SLEEP={'ON' if profile.min_modem_sleep else 'OFF'}",
         ]
     subprocess.run([

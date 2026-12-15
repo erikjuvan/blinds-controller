@@ -33,7 +33,8 @@ if(IOHC_BUILD_WIFI)
         if(NOT CONFIG_IOHC_WIFI_CC1101_${IOHC_POWER_CC1101_STANDBY}
            OR (IOHC_POWER_MIN_MODEM_SLEEP AND NOT CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP)
            OR (NOT IOHC_POWER_MIN_MODEM_SLEEP AND CONFIG_IOHC_WIFI_MIN_MODEM_SLEEP)
-           OR CONFIG_PM_ENABLE
+           OR (IOHC_POWER_CPU_DFS AND NOT CONFIG_PM_ENABLE)
+           OR (NOT IOHC_POWER_CPU_DFS AND CONFIG_PM_ENABLE)
            OR NOT CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ EQUAL 160)
             message(FATAL_ERROR
                 "The saved sdkconfig does not match ${IOHC_POWER_PROFILE}. "
@@ -44,5 +45,5 @@ if(IOHC_BUILD_WIFI)
     endif()
     target_sources(${COMPONENT_LIB} PRIVATE "http_status.c")
     target_add_binary_data(${COMPONENT_LIB} "blind_controls.html" TEXT)
-    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::wifi_station idf::esp_http_server)
+    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::wifi_station idf::esp_http_server idf::esp_pm)
 endif()

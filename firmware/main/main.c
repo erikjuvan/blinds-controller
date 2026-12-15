@@ -16,6 +16,10 @@
 #include "rf_capture.h"
 #include "sdkconfig.h"
 
+#if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_PM_ENABLE)
+#include "esp_pm.h"
+#endif
+
 #if CONFIG_IDF_TARGET_ESP32
 #define IOHC_PROFILE "devkit-usb-rx"
 #define IOHC_STARTUP_HZ (868950000 + CONFIG_IOHC_DEVKIT_RX_OFFSET_HZ)
@@ -969,6 +973,14 @@ static bool valid_pins(void)
 
 void app_main(void)
 {
+#if defined(IOHC_ENABLE_WIFI) && defined(CONFIG_PM_ENABLE)
+    const esp_pm_config_t power = {
+        .max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
+        .min_freq_mhz = 40,
+        .light_sleep_enable = false,
+    };
+    ESP_ERROR_CHECK(esp_pm_configure(&power));
+#endif
     if (host_transport_init() != ESP_OK) {
         return;
     }

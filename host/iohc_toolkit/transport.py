@@ -22,9 +22,13 @@ C3_USB_CONTROLLER_PROFILES = (
     C3_SUPERMINI_USB_RX_TX,
     "c3-supermini-usb-wifi-rx-tx",
     "c3-supermini-usb-wifi-tx-ps00",
+    "c3-supermini-usb-wifi-tx-ps01",
     "c3-supermini-usb-wifi-tx-ps02",
+    "c3-supermini-usb-wifi-tx-ps03",
     "c3-supermini-usb-wifi-tx-ps04",
+    "c3-supermini-usb-wifi-tx-ps05",
     "c3-supermini-usb-wifi-tx-ps07",
+    "c3-supermini-usb-wifi-tx-ps08",
 )
 DEVKIT_BAUDRATE = 921600
 
