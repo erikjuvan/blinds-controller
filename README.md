@@ -16,6 +16,8 @@ The opt-in C3 Wi-Fi profile serves a browser panel with movement and tilt contro
 
 For the DevKit V1, put `--baud 921600` before each serial subcommand, as in `iohc --baud 921600 info PORT`. The DevKit starts at 868.995 MHz using the [receive correction measured for our module](docs/BUILD.md#firmware-profiles). All C3 profiles start at 868.950 MHz.
 
+For the wired SuperMini and CC1101 setup, [enclosure v1](enclosure/README.md) includes FreeCAD source, printable base and lid STLs, and assembly instructions.
+
 With the host environment active, try the offline example without the board.
 
 ```text
@@ -39,6 +41,7 @@ iohc export captures/local/background.jsonl background.csv --format csv
 | [Python desktop panel](docs/BUILD.md#python-desktop-panel) | USB control for CH1–CH5 and CH6 All blinds, with per-channel diagnostics |
 | [captures/](captures/README.md) | Recording guidance, synthetic example and unchanged upstream fixtures |
 | [tests/native/](tests/native/) | Native C tests with a simulated SPI bus and motor replies |
+| [enclosure/](enclosure/README.md) | SuperMini and CC1101 enclosure v1 with coil clearance and USB-C access |
 | [Linux bench handoff](docs/HANDOFF.md) | Current hardware, passive preflight and how to preserve the working enrollment |
 | [Situo control reference](docs/PROTOCOL.md#situo-control-reference-for-blind-5) | Observed blind motion and RF payloads for the handset controls |
 | [One-way io-homecontrol Q&A](docs/ONE_WAY_QA.md) | Packet examples, C3 identity and persistence, and which details we measured |
