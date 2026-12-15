@@ -11,12 +11,6 @@
 
 [Power-saving investigation and measurement plan](docs/DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
 
-## In progress
-
-### Firmware build provenance
-
-- [ ] Embed the source Git commit and tracked-working-tree dirty state at firmware build time. Keep the firmware version and ELF SHA-256. Report the full commit through USB `info` and HTTP diagnostics, and show a short commit with any dirty marker in the browser and Python desktop diagnostics. Report Git metadata as unavailable for builds outside a checkout, and verify that an incremental build after switching commits updates the reported revision. Branch `feature/firmware-git-provenance`.
-
 ## Known issues · separate follow-up
 
 - [ ] Investigate intermittent CH6 STOP on a dedicated branch. Blind 3 missed STOP after UP in HW-101. Blind 1 missed STOP after DOWN in HW-103. The DevKit decoded and authenticated both STOP commands. Compare physical response to matched individual and group commands. [HW-101](docs/EXPERIMENTS.md#hw-101--first-ch6-group-up-and-stop) · [HW-103](docs/EXPERIMENTS.md#hw-103--ch6-two-second-up-and-down-checks)
@@ -35,6 +29,7 @@
 
 ### C3 control over Wi-Fi
 
+- [x] Embed the source Git commit and tracked-working-tree dirty state at firmware build time. Keep the firmware version and ELF SHA-256. Report the full commit through USB `info` and HTTP diagnostics, and show a short commit with any dirty marker in the browser and Python desktop diagnostics. Report Git metadata as unavailable for builds outside a checkout, and verify that an incremental build after switching commits updates the reported revision. Branch `feature/firmware-git-provenance`. [HW-112](docs/EXPERIMENTS.md#hw-112--flashed-firmware-git-provenance)
 - [x] Extend the browser Diagnostics panel and expose the same controller metrics over USB where practical. Show uptime and the last reset reason, including brownout and watchdog resets. [USB-open reset investigation](docs/EXPERIMENTS.md#hw-109--usb-open-causes-c3-tcp-connection-delay) Branch `feature/c3-system-diagnostics`. [HW-111](docs/EXPERIMENTS.md#hw-111--live-c3-system-diagnostics)
   - Show the active Wi-Fi power-save mode, Wi-Fi RSSI separately from CC1101 RSSI, time since the current connection started, disconnect count since boot, and the most recent disconnect reason.
   - Show current free heap and minimum free heap since boot to help investigate memory pressure over long runs.
