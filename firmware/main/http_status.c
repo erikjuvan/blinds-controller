@@ -181,18 +181,22 @@ static esp_err_t get_diagnostics(httpd_req_t *request)
     char sha[sizeof(app->app_elf_sha256) * 2 + 1];
     encode_hex(sha, app->app_elf_sha256, sizeof(app->app_elf_sha256));
 
-    char system[IOHC_SYSTEM_JSON_SIZE];
-    if (!iohc_system_diagnostics_json(system, sizeof(system), &status->last_command)) {
+    char response[448 + IOHC_SYSTEM_JSON_SIZE];
+    const int prefix = snprintf(response, sizeof(response),
+                                "{\"radio\":%s,\"rssi_half_dbm\":%s,\"capture\":{\"ready\":%s,\"active\":%s,"
+                                "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\","
+                                "\"git\":%s,\"system\":",
+                                radio, rssi, status->capture_ready ? "true" : "false",
+                                status->capture_active ? "true" : "false", status->capture_draining ? "true" : "false",
+                                status->capture_dropped, version, sha, iohc_git_json);
+    if (prefix < 0 || (size_t)prefix >= sizeof(response) - 1 ||
+        !iohc_system_diagnostics_json(response + prefix, sizeof(response) - (size_t)prefix - 1,
+                                      &status->last_command)) {
         return controller_unavailable(request);
     }
-    char response[448 + IOHC_SYSTEM_JSON_SIZE];
-    snprintf(response, sizeof(response),
-             "{\"radio\":%s,\"rssi_half_dbm\":%s,\"capture\":{\"ready\":%s,\"active\":%s,"
-             "\"draining\":%s,\"dropped\":%" PRIu32 "},\"firmware\":\"%s\",\"elf_sha256\":\"%s\","
-             "\"git\":%s,\"system\":%s}",
-             radio, rssi, status->capture_ready ? "true" : "false",
-             status->capture_active ? "true" : "false",
-             status->capture_draining ? "true" : "false", status->capture_dropped, version, sha, iohc_git_json, system);
+    const size_t length = strlen(response);
+    response[length] = '}';
+    response[length + 1] = '\0';
     return send_json(request, "200 OK", response);
 }
 
