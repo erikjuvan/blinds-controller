@@ -1165,6 +1165,15 @@ The operator noted that blind control felt somewhat intermittent at the beginnin
 
 SLEEP current measurement and passive capture verification are complete. Remaining work is to check wake-to-RF behavior and confirm no effect on ordinary blind control under observation. Originals, status snapshots and application logs are under `captures/local/c3-cc1101-standby-20261215T085656Z-i2It5D/` in the main checkout. [Single-source setup](HARDWARE.md#bench-power-measurements)
 
+
+## HW-115 — Minimum modem sleep recovers after access-point loss
+
+2026-12-15. The operator interrupted and restored the installation access point while the C3 and laptop stayed powered. The AP served channel 11 with a 100 TU beacon interval and DTIM period 1. The C3 used its deployed clean build `61fbcc677b2b` in minimum modem sleep mode. Before the outage, three fresh HTTP status calls after 30 seconds idle returned HTTP 200 in 94.8–95.7 ms. The same laptop used this AP, so its WLAN link and the interactive session also went down. A persistent native USB session sampled `wifi status` and `system diagnostics` about twice a second and stored the evidence locally.
+
+The first C3 disconnect was observed at 08:44:09.701 UTC. The C3 reported `connecting` until it regained the original IPv4 address at 08:46:42.965 UTC, 153.264 s after the observed loss. The laptop reported association again at 08:46:53.325 UTC, and the fresh status request returned HTTP 200 in 178.3 ms. The elapsed intervals include AP unavailability and laptop reassociation as applicable. The AP's first available beacon was outside the measurements. USB uptime rose continuously throughout the trial. The disconnect counter reached 63 at the first successful HTTP response, then reached 64 in a later snapshot. A subsequent read confirmed HTTP status, idle RX, all five channel records and 117 s of current association uptime.
+
+Prepared a `WIFI_PS_NONE` build for comparison. Its SDK configuration differs from the deployed image only in the minimum modem sleep option, and the firmware source files are the same. The ELF profile check passed, and the partition table matched byte for byte. The comparison image was left unflashed and the modem-sleep image remains deployed. The AP recovery comparison between modes, current measurements, and movement latency were outside this run. Measurement logs are under `captures/local/c3-power-baseline-20261215T083850Z-MiqIq9/` in the main checkout.
+
 ## EXP-001 — Reference CC1101 receive and activity
 
 **Status:** Planned. **Objective:** Compare a known working remote with the background and validate the on-air profile and original pulse recording.
