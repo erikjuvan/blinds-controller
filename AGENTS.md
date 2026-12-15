@@ -22,7 +22,7 @@ Read `PROJECT_SPEC.md` for the complete project requirements.
 - Track active tasks under **In progress** in `TODO.md` on `develop` and record the feature branch name. Find the branch’s local checkout with `git worktree list`.
 - Preserve a TODO item's wording and recorded branch name when moving it between states. If the wording or scope needs to change, prefer appending the clarification or scope change to the existing item. Rewrite the item when necessary.
 - After feature verification, merge from a clean checkout of `develop`, wherever it lives. If that checkout has local changes, leave the feature ready to merge and keep its worktree. After merging, move the TODO item to **Completed**, remove the feature worktree, and finish on the merged `develop`.
-- Keep completed items newest first. Insert each newly completed item at the top of **Completed**. If it belongs to an existing group in that section, insert it at the top of that group.
+- When moving a task to **Completed**, choose a group based on the task’s main deliverable. If a suitable group exists, add the task as its first item so the group stays newest first. Otherwise, add the task at the top of **Completed**, with a new group heading if needed.
 
 ## Prompt classification
 User prompts may contain the following prefixes:
