@@ -74,6 +74,8 @@ The numbered production matrix now exposes all 16 profiles, with CC1101 standby,
 
 The Wi-Fi controller has opt-in IDLE and SLEEP builds. Continuous RX remains the default. Both live standby images passed USB and Wi-Fi diagnostics, passive capture wake into RX and return to their selected state, and an idle HTTP check after 30 seconds. Five-channel records stayed intact; captures reported zero drops and rearm errors. The operator reported about 35 mA average in IDLE and 27.5 mA with no web requests in SLEEP, with 30 mA average during heavy use. A brief blind-control hiccup was reported during the SLEEP measurement, but its connection/interface and relation to standby are unconfirmed. Wake-to-RF behavior still needs a live check. [HW-116](EXPERIMENTS.md#hw-116--cc1101-standby-pilot)
 
+The integrated implementation passed eight native suites and 46 host tests. Offline checks on the existing `ps00`–`ps15` images verified profile settings, embedded profile identifiers and matching partition tables. Continue on `feature/power-savings-testings` with a repeatable `ps00` baseline, then measure the remaining profiles and run the live acceptance checks. [Current measurement record](EXPERIMENTS.md#hw-113--numbered-power-profile-current-measurements) · [Bench plan](DEVELOPMENT_PLAN.md#reachable-c3-power-saving)
+
 ## Verification
 
 The C3 Wi-Fi profile has menuconfig station credentials, reconnect handling and USB diagnostics. Both C3 controller images passed ELF checks and their partition tables match byte for byte. The configured Wi-Fi image is 879,248 bytes and leaves 169,328 bytes in the application partition. Seven native suites and all 42 Python tests passed. [Build and verification commands](BUILD.md#c3-wi-fi-station)
