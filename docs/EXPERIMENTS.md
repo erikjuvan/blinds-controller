@@ -1147,28 +1147,42 @@ The deployed image and its build configuration are under `build/c3-firmware-git-
 
 ## HW-113 — Numbered power-profile current measurements
 
-2026-12-15. The operator began measuring the numbered `c3-supermini-usb-wifi-tx-psNN` profiles, `ps00` through `ps15`, for input current, min, avg, max. The planned run is approximately 60 seconds with a repeatable browser workload.
+2026-12-15. The operator began measuring the numbered `c3-supermini-usb-wifi-tx-psNN` profiles, `ps00` through `ps15`, for input current, min (idle/use), avg (idle/use), max (idle/use).
 
-| Profile | Minimum (mA) | Average (mA) | Maximum (mA) | Test conditions / notes |
-|---|---:|---:|---:|---|
-| `ps00` | 87 | 89 | 110 | Operator-provided baseline; conditions not recorded. |
-| `ps01` | — | — | — | |
-| `ps02` | — | — | — | |
-| `ps03` | — | — | — | |
-| `ps04` | — | — | — | |
-| `ps05` | — | — | — | |
-| `ps06` | — | — | — | |
-| `ps07` | — | — | — | |
-| `ps08` | — | — | — | |
-| `ps09` | — | — | — | |
-| `ps10` | — | — | — | |
-| `ps11` | — | — | — | |
-| `ps12` | — | — | — | |
-| `ps13` | — | — | — | |
-| `ps14` | — | — | — | |
-| `ps15` | — | — | — | |
+Used instruments:
+1. Fluke 175 True RMS multimeter
+2. SIGLENT SPD3303C bench power supply (PS shorthand)
 
-For each run, record the supply voltage and connection point, meter and averaging/window settings, board/module, firmware commit and profile, Wi-Fi/access-point state, whether USB data is connected, and the measurement duration and workload. The table contains the initial operator reading. Repeat `ps00` with the same recorded conditions as the other profiles before comparing results.
+Profile settings are from the [build definitions](../firmware/build_profile.py). CC1101 state applies between RF operations. Maximum Wi-Fi modem sleep uses a listen interval of three beacons.
+
+| Profile | Build profile settings | Min (mA) IDLE* / USE** | Avg (mA) IDLE / USE | Max (mA) IDLE / USE | Live variation measurement (mA) | Test conditions / notes |
+|---|---|---:|---:|---:|---|---|
+| `ps00` | Wi-Fi modem sleep off,     CC1101 IDLE,  CPU fixed 160 MHz,  auto light sleep off | 86  / 87  | 88  / 89 | 89 / 110 | | |
+| `ps01` | Wi-Fi modem sleep off,     CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep off | 84  / 82  | 85  / 86 | 86 / 107 | | |
+| `ps02` | Wi-Fi modem sleep off,     CC1101 SLEEP, CPU fixed 160 MHz,  auto light sleep off | 86  / 86  | 87  / 87 | 89 / 112 | | |
+| `ps03` | Wi-Fi modem sleep off,     CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep off | 82  / 82  | 84  / 84 | 86 / 106 | | |
+| `ps04` | Wi-Fi modem sleep minimum, CC1101 IDLE,  CPU fixed 160 MHz,  auto light sleep off | 25  / 25  | 29  / 31 | 88 / 94  | FLUKE: 24-35, PS: 20-60 | |
+| `ps05` | Wi-Fi modem sleep minimum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep off | 16  / 16  | 20  / 26 | 83 / 104 | FLUKE: 15-21, PS: 10-70 | |
+| `ps06` | Wi-Fi modem sleep minimum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep on  | 5   / 5   | 10  / 17 | 82 / 101 | FLUKE:  5-12, PS: 0-80  | |
+| `ps07` | Wi-Fi modem sleep minimum, CC1101 SLEEP, CPU fixed 160 MHz,  auto light sleep off | 23  / 23  | 26  / 40 | 84 / 103 | FLUKE: 23-29, PS: 20-80 | |
+| `ps08` | Wi-Fi modem sleep minimum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep off | 14  / 14  | 17  / 28 | 80 / 96  | FLUKE: 14-20, PS: 10-80 | |
+| `ps09` | Wi-Fi modem sleep minimum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep on  | 5   / 5   | 10  / 30 | 83 / 112 | FLUKE:  5-12,  PS: 0-60  | |
+| `ps10` | Wi-Fi modem sleep maximum, CC1101 IDLE,  CPU fixed 160 MHz,  auto light sleep off | 23  / 23  | 25  / 40 | 85 / 136 | | |
+| `ps11` | Wi-Fi modem sleep maximum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep off | 13  / 13  | 15  / 35 | 82 / 98  | FLUKE: 13-20, PS: 10-80 | |
+| `ps12` | Wi-Fi modem sleep maximum, CC1101 IDLE,  CPU DFS 40–160 MHz, auto light sleep on  | 2.6 / 2.6 | 5.4 / 20 | 82 / 116 | FLUKE:  2-11, PS: 0-80 | |
+| `ps13` | Wi-Fi modem sleep maximum, CC1101 SLEEP, CPU fixed 160 MHz,  auto light sleep off | 21  / 21  | 23  / 32 | 84 / 100 | FLUKE: 21-27 | |
+| `ps14` | Wi-Fi modem sleep maximum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep off | 12  / 12  | 14  / 29 | 80 / 110 | FLUKE: 12-19, PS: 10-60mA | |
+| `ps15` | Wi-Fi modem sleep maximum, CC1101 SLEEP, CPU DFS 40–160 MHz, auto light sleep on  | 2.6 / 2.6 | 5.0 / 23 | 74 / 99  | FLUKE: 2.7-12 | |
+
+* IDLE - >=60s no using of web interface or anything. Simply start a measurement and leave the device idling.
+** USE - 10-20s heavy usage, spam web page refresh, press a few buttons. This measurement only perhaps make sense for the max measurement, since min should be the same as IDLE, and avg should be just a higher value held up by heavy usage and starts falling to IDLE levels with decreased usage.
+
+Min/Avg/Max values are probably not very precise since FLUKE probably has quite a low sampling rate and might miss many peaks and valleys.
+
+Note: AVG falls over time since at the start of each measurement I spam wifi requests which raises current consumption, e.g. ps12 goes from IDLE=5mA to max spam browser refresh from start=60mA
+Note: Most important measurement I believe is the IDLE Avg.
+
+For each run, record the supply voltage and connection point, meter and averaging/window settings, board/module, firmware commit and profile, Wi-Fi/access-point state, whether USB data is connected, and the measurement duration and workload. The table contains the operator’s idle and use measurements for all 16 profiles.
 
 ## HW-116 — CC1101 standby pilot
 
