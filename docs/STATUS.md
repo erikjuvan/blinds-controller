@@ -1,5 +1,11 @@
 # Current project status
 
+## First prerelease
+
+`v0.1.0` is the first tagged source release and matches the firmware and Python package versions. It includes passive capture and decoding and the one-way C3 controller over USB and local Wi-Fi. The [intermittent blind response issue](#intermittent-blind-response) remains open.
+
+Release preparation passed all eight native suites and 47 Python tests, including the desktop panel tests under Xvfb.
+
 ## Verified baseline
 
 The original Situo controls all five upstairs blinds on their matching groups. [HW-086](EXPERIMENTS.md#hw-086--blind-5-accepted-the-independent-one-way-c3-controller) established a second controller for blind 5. The operator confirmed UP and STOP from the C3 before and after a C3 reboot and confirmed that the Situo still worked. The DevKit verified the C3 source `51039D` and the advance from sequences 9/10 to 11/12 across the reboot. There was no factory reset or motor power interruption during this enrollment. The channel upgrade retained that identity as CH5. CH1 and CH5 now independently control their matching blinds with all five drives powered. [Upgrade and reboot](EXPERIMENTS.md#hw-093--c3-channel-upgrade-preserves-blind-5-control) · [Two-channel selectivity](EXPERIMENTS.md#hw-094--two-c3-channels-with-all-blinds-powered)

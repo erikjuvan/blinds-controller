@@ -10,6 +10,8 @@ The opt-in C3 Wi-Fi profile serves a browser panel with movement and tilt contro
 
 The default production build for an always-on Wi-Fi controller is [`c3-supermini-usb-wifi-tx-ps12`](docs/BUILD.md#default-production-build).
 
+`v0.1.0` is the first prerelease. A blind can intermittently ignore STOP or later commands during individual or CH6 group control. See the [known issue and test observations](docs/STATUS.md#intermittent-blind-response).
+
 ## Getting started
 
 1. Install ESP-IDF **v5.5.6**, build the receiver and install the Python CLI using the [Windows and Linux instructions](docs/BUILD.md).
