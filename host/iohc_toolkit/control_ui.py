@@ -431,8 +431,9 @@ class ControlPanel:
         self.supports_tilt = info.get("bench_oneway_tilt") is True
         self.supports_opener = info.get("bench_oneway_open_window") is True
         standby, state = radio.get("standby"), radio.get("marcstate")
+        parked = standby in ("idle", "sleep")
         mode = "RX" if state == 13 else f"state {state}"
-        if standby in ("idle", "sleep"):
+        if parked:
             mode = standby.upper()
         frequency = radio.get("frequency_hz")
         self.values["Radio"].set(
@@ -450,7 +451,7 @@ class ControlPanel:
             if git.get("dirty") is True:
                 revision += " (dirty)"
         self.values["Git revision"].set(revision)
-        self.radio_ready = (rx and radio.get("requested_hz") == 868950000
+        self.radio_ready = ((state == 13 or parked) and radio.get("requested_hz") == 868950000
                             and info.get("capture_ready") is True and capture["active"] is False)
         label = channel_label(channel)
         if not self.radio_ready:
